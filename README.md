@@ -46,3 +46,19 @@ node formats.cjs            # captures dans /tmp
 ```
 
 Le serveur ci-dessus doit tourner depuis la racine du dépôt.
+
+# La forêt des géants
+
+Premier niveau d'un jeu de plateforme peint à la gouache, dans `chevalier/`. Le chevalier et les objets viennent de la planche fournie par Ced ; le décor est peint par programme. Aucune bibliothèque : canevas 2D et modules JavaScript.
+
+- `chevalier/jeu.js` : physique, commandes, monstres, énigme, dessin.
+- `chevalier/niveau1.js` : position des monstres, pièces, cristaux, et texte des énigmes. C'est le fichier à modifier pour régler le niveau.
+- `chevalier/sprites.js`, `niveau1-sol.js`, `niveau1-plans.js` et `images/` : **générés**, ne pas modifier à la main.
+- `outils/chevalier/niveau.py` : peint le terrain et les plans de décor, et en tire les collisions. `chevalier.py` : anime le chevalier et repeint les objets de `planche/`. `gouache.py` : les pinceaux. `decouper.py` : le script qui a détouré la planche d'origine (chemins à adapter).
+- `outils/chevalier/essais/partie.cjs` : joue le niveau du début à la fin et vérifie les règles.
+
+```
+pip install numpy opencv-python-headless pillow
+cd outils/chevalier && python3 chevalier.py && python3 niveau.py
+node essais/partie.cjs      # serveur lancé à la racine, Playwright installé
+```

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>La forêt des géants</title>
+<meta name="claude:search" content="Jeu de plateforme en vue de côté peint à la gouache : un petit chevalier traverse une forêt d'arbres immenses. On court, on saute, on combat des ombres à l'épée, on trouve trois cristaux et on résout l'énigme d'une porte de pierres. Jouable au doigt ou au clavier.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="scene">
+  <canvas id="vue" aria-label="La forêt des géants, jeu de plateforme"></canvas>
+  <div id="etat" hidden>
+    <canvas id="vies"></canvas>
+    <canvas id="butin"></canvas>
+    <button id="pause" aria-label="Pause">Pause</button>
+  </div>
+  <p id="parole" role="status" hidden></p>
+  <section id="porte" hidden>
+    <p id="devinette"></p>
+    <div id="choix"></div>
+    <button id="reculer" class="discret">Reculer</button>
+  </section>
+</div>
+<div id="touches" hidden>
+  <div id="marche"><canvas data-i="b_gauche"></canvas><canvas data-i="b_droite"></canvas></div>
+  <div id="actions"><canvas data-i="b_bas" data-t="bas" class="petit" hidden></canvas><canvas data-i="b_epee" data-t="epee"></canvas><canvas data-i="b_saut" data-t="saut"></canvas></div>
+</div>
+<section id="accueil">
+  <h1>La forêt des géants</h1>
+  <p id="chargement">On prépare les couleurs…</p>
+  <button id="jouer" hidden>Entrer dans la forêt</button>
+  <p id="aide" hidden></p>
+</section>
+<section id="arret" hidden>
+  <h2>Pause</h2>
+  <button id="reprendre">Reprendre</button>
+  <button id="son" class="discret">Couper le son</button>
+  <button id="recommencer" class="discret">Recommencer le niveau</button>
+</section>
+<section id="fin" hidden>
+  <h2>La porte est ouverte</h2>
+  <p id="bilan"></p>
+  <button id="rejouer">Rejouer</button>
+</section>
+<script type="module" src="jeu.js"></script>
+</body>
+</html>
