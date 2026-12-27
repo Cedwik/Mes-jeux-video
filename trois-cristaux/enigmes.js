@@ -128,8 +128,8 @@ function suite() {
 
 // ---------------------------------------------------------------- dalles lumineuses (3 x 3)
 function dalles() {
-  const appuis = new Set(melanger([0, 1, 2, 3, 4, 5, 6, 7, 8]).slice(0, 3 + alea(2)));
-  const lum = Array(9).fill(true); let coups = 12, boutons = [];
+  const appuis = new Set(melanger([0, 1, 2, 3, 4, 5, 6, 7, 8]).slice(0, 4 + alea(2)));
+  const lum = Array(9).fill(true); let coups = 10, boutons = [];
   const croix = i => { const x = i % 3, y = (i / 3) | 0; return [[x, y], [x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]].filter(([a, b]) => a >= 0 && a < 3 && b >= 0 && b < 3).map(([a, b]) => b * 3 + a); };
   appuis.forEach(i => croix(i).forEach(c => { lum[c] = !lum[c]; }));
   return {
@@ -163,13 +163,13 @@ function dalles() {
 const RUNES = [['Feu', 'M24 6c4 8 12 12 12 22a12 12 0 0 1-24 0c0-5 3-8 5-11 1 4 3 5 4 5 1-6 0-10 3-16z', '#e0402f'], ['Eau', 'M24 5c7 11 13 17 13 25a13 13 0 0 1-26 0c0-8 6-14 13-25z', '#2f8fe0'],
   ['Feuille', 'M9 39C7 18 20 8 40 8c1 20-9 32-27 28l-2 5z', '#5fae35'], ['Soleil', 'M24 4l4 9 9-4-4 9 9 4-9 4 4 9-9-4-4 9-4-9-9 4 4-9-9-4 9-4-4-9 9 4z', '#f5bb2d']];
 function runes() {
-  const suiteR = [alea(4)]; while (suiteR.length < 5) suiteR.push(alea(4));
+  const suiteR = [alea(4)]; while (suiteR.length < 6) suiteR.push(alea(4));
   let pos = 0, essais = 2, occupe = true, b = [], etat, api;
   const montrer = async () => {
     occupe = true; pos = 0; etat.textContent = 'Regardez bien'; b.forEach(x => { x.disabled = true; });
     await api.attendre(700);
     for (const r of suiteR) { if (!etat.isConnected) return; b[r].classList.add('vive'); api.son('rune' + r); await api.attendre(430); b[r].classList.remove('vive'); await api.attendre(170); }
-    b.forEach(x => { x.disabled = false; }); etat.textContent = 'À vous : 0 sur 5'; occupe = false;
+    b.forEach(x => { x.disabled = false; }); etat.textContent = 'À vous : 0 sur 6'; occupe = false;
   };
   return {
     titre: 'Le chant des runes', couleur: 'violet', solution: { type: 'runes', suite: suiteR },
@@ -183,8 +183,8 @@ function runes() {
           if (occupe) return;
           x.classList.add('vive'); setTimeout(() => x.classList.remove('vive'), 180);
           if (suiteR[pos] === i) {
-            api.son('rune' + i); pos++; etat.textContent = `À vous : ${pos} sur 5`;
-            if (pos === 5) { occupe = true; await api.attendre(500); api.gagner(); }
+            api.son('rune' + i); pos++; etat.textContent = `À vous : ${pos} sur 6`;
+            if (pos === 6) { occupe = true; await api.attendre(500); api.gagner(); }
           } else {
             occupe = true; essais--; api.son('faux');
             if (essais) { etat.textContent = 'Raté. Dernier essai.'; await api.attendre(900); montrer(); }

@@ -15,6 +15,7 @@ const SONS = {
   piece: () => suite([988, 1319], 0.07, 0.22, 'square'),
   cristal: () => suite([523, 659, 784, 1047, 1319], 0.08, 0.4),
   mal: () => note(240, 0, 0.35, 'sawtooth', 0.1, 70),
+  coup: () => { note(150, 0, 0.16, 'square', 0.12, 60); note(700, 0, 0.07, 'sawtooth', 0.06, 200); },
   bouclier: () => { note(900, 0, 0.3, 'square', 0.06, 700); note(1340, 0, 0.35, 'triangle', 0.08); },
   ressort: () => note(180, 0, 0.35, 'sine', 0.2, 900),
   coeur: () => suite([523, 784], 0.1, 0.3),

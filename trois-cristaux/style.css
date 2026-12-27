@@ -57,6 +57,12 @@ header { display: flex; flex-wrap: wrap; gap: 7px; padding: 10px 66px 10px 10px;
 @media (max-width: 420px) { header { gap: 5px; } .tas { padding: 4px 6px; gap: 1px; font-size: 22px; } .tas svg { width: 21px; height: 21px; } }
 #annonce { align-self: center; max-width: min(92%, 460px); margin: 4px 12px 0; padding: 9px 20px 10px; background: var(--parchemin); border: 3px solid var(--encre); clip-path: none; border-radius: 3px; text-align: center; font-weight: 700; font-size: 18px; line-height: 1.25; opacity: 0; transform: translateY(-8px); transition: opacity .18s, transform .18s; }
 #annonce.visible { opacity: 1; transform: none; }
+#duel { align-self: center; width: min(370px, calc(100% - 20px)); background: #5a2f73; border: 3px solid var(--encre); border-radius: 14px; padding: 9px 12px 10px; color: #fff; box-shadow: 0 4px 0 var(--encre); }
+#duel .qui { display: flex; justify-content: space-between; align-items: center; } #duel-nom { font: 400 27px/1.1 var(--titre); } #duel-vie { display: flex; gap: 3px; } #duel-vie svg { width: 25px; height: 25px; } #duel-vie .plein-coeur { fill: #e2383a; } #duel-vie .vide { fill: #35242a; }
+.forces { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 7px 0; } .force { display: flex; align-items: center; justify-content: center; gap: 8px; border: 2.5px solid var(--encre); border-radius: 9px; padding: 4px; font-weight: 700; color: var(--encre); }
+.force b { font: 400 30px/1 var(--titre); } .attaque { background: #ff9b86; } .armure { background: #c3cfdc; }
+#duel p { font-size: 15px; line-height: 1.25; text-align: center; }
+.secours { display: flex; gap: 10px; justify-content: center; } .secours:not(:has(button:not([hidden]))) { display: none; }
 footer { margin-top: auto; padding: 0 14px 18px; display: flex; flex-direction: column; align-items: center; gap: 12px; position: relative; }
 #vue { position: absolute; right: 12px; bottom: calc(100% + 10px); }
 #lancer { width: min(360px, 100%); font-size: 30px; min-height: 66px; }
@@ -110,7 +116,7 @@ footer { margin-top: auto; padding: 0 14px 18px; display: flex; flex-direction: 
   #accueil { align-items: flex-start; padding: 5vh 5vw; } h1 { text-align: left; font-size: 82px; max-width: 480px; }
 }
 @media (max-height: 520px) {
-  footer { flex-direction: row; justify-content: center; align-items: flex-end; } .fenetre { height: 76px; } #vue { bottom: 18px; } #lancer { width: 250px; }
+  footer { flex-direction: row; justify-content: center; align-items: flex-end; } .fenetre { height: 76px; } #vue { bottom: 18px; } .secours { flex-direction: column; } #duel { position: absolute; left: 10px; top: 66px; width: 270px; } #lancer { width: 250px; }
   #accueil { flex-direction: row; align-items: center; gap: 16px; } #accueil h1 { font-size: 44px; align-self: flex-start; } .socle { width: min(340px, 48%); gap: 6px; } .fiche .texte { min-height: 80px; padding: 6px 4px 11px; } .fiche h2 { font-size: 24px; } .fiche p { font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) { #carte, .tas.bond, .non { animation: none; } #annonce { transition: none; } }

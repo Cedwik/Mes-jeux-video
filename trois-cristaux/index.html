@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Les Trois Cristaux</title>
-<meta name="claude:search" content="Jeu de plateau fantastique en 3D cel shading, jouable seul dans le navigateur et sur téléphone. On choisit un héros (chevalier, mage, voleur ou nain), on lance deux dés, on avance sur des blocs d'herbe et de pierre, et on résout des énigmes pour réunir trois cristaux. Aussi : jeu de société, casse-tête, devinettes, board game.">
+<meta name="claude:search" content="Jeu de plateau fantastique en 3D cel shading, jouable seul dans le navigateur et sur téléphone. Des monstres rôdent sur le plateau et se combattent aux dés. On choisit un héros (chevalier, mage, voleur ou nain), on lance deux dés, on avance sur des blocs d'herbe et de pierre, et on résout des énigmes pour réunir trois cristaux. Aussi : jeu de société, casse-tête, devinettes, board game.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&family=Londrina+Solid:wght@400;900&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -44,6 +44,11 @@
     <div class="tas" id="bourse" role="img"></div>
     <button type="button" class="rond" id="ouvrir-menu" aria-label="Réglages"><svg><use href="#i-reglages"/></svg></button>
   </header>
+  <aside id="duel" hidden>
+    <div class="qui"><b id="duel-nom"></b><span id="duel-vie" role="img"></span></div>
+    <div class="forces"><span class="force attaque">Attaque <b id="duel-attaque"></b></span><span class="force armure">Armure <b id="duel-armure"></b></span></div>
+    <p>Un dé frappe : égalez son armure. L’autre pare : égalez son attaque.</p>
+  </aside>
   <p id="annonce" role="status"></p>
   <footer>
     <button type="button" class="rond" id="vue" aria-label="Voir tout le plateau" aria-pressed="false"><svg><use href="#i-plateau"/></svg></button>
@@ -51,7 +56,7 @@
       <button type="button" class="de"><span class="fenetre"></span><span class="plaque"><b></b><i></i></span></button>
       <button type="button" class="de"><span class="fenetre"></span><span class="plaque"><b></b><i></i></span></button>
     </div>
-    <button type="button" class="second" id="relance" hidden>Relancer les dés</button>
+    <div class="secours"><button type="button" class="second" id="relance" hidden>Relancer les dés</button><button type="button" class="second" id="fuir" hidden>Fuir</button></div>
     <button type="button" class="principal" id="lancer">Lancer les dés</button>
   </footer>
 </section>
