@@ -47,7 +47,7 @@ h1 { font: 900 clamp(44px, 13vw, 76px)/.95 var(--titre); color: #ffd45e; text-al
 header { display: flex; flex-wrap: wrap; gap: 7px; padding: 10px 66px 10px 10px; align-items: flex-start; }
 .tas { display: flex; align-items: center; gap: 3px; min-height: 44px; padding: 4px 9px; background: var(--bois); border: 3px solid var(--encre); border-radius: 10px; box-shadow: inset 0 -4px 0 #432a19; color: #fff; font: 400 24px/1 var(--titre); }
 .tas svg { width: 25px; height: 25px; display: block; }
-.tas .plein-coeur { fill: #e2383a; } .tas .vide { fill: #35242a; } .tas .plein-cristal { fill: #53c4f7; }
+.tas .plein-coeur { fill: #e2383a; } .tas .vide { fill: #35242a; } .tas .eclat { fill: #b56cff; } .tas .plein-cristal { fill: #53c4f7; }
 .tas.bond { animation: bond .35s; }
 @keyframes bond { 40% { transform: scale(1.16); } }
 .rond { width: 50px; height: 50px; display: grid; place-items: center; background: var(--bois); color: #f3e3bd; border: 3px solid var(--encre); border-radius: 50%; box-shadow: inset 0 -4px 0 #432a19; }
@@ -62,7 +62,8 @@ header { display: flex; flex-wrap: wrap; gap: 7px; padding: 10px 66px 10px 10px;
 .forces { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 7px 0; } .force { display: flex; align-items: center; justify-content: center; gap: 8px; border: 2.5px solid var(--encre); border-radius: 9px; padding: 4px; font-weight: 700; color: var(--encre); }
 .force b { font: 400 30px/1 var(--titre); } .attaque { background: #ff9b86; } .armure { background: #c3cfdc; }
 #duel p { font-size: 15px; line-height: 1.25; text-align: center; }
-.secours { display: flex; gap: 10px; justify-content: center; } .secours:not(:has(button:not([hidden]))) { display: none; }
+.secours { display: flex; gap: 8px; justify-content: center; width: min(400px, 100%); } .secours .second { flex: 0 1 auto; padding: 8px 14px 12px; font-size: 20px; white-space: nowrap; }
+#duel.boss { background: #7d1f2c; } .secours:not(:has(button:not([hidden]))) { display: none; }
 footer { margin-top: auto; padding: 0 14px 18px; display: flex; flex-direction: column; align-items: center; gap: 12px; position: relative; }
 #vue { position: absolute; right: 12px; bottom: calc(100% + 10px); }
 #lancer { width: min(360px, 100%); font-size: 30px; min-height: 66px; }
@@ -92,7 +93,7 @@ footer { margin-top: auto; padding: 0 14px 18px; display: flex; flex-direction: 
 .reponse { min-height: 52px; border: 2.5px solid var(--encre); border-radius: 10px; background: #fff6dc; font-weight: 700; font-size: 18px; line-height: 1.2; padding: 6px 12px; box-shadow: 0 3px 0 var(--encre); }
 .reponse:active { transform: translateY(3px); }
 .juste { background: #8fd05a !important; } .faux { background: #f08a7d !important; }
-.choix.images { grid-template-columns: repeat(4, 1fr); } .images .reponse { padding: 4px; display: grid; place-items: center; } .images svg { width: 100%; max-width: 62px; }
+.choix.courts { grid-template-columns: 1fr 1fr; } .choix.images { grid-template-columns: repeat(4, 1fr); } .images .reponse { padding: 4px; display: grid; place-items: center; } .images svg { width: 100%; max-width: 62px; }
 .mur { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; width: min(250px, 100%); margin: auto; background: #6d7682; border: 2.5px solid var(--encre); padding: 6px; border-radius: 8px; }
 .mur div { aspect-ratio: 1; display: grid; place-items: center; background: #b7bec8; border-radius: 4px; padding: 5px; } .mur svg { width: 100%; } .mur b { font: 400 44px/1 var(--titre); }
 .suite { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; } .suite span { display: grid; place-items: center; height: 54px; background: #aeb6c1; border: 2.5px solid var(--encre); border-radius: 7px; font: 400 25px/1 var(--titre); } .suite .vide { background: var(--or); }
@@ -100,6 +101,10 @@ footer { margin-top: auto; padding: 0 14px 18px; display: flex; flex-direction: 
 .dalle { aspect-ratio: 1; border: 3px solid var(--encre); border-radius: 9px; background: #6d7682; box-shadow: inset 0 -7px 0 #4d5560; transition: background .12s; }
 .dalle.allume { background: #ffd34d; box-shadow: inset 0 -7px 0 #d9951f, inset 0 0 0 5px #fff0a8; }
 .conseil { outline: 5px solid #e2383a; outline-offset: 2px; border-radius: 9px; }
+.balances { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; justify-items: center; } .balances > svg { width: 100%; max-width: 150px; background: #fff6dc; border-radius: 8px; padding: 4px; }
+.chaudron { display: grid; gap: 5px; } .chaudron div { display: flex; align-items: center; justify-content: center; gap: 5px; padding: 5px; } .chaudron div:nth-child(odd) { background: #fff6dc; } .chaudron div:last-child { background: var(--or); border: 2.5px solid var(--encre); border-radius: 8px; }
+.chaudron svg { width: 38px; height: 38px; flex: none; } .chaudron i { font: 400 24px/1 var(--titre); } .chaudron b { font: 400 30px/1 var(--titre); min-width: 34px; text-align: center; }
+.souffle { display: grid; gap: 6px; width: min(290px, 100%); margin: auto; } .braise { aspect-ratio: 1; border: 2.5px solid var(--encre); border-radius: 8px; background: #6b3a34; box-shadow: inset 0 -6px 0 #4b2622; } .braise.sur { background: #ffd34d; box-shadow: inset 0 -6px 0 #d9951f; } .braise.brule { background: #ff5a2a; box-shadow: inset 0 0 0 6px #a3231f; }
 .runes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: min(280px, 100%); margin: auto; }
 .rune { aspect-ratio: 1.15; display: grid; place-items: center; background: #8d95a3; border: 3px solid var(--encre); border-radius: 12px; box-shadow: inset 0 -7px 0 #626a77; } .rune svg { width: 58%; }
 .rune.vive { background: #fff; box-shadow: inset 0 0 0 7px var(--c); transform: scale(1.05); }
@@ -116,7 +121,7 @@ footer { margin-top: auto; padding: 0 14px 18px; display: flex; flex-direction: 
   #accueil { align-items: flex-start; padding: 5vh 5vw; } h1 { text-align: left; font-size: 82px; max-width: 480px; }
 }
 @media (max-height: 520px) {
-  footer { flex-direction: row; justify-content: center; align-items: flex-end; } .fenetre { height: 76px; } #vue { bottom: 18px; } .secours { flex-direction: column; } #duel { position: absolute; left: 10px; top: 66px; width: 270px; } #lancer { width: 250px; }
+  footer { flex-direction: row; justify-content: center; align-items: flex-end; } .fenetre { height: 76px; } #vue { bottom: 18px; } .secours { flex-wrap: wrap; width: 190px; } #duel { position: absolute; left: 10px; top: 66px; width: 270px; } #lancer { width: 250px; }
   #accueil { flex-direction: row; align-items: center; gap: 16px; } #accueil h1 { font-size: 44px; align-self: flex-start; } .socle { width: min(340px, 48%); gap: 6px; } .fiche .texte { min-height: 80px; padding: 6px 4px 11px; } .fiche h2 { font-size: 24px; } .fiche p { font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) { #carte, .tas.bond, .non { animation: none; } #annonce { transition: none; } }

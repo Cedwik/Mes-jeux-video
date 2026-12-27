@@ -54,7 +54,7 @@ function choix({ titre, couleur, consigne, reponses, aide, dessin }) {
     titre, couleur, consigne, solution: { type: 'choix' },
     monter(zone, api) {
       if (dessin) zone.append(dessin());
-      const g = el('div', reponses[0].svg ? 'choix images' : 'choix');
+      const g = el('div', reponses[0].svg ? 'choix images' : reponses.every(r => r.texte.length < 5) ? 'choix courts' : 'choix');
       melanger(reponses).forEach(r => {
         const b = bouton('reponse', r.texte);
         if (r.svg) { b.innerHTML = r.svg; b.setAttribute('aria-label', r.nom); }
@@ -249,6 +249,98 @@ export function serrure() {
   };
 }
 
+// ---------------------------------------------------------------- ruse : la faiblesse d'un monstre
+const ELEMENTS = {
+  'Le feu': ['Elle dévore le bois, et l’eau la tue. Il en a peur.', 'Il fuit ce qui danse sans jambes au bout d’une torche.', 'Il n’approche jamais d’une cheminée en hiver.', 'Ni la pluie, ni l’herbe, ni le grand jour ne l’inquiètent.'],
+  'L’eau': ['Il fait un long détour pour éviter les ponts.', 'Il craint ce qui court toujours sans avoir de pieds.', 'Il redoute ce qui tombe sans jamais se blesser.', 'Ni la torche, ni la forêt, ni midi ne l’effraient.'],
+  'Les plantes': ['Il déteste ce qui boit par les pieds et grandit sans manger.', 'Il redoute le printemps, et respire mieux en automne.', 'Il ne supporte pas ce qui naît d’une graine.', 'Ni les flammes, ni la rivière, ni l’aube ne l’arrêtent.'],
+  'La lumière du jour': ['Il ne sort qu’après le chant des chouettes.', 'Il craint ce qui se lève chaque matin sans avoir dormi.', 'Il fuit ce qui entre par la fenêtre sans la casser.', 'Ni le brasier, ni la mare, ni les ronces ne le gênent.'],
+};
+export function ruse() {
+  const noms = Object.keys(ELEMENTS), bon = pioche(noms);
+  return { ...choix({ titre: 'Trouver sa faiblesse', couleur: 'violet', consigne: `${pioche(ELEMENTS[bon])} Que craint-il ?`, reponses: [bon, ...noms.filter(n => n !== bon)].map(t => ({ texte: t })), aide: `Ce n’est pas ceci : ${pioche(noms.filter(n => n !== bon)).toLowerCase()}.` }), sansPeine: true, renoncer: 'Renoncer à la ruse' };
+}
+
+// ---------------------------------------------------------------- épreuves des boss, étape 0 à 2
+const boss = (e, etape) => ({ ...e, titre: `${e.titre}, ${etape + 1}\u00a0sur\u00a03`, sansPeine: true, renoncer: 'Forcer le passage' });
+
+// Golem : des pierres sur des balances, à classer par poids.
+function balances(etape) {
+  const n = [3, 4, 5][etape], c = Object.keys(COULEURS), pierres = melanger(Object.keys(FORMES).flatMap(f => c.map(k => [f, k]))).filter((p, i, t) => t.findIndex(q => q[0] === p[0] && q[1] === p[1]) === i);
+  const ordre = []; for (const p of pierres) if (ordre.length < n && (n > 4 || !ordre.some(o => o[0] === p[0]))) ordre.push(p); // du plus lourd au plus léger
+  const but = [0, n - 1, 1][etape], bon = ordre[but], rep = v => ({ svg: blason(...v), nom: `${v[0]}, couleur ${v[1]}` });
+  const autres = melanger(ordre.filter(o => o !== bon)).slice(0, 3);
+  return boss(choix({
+    titre: 'Le poids des pierres', couleur: 'or', consigne: ['Quelle pierre est la plus lourde ?', 'Quelle pierre est la plus légère ?', 'Quelle pierre arrive deuxième, de la plus lourde à la plus légère ?'][etape],
+    reponses: [bon, ...autres].map(rep), aide: 'Le plateau le plus bas porte la pierre la plus lourde. Reliez les balances entre elles.',
+    dessin() {
+      const g = el('div', 'balances');
+      g.innerHTML = melanger(ordre.slice(1).map((l, i) => [ordre[i], l])).map(([lourd, leger]) => {
+        const gauche = alea(2), bas = gauche ? 14 : 86, haut = 100 - bas, pose = (v, x, y) => `<svg x="${x - 15}" y="${y - 31}" width="30" height="30" viewBox="0 0 48 48">${blason(...v).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg><path d="M${x - 15} ${y}h30l-5 7h-20z" fill="#e2aa3e" stroke="#1d1218" stroke-width="2" stroke-linejoin="round"/>`;
+        return `<svg viewBox="-4 0 108 88" role="img" aria-label="${lourd.join(' ')} pèse plus que ${leger.join(' ')}"><path d="M50 40V80M34 81h32" stroke="#1d1218" stroke-width="5" stroke-linecap="round"/><path d="M${bas} 58L${haut} 34" stroke="#5b3a24" stroke-width="5" stroke-linecap="round"/>${pose(lourd, bas, 60)}${pose(leger, haut, 36)}</svg>`;
+      }).join('');
+      return g;
+    },
+  }), etape);
+}
+
+// Sorcière : la valeur des ingrédients d'une potion.
+const INGREDIENTS = {
+  champignon: '<path d="M18 26h12l2 16H16z" fill="#f3e6cf"/><path d="M5 27C5 13 14 6 24 6s19 7 19 21z" fill="#d8382e"/><circle cx="17" cy="18" r="3.5" fill="#fff"/><circle cx="30" cy="16" r="4" fill="#fff"/>',
+  fiole: '<path d="M19 5h10v12l11 20q2 6-5 6H13q-7 0-5-6l11-20z" fill="#69d84f"/><path d="M17 5h14" fill="none"/>',
+  oeil: '<circle cx="24" cy="24" r="18" fill="#fff8ee"/><circle cx="24" cy="24" r="9" fill="#8a4fd0"/><circle cx="24" cy="24" r="4" fill="#1d1218"/>',
+};
+function chaudron(etape) {
+  const [A, B, C] = melanger(Object.keys(INGREDIENTS)), v = {}, tires = melanger([2, 3, 4, 5, 6, 7, 8, 9]); [A, B, C].forEach((k, i) => { v[k] = tires[i]; });
+  const lignes = [[[A, A], [A, B]], [[A, A, A], [A, B, B], [B, C]], [[A, B], [B, C], [A, C]]][etape], but = [[B, B, A], [A, C, C], [A, B, C]][etape];
+  const somme = l => l.reduce((s, k) => s + v[k], 0), bon = somme(but), faux = new Set();
+  for (const d of melanger([-1, 1, -2, 2, v[A], -v[B]])) if (faux.size < 3 && bon + d > 0) faux.add(bon + d);
+  const ligne = (l, r) => `<div>${l.map(k => `<svg viewBox="0 0 48 48" role="img" aria-label="${k === 'oeil' ? 'œil' : k}"><g stroke="#1d1218" stroke-width="2.6" stroke-linejoin="round">${INGREDIENTS[k]}</g></svg>`).join('<i>+</i>')}<i>=</i><b>${r}</b></div>`;
+  return boss(choix({
+    titre: 'Le chaudron', couleur: 'violet', consigne: 'Chaque ingrédient a toujours la même valeur. Que vaut la dernière potion ?',
+    reponses: [bon, ...faux].map(n => ({ texte: String(n) })),
+    aide: etape < 2 ? `Commencez par la première ligne : un seul ingrédient, qui vaut ${v[A]}.` : 'Additionnez les trois lignes : chaque ingrédient y est exactement deux fois.',
+    dessin() { const g = el('div', 'chaudron'); g.innerHTML = lignes.map(l => ligne(l, somme(l))).join('') + ligne(but, '?'); return g; },
+  }), etape);
+}
+
+// Dragon : retenir le passage sûr entre les flammes.
+function souffle(etape) {
+  const L = [4, 4, 5][etape], H = [4, 5, 5][etape], long = [5, 7, 9][etape]; let chemin;
+  do { // marche au hasard, de la rangée du bas à celle du haut
+    chemin = [[alea(L), H - 1]];
+    while (chemin[chemin.length - 1][1] > 0) {
+      const [x, y] = chemin[chemin.length - 1], v = [[x, y - 1], [x - 1, y], [x + 1, y]].filter(([a, b]) => a >= 0 && a < L && !chemin.some(c => c[0] === a && c[1] === b)); chemin.push(pioche(v));
+    }
+  } while (chemin.length !== long);
+  const suiteC = chemin.map(([x, y]) => y * L + x); let pos = 0, essais = 2, occupe = true, b = [], etat, api;
+  const montrer = async () => {
+    occupe = true; pos = 0; b.forEach(x => { x.disabled = true; x.classList.remove('sur', 'brule'); }); etat.textContent = 'Retenez le passage';
+    await api.attendre(600);
+    for (const c of suiteC) { if (!etat.isConnected) return; b[c].classList.add('sur'); api.son('dalle'); await api.attendre(300); }
+    await api.attendre(700); b.forEach(x => { x.classList.remove('sur'); x.disabled = false; }); etat.textContent = 'À vous, en partant du bas'; occupe = false;
+  };
+  return boss({
+    titre: 'Le souffle du dragon', couleur: 'rouge', solution: { type: 'souffle', suite: suiteC }, consigne: 'Un seul passage évite les flammes. Refaites-le, dalle après dalle. Deux essais.',
+    monter(zone, a) {
+      api = a; const g = el('div', 'souffle'); g.style.gridTemplateColumns = `repeat(${L}, 1fr)`; etat = el('p', 'compte'); etat.setAttribute('role', 'status');
+      b = Array.from({ length: L * H }, (_, i) => {
+        const x = bouton('braise'); x.setAttribute('aria-label', `Rangée ${H - ((i / L) | 0)} depuis le bas, colonne ${i % L + 1}`);
+        x.onclick = async () => {
+          if (occupe || suiteC.slice(0, pos).includes(i)) return;
+          if (suiteC[pos] === i) { x.classList.add('sur'); api.son('dalle'); if (++pos === suiteC.length) { occupe = true; await api.attendre(500); api.gagner(); } return; }
+          occupe = true; essais--; x.classList.add('brule'); api.son('mal');
+          if (essais) { etat.textContent = 'Brûlé ! Dernier essai.'; await api.attendre(900); montrer(); } else { etat.textContent = 'Les flammes se referment.'; await api.attendre(900); api.perdre(); }
+        };
+        g.append(x); return x;
+      });
+      zone.append(g, etat); montrer();
+    },
+    indice() { montrer(); return 'Le passage se montre encore une fois.'; }, indicePossible: () => !occupe,
+  }, etape);
+}
+export const EPREUVES = { golem: balances, sorciere: chaudron, dragon: souffle };
+
 // Tirage pour une stèle : jamais deux fois de suite la même famille.
 export function enigmeStele(memoire) {
   const familles = { devinette: () => devinette(memoire.vues), blasons, suite, dalles, runes };
@@ -256,4 +348,4 @@ export function enigmeStele(memoire) {
   memoire.derniere = nom;
   return familles[nom]();
 }
-export const parNom = { devinette: () => devinette([]), blasons, suite, dalles, runes, serrure };
+export const parNom = { devinette: () => devinette([]), blasons, suite, dalles, runes, serrure, ruse, golem: () => balances(2), sorciere: () => chaudron(2), dragon: () => souffle(2) };
