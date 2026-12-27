@@ -74,6 +74,9 @@ footer { margin-top: auto; padding: 0 14px 18px; display: flex; flex-direction: 
 .de + .de .plaque { background: #ec8a20; color: var(--encre); box-shadow: inset 0 -6px 0 #b9620d, 0 4px 0 var(--encre); }
 .plaque b { font: 400 23px/1.1 var(--titre); } .plaque i { font-style: normal; font-weight: 700; font-size: 16px; line-height: 1.2; }
 .de:active .plaque { transform: translateY(4px); }
+#carrefour { display: flex; gap: 12px; width: min(420px, 100%); }
+.voie { flex: 1; display: flex; flex-direction: column; justify-content: center; border: 3px solid var(--encre); border-radius: 12px; padding: 9px 8px 15px; min-height: 84px; color: #fff; background: #2c7a42; box-shadow: inset 0 -6px 0 #1c5630, 0 4px 0 var(--encre); }
+.voie.court { background: var(--rouge); box-shadow: inset 0 -6px 0 var(--rouge-ombre), 0 4px 0 var(--encre); } .voie b { font: 400 24px/1.1 var(--titre); } .voie i { font-style: normal; font-weight: 700; font-size: 15px; line-height: 1.2; }
 .roule .plaque { visibility: hidden; }
 
 /* Cartes d'énigme, d'après les cartes à cadre doré de la référence */

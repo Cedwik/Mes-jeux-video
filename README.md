@@ -18,7 +18,8 @@ puis ouvrir http://localhost:8123/trois-cristaux/. Three.js 0.186.1 est fourni d
 
 ## Où se trouve quoi
 
-- `trois-cristaux/jeu.js` : plateau (tableau `CASES`), héros (`HEROS`), tours, caméra, interface.
+- `trois-cristaux/plateau.js` : tirage du plateau de chaque partie (boucle, raccourcis, contenu des cases).
+- `trois-cristaux/jeu.js` : héros (`HEROS`), tours, caméra, interface.
 - `trois-cristaux/jeu.js`, `MONSTRES` : force, vie et déplacement de chaque monstre. `node equilibre.cjs` (dossier des tests) estime l'effet sur les chances de gagner.
 - `trois-cristaux/enigmes.js` : les énigmes. Pour ajouter une devinette, ajouter une ligne à `DEVINETTES` (la première réponse est la bonne).
 - `trois-cristaux/rendu.js` : rendu cel shading, trois tons et contour noir.
