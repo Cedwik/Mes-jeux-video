@@ -121,6 +121,8 @@ footer { margin-top: auto; padding: 0 14px 18px; display: flex; flex-direction: 
 .roue output { background: #fff6dc; font: 400 38px/54px var(--titre); text-align: center; } .fleche { height: 46px; color: #fff; font: 400 32px/1 var(--titre); display: grid; place-items: center; }
 .roues.juste { background: none !important; } .roues.juste output { background: #8fd05a; }
 .non { animation: non .3s; } @keyframes non { 25%, 75% { transform: translateX(-7px); } 50% { transform: translateX(7px); } }
+nav i, .niveaux i { display: grid; place-items: center; width: 27px; height: 27px; border: 2.5px solid var(--encre); border-radius: 50%; font: 400 17px/1 var(--titre); color: #fff; text-shadow: 0 1px 0 var(--encre), 0 0 3px var(--encre); } .niveaux i { width: 48px; height: 48px; font-size: 28px; }
+.niveaux .offre:disabled { opacity: .65; } .niveaux .actuel { outline: 4px solid var(--or); outline-offset: -7px; }
 .offres { display: grid; gap: 10px; } .offre { display: grid; grid-template-columns: 52px 1fr; gap: 12px; align-items: center; text-align: left; padding: 10px 12px 13px; border: 3px solid var(--encre); border-radius: 12px; background: #fff6dc; box-shadow: inset 0 -5px 0 var(--parchemin-ombre), 0 3px 0 var(--encre); }
 .offre:active { transform: translateY(3px); } .offre svg { width: 48px; height: 48px; display: block; } .offre b { display: block; font: 400 23px/1.1 var(--titre); } .offre span { font-size: 16px; line-height: 1.25; }
 .solde { display: flex; align-items: center; justify-content: center; gap: 6px; font: 400 30px/1 var(--titre); } .solde svg { width: 30px; height: 30px; }

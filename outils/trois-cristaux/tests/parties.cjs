@@ -1,6 +1,7 @@
-// Joue des parties entières toutes seules : node parties.cjs <héros 0-3> <taux d'erreur> [parties]
-const {ouvrir}=require('./jeu.cjs');const [,,H,E,NB=2]=process.argv;(async()=>{const{b,p}=await ouvrir({width:360,height:640});
+// Joue des parties entières toutes seules : node parties.cjs <héros 0-5> <taux d'erreur> [parties] [niveau]
+const {ouvrir}=require('./jeu.cjs');const [,,H,E,NB=2,NIV=1]=process.argv;(async()=>{const{b,p}=await ouvrir({width:360,height:640});
 const fin=Date.now()+100000;const vus={};
+await p.evaluate(n=>localStorage.setItem('trois-cristaux-profil',JSON.stringify({or:0,heros:['chevalier','mage','voleur','nain','archere','barde'],niveau:n,choix:n})),+NIV);await p.reload();await p.waitForFunction('window.essai');
 await p.evaluate(()=>essai.vite(12));
 for(let g=0;g<+NB;g++){
  await p.waitForSelector('#accueil:not([hidden])');for(let i=0;i<(g?0:+H);i++)await p.click('#h-apres');await p.click('#jouer');let t=0,err=null;

@@ -80,16 +80,18 @@ export function modele(nom) {
 
 // Change des couleurs d'un personnage : les nuances d'une même couleur gardent leur ombre.
 export function teindre(objet, teintes) {
-  const paires = teintes.map(([a, b]) => [new THREE.Color(a), new THREE.Color(b)]);
+  const paires = teintes.map(([a, b]) => { const d = new THREE.Color(a); return { d, a: new THREE.Color(b), n: Math.max(d.r, d.g, d.b) }; });
   objet.traverse(o => {
     const c = o.isMesh && o.name !== 'contour' && o.geometry.attributes.color; if (!c) return;
     const base = o.geometry.userData.couleurs ||= c.clone();
     for (let i = 0; i < c.count; i++) {
-      let r = base.getX(i), g = base.getY(i), b = base.getZ(i); const m = Math.max(r, g, b);
-      for (const [de, a] of paires) {
-        const n = Math.max(de.r, de.g, de.b), k = m / n;
-        if (k > 0.75 && k < 1.12 && Math.abs(r / m - de.r / n) + Math.abs(g / m - de.g / n) + Math.abs(b / m - de.b / n) < 0.07) { r = Math.min(1, a.r * k); g = Math.min(1, a.g * k); b = Math.min(1, a.b * k); break; }
+      let r = base.getX(i), g = base.getY(i), b = base.getZ(i), mieux = 0.16, choix = null; const m = Math.max(r, g, b);
+      for (const p of paires) { // la paire la plus proche, en teinte d'abord, en clarté ensuite
+        const k = m / p.n; if (k < 0.65 || k > 1.2) continue;
+        const e = Math.abs(r / m - p.d.r / p.n) + Math.abs(g / m - p.d.g / p.n) + Math.abs(b / m - p.d.b / p.n);
+        if (e < 0.07 && e + 0.25 * Math.abs(k - 1) < mieux) { mieux = e + 0.25 * Math.abs(k - 1); choix = p; }
       }
+      if (choix) { const k = m / choix.n; r = Math.min(1, choix.a.r * k); g = Math.min(1, choix.a.g * k); b = Math.min(1, choix.a.b * k); }
       c.setXYZ(i, r, g, b);
     }
     c.needsUpdate = true;
@@ -105,7 +107,7 @@ export function creerRendu(canvas) {
 }
 
 export function eclairer(scene) {
-  scene.add(new THREE.HemisphereLight(0xfff3dc, 0x8a7f9c, 1.5));
+  const h = new THREE.HemisphereLight(0xfff3dc, 0x8a7f9c, 1.5); scene.add(h);
   const s = new THREE.DirectionalLight(0xfff0d2, 2.3);
   s.position.set(-9, 22, 11);
   s.castShadow = true;
@@ -113,5 +115,5 @@ export function eclairer(scene) {
   Object.assign(s.shadow.camera, { left: -13, right: 13, top: 16, bottom: -16, near: 1, far: 60 });
   s.shadow.bias = -0.0008; s.shadow.normalBias = 0.05;
   scene.add(s);
-  return s;
+  return { soleil: s, ambiance: h };
 }
