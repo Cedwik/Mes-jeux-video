@@ -1,7 +1,7 @@
 """Modèles du jeu de plateau, construits dans Blender puis exportés en GLB.
 
 Usage : python3 modeles.py <dossier de sortie>
-Produit modeles.glb, modeles.blend et ../jeu/modeles.js (le GLB en base64).
+Produit modeles.glb, modeles.blend et ../../../trois-cristaux/modeles.js (le GLB en base64).
 Repère : Z vers le haut, les personnages regardent vers -Y. Une case mesure 2 unités.
 Trois matières : « main » (contour noir), « detail » (sans contour), « glow » (lumineux).
 """
@@ -650,7 +650,7 @@ for o in scene.objects:
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "modeles.blend"), compress=True)
 bpy.ops.export_scene.gltf(filepath=glb, export_format="GLB", export_yup=True, export_apply=False, export_texcoords=False,
                           export_vertex_color="ACTIVE", export_animations=False)
-js = os.path.join(OUT, "..", "jeu", "modeles.js")
+js = os.path.join(OUT, "..", "..", "..", "trois-cristaux", "modeles.js")
 with open(glb, "rb") as f, open(js, "w") as g:
-    g.write("// Modèles 3D exportés de Blender (voir blender/modeles.py). GLB encodé en base64.\nexport const GLB = \"" + base64.b64encode(f.read()).decode() + "\";\n")
+    g.write("// Modèles 3D exportés de Blender (voir outils/trois-cristaux/blender/modeles.py). GLB encodé en base64.\nexport const GLB = \"" + base64.b64encode(f.read()).decode() + "\";\n")
 print("glb", os.path.getsize(glb) // 1024, "Ko")
