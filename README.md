@@ -20,7 +20,9 @@ puis ouvrir http://localhost:8123/trois-cristaux/. Three.js 0.186.1 est fourni d
 
 - `trois-cristaux/plateau.js` : tirage du plateau de chaque partie (boucle, raccourcis, contenu des cases).
 - `trois-cristaux/jeu.js` : héros (`HEROS`), tours, caméra, interface.
-- `trois-cristaux/jeu.js`, `MONSTRES` : force, vie et déplacement de chaque monstre. `node equilibre.cjs` (dossier des tests) estime l'effet sur les chances de gagner.
+- `trois-cristaux/mondes.js` : monstres (force, vie, déplacement), mondes (couleurs, décor) et niveaux de difficulté. `node equilibre.cjs` (dossier des tests) estime l'effet sur les chances de gagner.
+- `trois-cristaux/tresors.js` : reliques, prix des héros, tenues, talents, et profil enregistré dans le navigateur.
+- `trois-cristaux/carnet.js` : défi du jour (tirage selon la date) et succès. `portraits/` : images du bestiaire.
 - `trois-cristaux/enigmes.js` : les énigmes. Pour ajouter une devinette, ajouter une ligne à `DEVINETTES` (la première réponse est la bonne).
 - `trois-cristaux/rendu.js` : rendu cel shading, trois tons et contour noir.
 - `trois-cristaux/sons.js` : sons synthétisés.
@@ -39,7 +41,7 @@ cd outils/trois-cristaux/blender && python3 modeles.py .
 
 ```
 cd outils/trois-cristaux/tests && npm install && npx playwright install chromium
-node parties.cjs 0 0.1 2    # héros 0 à 3, taux d'erreur, nombre de parties
+node parties.cjs 0 0.1 2 1  # héros 0 à 5, taux d'erreur, nombre de parties, niveau (ou defi)
 node formats.cjs            # captures dans /tmp
 ```
 

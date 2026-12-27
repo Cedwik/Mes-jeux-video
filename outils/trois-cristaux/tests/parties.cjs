@@ -1,15 +1,15 @@
-// Joue des parties entières toutes seules : node parties.cjs <héros 0-5> <taux d'erreur> [parties] [niveau]
+// Joue des parties entières toutes seules : node parties.cjs <héros 0-5> <taux d'erreur> [parties] [niveau, ou « defi »]
 const {ouvrir}=require('./jeu.cjs');const [,,H,E,NB=2,NIV=1]=process.argv;(async()=>{const{b,p}=await ouvrir({width:360,height:640});
 const fin=Date.now()+100000;const vus={};
-await p.evaluate(n=>localStorage.setItem('trois-cristaux-profil',JSON.stringify({or:0,heros:['chevalier','mage','voleur','nain','archere','barde'],niveau:n,choix:n})),+NIV);await p.reload();await p.waitForFunction('window.essai');
-await p.evaluate(()=>essai.vite(12));
+await p.evaluate(n=>localStorage.setItem('trois-cristaux-profil',JSON.stringify({or:0,heros:['chevalier','mage','voleur','nain','archere','barde'],niveau:n,choix:n})),+NIV||1);await p.reload();await p.waitForFunction('window.essai');
+await p.evaluate(g=>{essai.vite(12);window.garder_=g},!!process.env.CAPTURE);
 for(let g=0;g<+NB;g++){
- await p.waitForSelector('#accueil:not([hidden])');for(let i=0;i<(g?0:+H);i++)await p.click('#h-apres');await p.click('#jouer');let t=0,err=null;
+ await p.waitForSelector('#accueil:not([hidden])');for(let i=0;i<(g?0:+H);i++)await p.click('#h-apres');if(NIV==='defi'){await p.click('#defi');await p.click('#carte .principal')}else await p.click('#jouer');let t=0,err=null;
  while(Date.now()<fin){
   const r=await p.evaluate(E=>{const q=s=>[...document.querySelectorAll(s)].filter(e=>e.offsetParent&&!e.disabled&&!e.closest('.roule')),pa=essai.partie;
    if(pa.coeurs<0||pa.pieces<0)return 'ETAT '+JSON.stringify(pa);
    if(!document.getElementById('voile').hidden){const of=q('.offre');if(of.length){of[Math.floor(Math.random()*of.length)].click();return}const e=essai.enigme,T=document.getElementById('carte-titre').textContent;
-    if(!e){if(['Victoire !','La quête s’arrête ici'].includes(T.replace('\u00a0',' '))){const txt=document.querySelector('.bilan').textContent;q('#carte .principal')[0].click();return 'FIN '+T+' '+txt}return}
+    if(!e){if(['Victoire !','La quête s’arrête ici'].includes(T.replace('\u00a0',' '))){const txt=[...document.querySelectorAll('#carte p')].map(x=>x.textContent).join(' | ');if(!window.garder_)q('#carte .principal')[0].click();return 'FIN '+T+' '+txt}return}
     const s=e.solution;if(e.rate===undefined){e.rate=Math.random()<E;window.vues=(window.vues||{});vues[T]=(vues[T]||0)+1;const i=q('.bas button')[0];if(Math.random()<.4&&i)i.click()}
     if(s.type==='choix'){const l=q('.reponse');(e.rate?l.find(x=>!x.dataset.juste):l.find(x=>x.dataset.juste))?.click()}
     else if(s.type==='dalles'){const l=q('.dalle');(e.rate?l[0]:l[[...s.appuis][0]])?.click()}
@@ -24,4 +24,5 @@ for(let g=0;g<+NB;g++){
    q('#lancer')[0]?.click()},+E);
   if(r){console.log(H,r);if(r.startsWith('ETAT'))err=1;break}await p.waitForTimeout(40)}
 }
-console.log(JSON.stringify(await p.evaluate(()=>window.vues)));if(Date.now()>=fin)console.log('TEMPS ECOULE',JSON.stringify(await p.evaluate(()=>essai.partie)));await b.close()})()
+if(process.env.CAPTURE){await p.waitForTimeout(800);await p.screenshot({path:process.env.CAPTURE})}
+console.log(JSON.stringify(await p.evaluate(()=>[essai.profil.or,essai.profil.niveau,essai.profil.succes,essai.profil.stats])));if(Date.now()>=fin)console.log('TEMPS ECOULE',JSON.stringify(await p.evaluate(()=>essai.partie)));await b.close()})()
