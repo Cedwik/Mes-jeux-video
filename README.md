@@ -4,7 +4,7 @@ Jeu de plateau en 3D cel shading avec des énigmes, jouable seul dans le navigat
 
 ## Jouer en ligne
 
-https://cedwik.github.io/mon-jeux-video/trois-cristaux/
+https://cedwik.github.io/Mon-jeux-video/trois-cristaux/
 
 Le site est servi par GitHub Pages depuis la branche `main`, dossier racine. Chaque jeu a son propre dossier à la racine, donc sa propre adresse.
 
