@@ -8,7 +8,7 @@ Jeu de plateau en 3D cel shading avec des énigmes, jouable seul dans le navigat
 python3 -m http.server 8123
 ```
 
-puis ouvrir http://localhost:8123/jeu/ (une connexion est nécessaire : Three.js 0.186.1 et les polices viennent d'un CDN).
+puis ouvrir http://localhost:8123/jeu/. Three.js 0.186.1 est fourni dans `jeu/three/` ; seules les polices viennent du réseau.
 
 ## Où se trouve quoi
 
