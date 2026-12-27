@@ -78,6 +78,24 @@ export function modele(nom) {
   return m.clone(true);
 }
 
+// Change des couleurs d'un personnage : les nuances d'une même couleur gardent leur ombre.
+export function teindre(objet, teintes) {
+  const paires = teintes.map(([a, b]) => [new THREE.Color(a), new THREE.Color(b)]);
+  objet.traverse(o => {
+    const c = o.isMesh && o.name !== 'contour' && o.geometry.attributes.color; if (!c) return;
+    const base = o.geometry.userData.couleurs ||= c.clone();
+    for (let i = 0; i < c.count; i++) {
+      let r = base.getX(i), g = base.getY(i), b = base.getZ(i); const m = Math.max(r, g, b);
+      for (const [de, a] of paires) {
+        const n = Math.max(de.r, de.g, de.b), k = m / n;
+        if (k > 0.75 && k < 1.12 && Math.abs(r / m - de.r / n) + Math.abs(g / m - de.g / n) + Math.abs(b / m - de.b / n) < 0.07) { r = Math.min(1, a.r * k); g = Math.min(1, a.g * k); b = Math.min(1, a.b * k); break; }
+      }
+      c.setXYZ(i, r, g, b);
+    }
+    c.needsUpdate = true;
+  });
+}
+
 export function creerRendu(canvas) {
   const r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   r.shadowMap.enabled = true;

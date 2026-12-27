@@ -7,7 +7,7 @@ for(let g=0;g<+NB;g++){
  while(Date.now()<fin){
   const r=await p.evaluate(E=>{const q=s=>[...document.querySelectorAll(s)].filter(e=>e.offsetParent&&!e.disabled&&!e.closest('.roule')),pa=essai.partie;
    if(pa.coeurs<0||pa.pieces<0)return 'ETAT '+JSON.stringify(pa);
-   if(!document.getElementById('voile').hidden){const e=essai.enigme,T=document.getElementById('carte-titre').textContent;
+   if(!document.getElementById('voile').hidden){const of=q('.offre');if(of.length){of[Math.floor(Math.random()*of.length)].click();return}const e=essai.enigme,T=document.getElementById('carte-titre').textContent;
     if(!e){if(['Victoire !','La quête s’arrête ici'].includes(T.replace('\u00a0',' '))){const txt=document.querySelector('.bilan').textContent;q('#carte .principal')[0].click();return 'FIN '+T+' '+txt}return}
     const s=e.solution;if(e.rate===undefined){e.rate=Math.random()<E;window.vues=(window.vues||{});vues[T]=(vues[T]||0)+1;const i=q('.bas button')[0];if(Math.random()<.4&&i)i.click()}
     if(s.type==='choix'){const l=q('.reponse');(e.rate?l.find(x=>!x.dataset.juste):l.find(x=>x.dataset.juste))?.click()}

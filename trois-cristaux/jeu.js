@@ -1,12 +1,13 @@
 // Les Trois Cristaux : plateau, tours de jeu, caméra et interface.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { chargerModeles, modele, creerRendu, eclairer, matieres, trait, ecran } from './rendu.js';
+import { chargerModeles, modele, creerRendu, eclairer, matieres, trait, ecran, teindre } from './rendu.js';
 import { enigmeStele, serrure, ruse, EPREUVES, parNom, typo } from './enigmes.js';
 import { tirerPlateau } from './plateau.js';
+import { RELIQUES, tirerReliques, PRIX_HEROS, TALENTS, TENUES, profil, garder, payer } from './tresors.js';
 import { son, reglerMuet } from './sons.js';
 
-const VERSION = 'Version 0.4, 27 décembre 2026';
+const VERSION = 'Version 0.5, 27 décembre 2026';
 const CLE_PARTIE = 'trois-cristaux-partie', CLE_REGLAGES = 'trois-cristaux-reglages';
 const $ = id => document.getElementById(id);
 const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -19,6 +20,8 @@ const HEROS = [
   { id: 'mage', nom: 'La Mage', pouvoir: 'Un indice gratuit par énigme, et frappe à +1 en combat.', coeurs: 3 },
   { id: 'voleur', nom: 'Le Voleur', pouvoir: 'Relance les dés une fois par tour et une fois par combat.', coeurs: 4 },
   { id: 'nain', nom: 'Le Nain', pouvoir: 'Robuste : six cœurs au lieu de trois.', coeurs: 6 },
+  { id: 'archere', nom: 'L’Archère', pouvoir: 'Sa flèche enlève un cœur à chaque monstre avant le combat.', coeurs: 3 },
+  { id: 'barde', nom: 'Le Barde', pouvoir: 'Sa chanson calme les monstres : ils ne le poursuivent pas.', coeurs: 4 },
 ];
 let CASES = [], N = 0; // plateau en cours, voir plateau.js : N cases de boucle, puis les raccourcis
 // attaque : le monstre tire une valeur entre les deux à chaque manche ; pas : cases parcourues par tour
@@ -126,7 +129,7 @@ function construire() {
   poser('pile_pieces', 6.9, 0, 10.35, .9); poser('jeton_rouge', -7.1, 0, 10.35, .9); poser('jeton_vert', -6, .0, 10.3, .9, .5);
   poser('carte_bleue', -9.9, 0.02, -3, 1.5, .35); poser('carte_rouge', -10.2, .1, -.6, 1.5, .1); poser('carte_verte', -10, .18, 2, 1.5, -.15);
   poser('d20', 10.6, .5, 4, 1.4, .4); poser('de_orange', 11.4, .55, 1.4, 1.2, .5); poser('pile_pieces', 10.8, 0, -3, 1.4);
-  poser('carte_verte', -5.2, -.3, 17.6, 1.3, .5); poser('carte_bleue', -6.6, -.24, 16.6, 1.3, .2); poser('d20', 6.4, .3, 17.4, 1.1, 1); poser('pile_pieces', 7.6, -.36, 15.4, 1.1);
+  poser('carte_verte', -9.8, -.3, 16.2, 1.3, .5); poser('d20', 9.6, .3, 15.8, 1.1, 1); poser('pile_pieces', 10.6, -.36, 14.2, 1.1);
   scene.add(fusionner(fixe));
 
   HEROS.forEach((h, k) => {
@@ -134,7 +137,7 @@ function construire() {
     heros[h.id] = { m, corps: g('corps'), torse: g('torse'), tete: g('tete'), bD: g('brasD'), bG: g('brasG'), jD: g('jambeD'), jG: g('jambeG'), cape: g('cape'), pose: 'repos', k };
     scene.add(m);
   });
-  rangerHeros();
+  HEROS.forEach(h => habiller(h.id)); rangerHeros();
 
   for (const c of ['#a566ff', '#a566ff', '#ff9a2e', '#ff9a2e']) // deux anneaux par dé, au cas où il mène à un carrefour
   {
@@ -167,10 +170,11 @@ function animerPion(p, t) {
 }
 
 const HAUTEUR_TABLE = -0.37, ECHELLE = 0.82;
+const habiller = id => teindre(heros[id].m, TENUES[id].find(t => t.id === profil.portees[id])?.teintes || []);
 function rangerHeros(joueur) {
   HEROS.forEach((h, k) => {
     const o = heros[h.id]; o.m.scale.setScalar(ECHELLE); o.m.rotation.y = 0; o.pose = 'repos';
-    if (h.id !== joueur) o.m.position.set((k - 1.5) * 2.7, HAUTEUR_TABLE, 15);
+    if (h.id !== joueur) o.m.position.set((k - 2.5) * 2.7, HAUTEUR_TABLE, 15);
   });
 }
 
@@ -187,11 +191,13 @@ const attendre = ms => animer(ms / 1000, () => {});
 const cam = { cible: new THREE.Vector3(0, 0.6, 15), lacet: 0, tang: 0.2, dist: 9, vCible: new THREE.Vector3(0, 0.6, 15), vLacet: 0, vTang: 0.2, vDist: 9 };
 let duel = null; // { h, m, boss } : pions face à face, pour la caméra
 let zoom = 1, vueLarge = false, largeur = 1, haut = 1;
+let hautFiche = 400;
 function viser() {
   const portrait = haut > largeur;
   if (phase === 'accueil') {
-    const x = (choisi - 1.5) * 2.7, large = !portrait && largeur > 800;
-    cam.vCible.set(x - (large ? 1.6 : 0), portrait ? (haut < 740 ? 0.2 : 0.55) : 1.05, 15); cam.vLacet = 0; cam.vTang = 0.2; cam.vDist = portrait ? (haut < 740 ? 11 : 9.2) : 7;
+    const x = (choisi - 2.5) * 2.7, large = !portrait && largeur > 800;
+    const t = hautFiche / haut, d = portrait ? Math.min(14, Math.max(8.5, 4.3 / Math.max(t - 0.1, 0.1))) : 7; // en portrait, le héros tient entre le titre et sa fiche
+    cam.vCible.set(x - (large ? 1.6 : 0), portrait ? 0.65 * d * (t - 0.52) - 0.4 : 1.05, 15); cam.vLacet = 0; cam.vTang = 0.2; cam.vDist = d;
     if (!portrait && haut <= 520) cam.vCible.x = x;
   } else if (duel) {
     cam.vCible.copy(duel.h.position).add(duel.m.position).multiplyScalar(0.5); cam.vCible.y += portrait ? 0.95 : 0.1; cam.vDist = (portrait ? Math.max(12, 7.2 * haut / largeur) : 10) * zoom * (duel.boss ? 1.12 : 1);
@@ -283,6 +289,7 @@ function afficher() {
   $('cristaux').setAttribute('aria-label', `${p.cristaux} cristaux sur ${BUT}`);
   $('bourse').innerHTML = icone('piece', '') + `<span>${p.pieces}</span>` + (p.eclats ? icone('cristal', 'eclat') + `<span>${p.eclats}</span>` : '') + (p.cle ? icone('cle', '') : '');
   $('bourse').setAttribute('aria-label', `${p.pieces} pièces${p.eclats ? `, ${p.eclats} éclats` : ''}${p.cle ? ', une clé' : ''}`);
+  $('reliques').hidden = !p.reliques.length || !!duel; $('reliques').innerHTML = p.reliques.map(id => RELIQUES[id].icone).join('');
   for (const [k, id] of [['coeurs', 'coeurs'], ['cristaux', 'cristaux'], ['pieces', 'bourse'], ['cle', 'bourse'], ['eclats', 'bourse']]) if (avant[k] !== undefined && avant[k] !== p[k]) { const e = $(id); e.classList.remove('bond'); void e.offsetWidth; e.classList.add('bond'); }
   avant = { coeurs: p.coeurs, cristaux: p.cristaux, pieces: p.pieces, cle: p.cle, eclats: p.eclats };
 }
@@ -310,7 +317,7 @@ function jouerEnigme(e) {
     const finir = ok => { if (clos) return; clos = true; enigmeCourante = null; fermerCarte(); son(ok ? 'juste' : 'faux'); fin(ok); };
     const zone = creer('div'); zone.style.cssText = 'display:flex;flex-direction:column;gap:14px';
     const aide = creer('p', 'aide'); aide.hidden = true; aide.setAttribute('role', 'status');
-    let gratuit = partie.heros === 'mage';
+    let gratuit = partie.heros === 'mage' || relique('loupe');
     const prix = () => { ind.textContent = gratuit ? 'Indice gratuit' : 'Indice, 2 pièces'; ind.disabled = !gratuit && partie.pieces < 2; };
     const ind = creer('button', '', '', () => {
       if (clos || (e.indicePossible && !e.indicePossible())) return;
@@ -328,7 +335,7 @@ function jouerEnigme(e) {
 function regles() {
   const l = creer('ul', 'regles');
   ['Trois boss gardent chacun un cristal : le golem, la sorcière et le dragon. Battez-les, puis revenez au drapeau à damier.', 'Le plateau change à chaque partie. À un carrefour, choisissez le raccourci, court mais piégé, ou le détour, plus sûr et mieux garni.', 'À chaque tour, lancez deux dés et choisissez lequel jouer. Les anneaux montrent où vous arriverez.', 'Une stèle pose une énigme : réussie, elle donne un éclat ; ratée, elle coûte un cœur.',
-    'Les pics coûtent un cœur. Le ressort vous envoie trois cases plus loin.', 'Un monstre barre la route : les deux dés servent au combat, l’un frappe, l’autre pare. Fuir vous fait reculer de trois cases.', 'La ruse : devinez la faiblesse d’un monstre et vos coups comptent double. Raté, il attaque à +1.', 'Un éclat enlève un cœur à n’importe quel adversaire, sans lancer de dé.', 'Un boss a trois cœurs, et une épreuve avant chacun. Réussie, son armure tombe à 4 ; ratée, elle reste à 6.', 'Le gluant ne bouge pas, le squelette avance d’une case par tour, la chauve-souris de deux.', 'Un coffre s’ouvre avec une clé, ou en trouvant sa combinaison. Il contient cinq pièces et un cœur.', 'Deux pièces achètent un indice.', 'Glissez le doigt pour tourner autour du plateau, pincez pour zoomer.']
+    'Les pics coûtent un cœur. Le ressort vous envoie trois cases plus loin.', 'Un monstre barre la route : les deux dés servent au combat, l’un frappe, l’autre pare. Fuir vous fait reculer de trois cases.', 'La ruse : devinez la faiblesse d’un monstre et vos coups comptent double. Raté, il attaque à +1.', 'Un éclat enlève un cœur à n’importe quel adversaire, sans lancer de dé.', 'Un boss a trois cœurs, et une épreuve avant chacun. Réussie, son armure tombe à 4 ; ratée, elle reste à 6.', 'Le gluant ne bouge pas, le squelette avance d’une case par tour, la chauve-souris de deux.', 'Un coffre s’ouvre avec une clé, ou en trouvant sa combinaison. Il contient cinq pièces et un cœur.', 'Deux pièces achètent un indice.', 'Chaque boss vaincu vous laisse choisir une relique, valable jusqu’à la fin de la partie.', 'À la fin, vos pièces rejoignent votre trésor, même après une défaite. Il débloque héros, tenues et talents.', 'Glissez le doigt pour tourner autour du plateau, pincez pour zoomer.']
     .forEach(t => l.append(creer('li', '', t)));
   ouvrirCarte('Règles du jeu', 'bleu', [l, creer('button', 'principal', "J'ai compris", fermerCarte)]);
 }
@@ -341,10 +348,39 @@ function menu() {
 const reglages = lire(CLE_REGLAGES) || { muet: false }; reglerMuet(reglages.muet);
 
 // ------------------------------------------------------------------ accueil
-function montrerHeros() { $('h-nom').textContent = HEROS[choisi].nom; $('h-pouvoir').textContent = typo(HEROS[choisi].pouvoir); Object.values(heros).forEach(h => { h.pose = 'repos'; }); }
+const possede = id => profil.heros.includes(id);
+function montrerHeros() {
+  const h = HEROS[choisi], prix = PRIX_HEROS[h.id], ok = possede(h.id);
+  $('h-nom').textContent = h.nom; $('h-pouvoir').textContent = typo(h.pouvoir); requestAnimationFrame(() => { hautFiche = document.querySelector('.fiche, .socle').getBoundingClientRect().top; }); Object.values(heros).forEach(x => { x.pose = 'repos'; });
+  $('jouer').innerHTML = ok ? ($('reprendre').hidden ? 'Jouer' : 'Nouvelle') : `${$('reprendre').hidden ? 'Débloquer' : ''} ${prix}${icone('piece', '')}`; $('jouer').setAttribute('aria-label', ok ? 'Jouer' : `Débloquer ce héros, ${prix} pièces`); $('jouer').disabled = !ok && profil.or < prix;
+  document.querySelector('#tresors span').textContent = `Trésors : ${profil.or}`;
+}
+function debloquer(id) { if (!payer(PRIX_HEROS[id])) return; profil.heros.push(id); garder(); son('victoire'); montrerHeros(); const h = heros[id]; h.pose = 'joie'; attendre(1200).then(() => { if (phase === 'accueil') h.pose = 'repos'; }); }
+function boutique(defile = 0) {
+  const refaire = () => { garder(); montrerHeros(); boutique($('carte').scrollTop); }, solde = creer('p', 'solde'); solde.innerHTML = `${icone('piece', '')}<span>${profil.or}</span>`;
+  // Un article : à acheter, à choisir, ou déjà choisi.
+  const article = (nom, effet, prix, acquis, actif, acheter, choisir, teintes) => {
+    const l = creer('div', 'article'), d = creer('div'); d.append(creer('b', '', nom), creer('span', '', effet));
+    if (teintes) { const p = creer('div', 'pastilles'); teintes.slice(0, 4).forEach(([, c]) => { const i = creer('i'); i.style.background = c; p.append(i); }); d.append(p); }
+    const b = creer('button', acquis ? (actif ? 'pris' : 'libre') : '', '', () => { if (acquis) choisir?.(); else if (payer(prix)) { acheter(); son('victoire'); } refaire(); });
+    if (acquis) b.textContent = actif ? 'Choisi' : choisir ? 'Choisir' : 'Débloqué'; else { b.innerHTML = `${prix}${icone('piece', '')}`; b.setAttribute('aria-label', `Acheter ${nom}, ${prix} pièces`); b.disabled = profil.or < prix; }
+    l.append(d, b); return l;
+  };
+  const rayon = (titre, l) => { const d = creer('div', 'articles'); d.append(...l); return [creer('h3', 'rayon', titre), d]; }, h = HEROS[choisi];
+  ouvrirCarte('Votre trésor', 'or', [solde, creer('p', 'compte', 'Chaque partie le remplit, gagnée ou perdue.'),
+    ...rayon('Talents, un par partie', Object.entries(TALENTS).map(([id, t]) => article(t.nom, t.effet, t.prix, profil.talents.includes(id), profil.talent === id, () => { profil.talents.push(id); profil.talent = id; }, () => { profil.talent = profil.talent === id ? '' : id; }))),
+    ...rayon('Nouveaux héros', HEROS.filter(x => PRIX_HEROS[x.id]).map(x => article(x.nom, x.pouvoir, PRIX_HEROS[x.id], possede(x.id), false, () => profil.heros.push(x.id)))),
+    ...rayon(`Tenues : ${h.nom}`, [article('Tenue d’origine', 'Celle des premiers jours.', 0, true, !profil.portees[h.id], null, () => { delete profil.portees[h.id]; habiller(h.id); }), ...TENUES[h.id].map(t => article(t.nom, '', t.prix, profil.tenues.includes(`${h.id}-${t.id}`), profil.portees[h.id] === t.id, () => { profil.tenues.push(`${h.id}-${t.id}`); profil.portees[h.id] = t.id; habiller(h.id); }, () => { profil.portees[h.id] = t.id; habiller(h.id); }, t.teintes))]),
+    creer('button', 'principal', 'Fermer', fermerCarte)]);
+  $('carte').scrollTop = defile;
+}
+function voirReliques() {
+  const l = creer('div', 'offres'); partie.reliques.forEach(id => { const r = RELIQUES[id], d = creer('div', 'offre'); d.innerHTML = `${r.icone}<div><b>${r.nom}</b><span>${typo(r.effet)}</span></div>`; l.append(d); });
+  ouvrirCarte('Vos reliques', 'or', [l, creer('button', 'principal', 'Continuer', fermerCarte)]);
+}
 function changerHeros(d) { choisi = (choisi + d + HEROS.length) % HEROS.length; montrerHeros(); son('saut'); const h = heros[HEROS[choisi].id]; h.pose = 'joie'; animer(0.55, () => {}).then(() => { if (phase === 'accueil') h.pose = 'repos'; }); }
 let numero = 0; // chaque partie a son numéro : les attentes d'une partie quittée ne reprennent pas
-const partieSauvee = () => { const p = lire(CLE_PARTIE); return p?.v === 4 ? p : null; }; // une partie d'une ancienne version n'a pas de plateau enregistré
+const partieSauvee = () => { const p = lire(CLE_PARTIE); return p?.v === 5 ? p : null; }; // une partie d'une ancienne version n'a pas de plateau enregistré
 function versAccueil() {
   choisirVoie = null; $('carrefour').hidden = true;
   if (!plan || partie) monter(tirerPlateau()); partie = null; // le plateau montré derrière les héros est celui de la prochaine partie
@@ -357,13 +393,14 @@ function commencer(sauvee) {
   numero++; finDuel(); viderPions();
   const h = sauvee ? HEROS.find(x => x.id === sauvee.heros) : HEROS[choisi];
   if (sauvee) monter(sauvee.plan);
-  partie = sauvee || { v: 4, plan, trace: [], eclats: 0, heros: h.id, pos: 0, coeurs: h.coeurs, cristaux: 0, pieces: 0, cle: false, tours: 0, pris: [], pics: 0, memoire: { vues: [], derniere: '' } };
+  partie = sauvee || { v: 5, reliques: [], phenix: profil.talent === 'phenix', plan, trace: [], eclats: +(profil.talent === 'eclat'), heros: h.id, pos: 0, coeurs: h.coeurs, cristaux: 0, pieces: profil.talent === 'bourse' ? 6 : 0, cle: profil.talent === 'cle', tours: 0, pris: [], pics: 0, memoire: { vues: [], derniere: '' } };
   if (!partie.monstres) { partie.monstres = CASES.flatMap(({ type, espece }, pos) => (type === 'boss' ? [{ espece, pos, vie: MONSTRES[espece].vie, quart: -1 }] : [])); peupler(); }
   partie.monstres.forEach(m => { creerPion(m); regarder(m); });
   avant = {}; phase = 'jeu'; vueLarge = false; zoom = 1; cam.vLacet = 0; cam.vTang = 0.86;
   rangerHeros(h.id); heros[h.id].m.position.copy(centre(partie.pos)); objets.forEach(poserObjet); orienter(partie.pos);
   $('accueil').hidden = true; $('jeu').hidden = false; afficher(); pretALancer();
   if (!sauvee) { sauver(); annoncer('Trois boss gardent les cristaux. Battez-les, puis revenez au drapeau.', 5000); }
+  if (!sauvee && profil.talent === 'relique') choisirRelique('Votre héritage').then(sauver); else if (partie.offre) choisirRelique('Votre relique').then(sauver);
 }
 function poserObjet(o) {
   o.pris = partie.pris.includes(o.i);
@@ -384,7 +421,7 @@ function pretALancer() {
 async function lancer(relance = false) {
   const moi = numero;
   $('lancer').hidden = true; $('relance').hidden = true; anneaux.forEach(a => { a.visible = false; });
-  if (!relance) { partie.tours++; relanceLibre = partie.heros === 'voleur'; } else relanceLibre = false;
+  if (!relance) { partie.tours++; relanceLibre = (partie.heros === 'voleur') + relique('plume'); } else relanceLibre--;
   const a = 1 + Math.floor(Math.random() * 6); let b = 1 + Math.floor(Math.random() * 5); if (b >= a) b++; // deux valeurs différentes : toujours un vrai choix
   tirage = [a, b];
   document.querySelectorAll('.de').forEach(x => { x.disabled = true; });
@@ -457,7 +494,25 @@ async function ramasser(o) {
   await animer(0.45, t => { m.position.y = y + 1.1 * lisse(t); m.rotation.y += 0.35; m.scale.setScalar(e * (t < 0.7 ? 1 + 0.4 * t : (1 - t) / 0.3 * 1.28 + 0.001)); });
   m.visible = false; m.position.y = y; m.scale.setScalar(e);
 }
-const plusCoeur = () => { partie.coeurs = Math.min(partie.coeurs + 1, Math.max(5, HEROS.find(h => h.id === partie.heros).coeurs)); };
+const relique = id => partie.reliques.includes(id); // relique possédée dans cette partie
+const placesCoeurs = () => Math.max(5, HEROS.find(h => h.id === partie.heros).coeurs) + (relique('coeur') ? 2 : 0);
+const plusCoeur = () => { partie.coeurs = Math.min(partie.coeurs + 1, placesCoeurs()); };
+const plusPieces = n => { partie.pieces += n * (relique('bourse') ? 2 : 1); };
+// Plume de phénix : une seconde chance par partie.
+function secourir() { if (!partie.phenix) return false; partie.phenix = false; partie.coeurs = 2; afficher(); son('coeur'); annoncer('La plume de phénix vous relève, avec 2 cœurs.', 3000); return true; }
+function prendreRelique(id) {
+  partie.reliques.push(id); if (id === 'coeur') { plusCoeur(); plusCoeur(); } if (id === 'griffe') partie.eclats += 3;
+  son('cristal'); afficher(); annoncer(`${RELIQUES[id].nom} : ${RELIQUES[id].effet}`, 3600);
+}
+// L'offre reste dans la partie tant que le choix n'est pas fait.
+function choisirRelique(titre) {
+  partie.offre ||= tirerReliques(partie.reliques); if (!partie.offre.length) { partie.offre = null; return Promise.resolve(); }
+  return new Promise(fin => {
+    const l = creer('div', 'offres');
+    partie.offre.forEach(id => { const r = RELIQUES[id], b = creer('button', 'offre', '', () => { partie.offre = null; fermerCarte(); prendreRelique(id); fin(); }); b.innerHTML = `${r.icone}<div><b>${r.nom}</b><span>${typo(r.effet)}</span></div>`; l.append(b); });
+    ouvrirCarte(titre, 'or', [creer('p', 'consigne', 'Choisissez une relique. Elle vous sert jusqu’à la fin de la partie.'), l]);
+  });
+}
 async function blesser() {
   const h = heros[partie.heros]; partie.coeurs--; afficher(); son('mal'); h.pose = 'mal'; await attendre(800); h.pose = 'repos';
 }
@@ -489,13 +544,13 @@ function peupler() {
   });
 }
 async function vaincre(m) {
-  const p = pions.get(m); partie.monstres = partie.monstres.filter(x => x !== m); partie.pieces += 2; if (MONSTRES[m.espece].soin) plusCoeur(); son('piece'); afficher();
+  const p = pions.get(m); partie.monstres = partie.monstres.filter(x => x !== m); plusPieces(2); if (MONSTRES[m.espece].soin || relique('fiole')) plusCoeur(); son('piece'); afficher();
   eclats(p.m.position.clone().add(new THREE.Vector3(0, 0.8, 0)), 26);
   await animer(0.35, t => { p.m.scale.set(p.e * (1 + t * 0.5), p.e * (1 - t) + 0.001, p.e * (1 + t * 0.5)); });
   scene.remove(p.m); pions.delete(m);
   if (MONSTRES[m.espece].boss) {
-    partie.cristaux++; partie.pieces += 3; plusCoeur(); plusCoeur(); son('cristal'); afficher();
-    const r = BUT - partie.cristaux; annoncer(r > 0 ? `Un cristal ! Encore ${r}.` : 'Les cristaux sont réunis. Au drapeau !', 3400); await Promise.all([ramasser(objets[m.pos]), feter(1100)]);
+    partie.cristaux++; plusPieces(3); plusCoeur(); plusCoeur(); son('cristal'); afficher();
+    const r = BUT - partie.cristaux; annoncer(r > 0 ? `Un cristal ! Encore ${r}.` : 'Les cristaux sont réunis. Au drapeau !', 3400); const moi = numero; await Promise.all([ramasser(objets[m.pos]), feter(1100)]); if (moi === numero) await choisirRelique(`Le trésor ${{ golem: 'du Golem', sorciere: 'de la Sorcière', dragon: 'du Dragon' }[m.espece]}`);
   }
 }
 async function bond(m, vers) {
@@ -507,7 +562,7 @@ async function deplacerMonstres(moi) {
   let attaquant = null; const trajets = [], d = distances(partie.pos);
   for (const m of partie.monstres) {
     let reste = MONSTRES[m.espece].pas; if (!reste) continue;
-    const chasse = d[m.pos] <= FLAIR && partie.pos !== 0, route = [];
+    const chasse = d[m.pos] <= (relique('cape') ? 2 : FLAIR) && partie.pos !== 0 && partie.heros !== 'barde', route = [];
     if (!chasse) { if (Math.random() < 0.5) continue; reste = 1; }
     let ici = m.pos;
     while (reste-- > 0) {
@@ -525,18 +580,19 @@ async function deplacerMonstres(moi) {
 
 const SECOURS = ['ruse', 'eclat', 'relance', 'fuir'];
 let decider = null;
-function finDuel() { decider = null; duel = null; $('duel').hidden = true; SECOURS.forEach(b => { $(b).hidden = true; }); $('choix-des').hidden = true; $('vue').hidden = false; }
+function finDuel() { decider = null; duel = null; $('duel').hidden = true; SECOURS.forEach(b => { $(b).hidden = true; }); $('choix-des').hidden = true; $('vue').hidden = false; $('reliques').hidden = !partie?.reliques?.length; }
 // Combat au contact, d'une case à l'autre. Vrai si le monstre est vaincu ; sinon la suite du tour est déjà réglée.
 async function combattre(m, moi) {
   const f = MONSTRES[m.espece], h = heros[partie.heros], p = pions.get(m), fini = () => moi !== numero, avantCam = [cam.vLacet, cam.vTang];
-  const bonusF = partie.heros === 'mage' ? 1 : 0, bonusP = partie.heros === 'chevalier' ? 1 : 0; let relance = partie.heros === 'voleur', degats = 1, rage = 0, ruseLibre = !f.boss, armure = f.armure, etape = -1;
+  const bonusF = (partie.heros === 'mage') + relique('epee'), bonusP = (partie.heros === 'chevalier') + relique('ecu'); let relance = (partie.heros === 'voleur') + relique('sablier'), degats = 1, rage = 0, ruseLibre = !f.boss, armure = f.armure, etape = -1;
   tournerVers(h.m, p.m.position); tournerVers(p.m, h.m.position); duel = { h: h.m, m: p.m, boss: f.boss }; vueLarge = false; $('vue').hidden = true; $('lancer').hidden = true; anneaux.forEach(a => { a.visible = false; });
   // caméra de profil, du côté le plus proche de la vue actuelle
   const cap = h.m.rotation.y; cam.vLacet = [1, -1].map(s => { let l = cap + s * (Math.PI / 2 - 0.35); l -= Math.round((l - cam.lacet) / (2 * Math.PI)) * 2 * Math.PI; return l; }).sort((a, b) => Math.abs(a - cam.lacet) - Math.abs(b - cam.lacet))[0]; cam.vTang = 0.5;
   const quitter = () => { finDuel(); [cam.vLacet, cam.vTang] = avantCam; };
   const vies = () => { $('duel-vie').innerHTML = Array.from({ length: f.vie }, (_, i) => icone('coeur', i < m.vie ? 'plein-coeur' : 'vide')).join(''); $('duel-vie').setAttribute('aria-label', `${m.vie} cœurs`); };
   const toucher = async n => { m.vie = Math.max(0, m.vie - n); son('coup'); vies(); p.mal = 1; if (m.vie <= 0) annoncer(f.boss ? `${f.nom} s’effondre !` : `${f.nom} est hors de combat. Deux pièces${f.soin ? ' et un cœur' : ''} !`, 2600); await attendre(260); p.mal = 0; };
-  $('duel').classList.toggle('boss', !!f.boss); vies(); $('duel-nom').textContent = f.nom;
+  $('duel').classList.toggle('boss', !!f.boss); $('reliques').hidden = true; vies(); $('duel-nom').textContent = f.nom;
+  if (partie.heros === 'archere' && !f.boss) { $('duel').hidden = false; $('duel-attaque').textContent = $('duel-armure').textContent = '?'; $('duel-note').textContent = 'Votre flèche part la première.'; await attendre(500); if (fini()) return false; await toucher(1); if (fini()) return false; if (m.vie <= 0) { quitter(); await vaincre(m); return !fini(); } }
   while (true) {
     if (f.boss && etape !== f.vie - m.vie) { // une épreuve avant chaque cœur
       etape = f.vie - m.vie; $('duel').hidden = true; annoncer(`${f.nom} dresse son bouclier.`, 1300); await attendre(900); if (fini()) return false;
@@ -548,7 +604,7 @@ async function combattre(m, moi) {
     const noter = () => { $('duel-note').textContent = typo(degats > 1 ? 'Faiblesse trouvée : vos coups comptent double.' : 'Un dé frappe : égalez son armure. L’autre pare : égalez son attaque.'); }; noter();
     let choix = 'relance', premier = true;
     while (choix === 'relance') {
-      SECOURS.forEach(b => { $(b).hidden = true; }); if (!premier) relance = false; premier = false;
+      SECOURS.forEach(b => { $(b).hidden = true; }); if (!premier) relance--; premier = false;
       tirage = [0, 0].map(() => 1 + Math.floor(Math.random() * 6)); const boutons = [...document.querySelectorAll('.de')]; boutons.forEach(b => { b.disabled = true; });
       await roulerDes(tirage); if (fini()) return false;
       boutons.forEach((b, k) => { b.disabled = false; b.querySelector('b').textContent = `Frappe ${tirage[k] + bonusF}`; b.querySelector('i').textContent = `et parade ${tirage[1 - k] + bonusP}`; });
@@ -582,16 +638,17 @@ async function combattre(m, moi) {
     const pare = parade >= force; if (pare) { h.pose = 'garde'; son('bouclier'); annoncer('Bien paré.', 1200); } else annoncer('Vous perdez un cœur.', 1500);
     const retour = animer(0.3, t => { p.coup = 1 - t; p.m.position.lerpVectors(b, a, 0.32 * (1 - lisse(t))); });
     if (pare) await attendre(450); else await blesser(); await retour; if (fini()) return false; h.pose = 'repos';
-    if (partie.coeurs <= 0) { quitter(); defaite(); return false; }
+    if (partie.coeurs <= 0 && !secourir()) { quitter(); defaite(); return false; }
   }
 }
 
 async function resoudre(moi) {
   const o = objets[partie.pos], libre = !o.pris, fini = () => moi !== numero;
   await attendre(120); if (fini()) return;
-  if ((o.type === 'piece' || o.type === 'pont') && libre) { son('piece'); partie.pieces++; afficher(); annoncer('Une pièce de plus.', 1500); await ramasser(o); }
+  if ((o.type === 'piece' || o.type === 'pont') && libre) { son('piece'); plusPieces(1); afficher(); annoncer(relique('bourse') ? 'Deux pièces de plus.' : 'Une pièce de plus.', 1500); await ramasser(o); }
   else if (o.type === 'coeur' && libre) { son('coeur'); plusCoeur(); afficher(); annoncer('Vous regagnez un cœur.'); await ramasser(o); }
   else if (o.type === 'cle' && libre) { son('cle'); partie.cle = true; afficher(); annoncer('Une clé ! Elle ouvrira un coffre.'); await ramasser(o); }
+  else if (o.type === 'pics' && relique('bottes')) { son('bouclier'); annoncer('Vos bottes ferrées marchent sur les pics.', 2000); }
   else if (o.type === 'pics') {
     const garde = partie.heros === 'chevalier' && partie.pics++ % 2 === 0, y = o.base.y, h = heros[partie.heros];
     if (garde) { h.pose = 'garde'; son('bouclier'); annoncer('Votre bouclier arrête les pics. Le prochain piège passera.', 3200); } else annoncer('Des pics ! Vous perdez un cœur.');
@@ -613,16 +670,16 @@ async function resoudre(moi) {
       annoncer('Un éclat ! Il enlèvera un cœur à un adversaire.', 3200); await Promise.all([ramasser(o), feter()]);
     } else { annoncer('La stèle garde son éclat. Vous perdez un cœur.', 3000); await blesser(); }
   } else if (o.type === 'coffre' && libre) {
-    let ok = partie.cle;
-    if (ok) { partie.cle = false; son('cle'); annoncer('La clé tourne dans la serrure.', 1500); await attendre(500); } else ok = await jouerEnigme(serrure());
+    let ok = partie.cle || relique('rossignol');
+    if (relique('rossignol')) son('cle'); else if (ok) { partie.cle = false; son('cle'); annoncer('La clé tourne dans la serrure.', 1500); await attendre(500); } else ok = await jouerEnigme(serrure());
     if (fini()) return;
     if (ok) {
       partie.pris.push(o.i); o.pris = true; son('cristal'); await animer(0.45, t => { o.couvercle.rotation.x = -1.7 * lisse(t); });
-      partie.pieces += 5; plusCoeur(); afficher(); eclats(o.base.clone().add(new THREE.Vector3(0, 0.6, -0.4)), 18); annoncer('Cinq pièces et un cœur !', 2800); await feter();
+      plusPieces(5); plusCoeur(); afficher(); eclats(o.base.clone().add(new THREE.Vector3(0, 0.6, -0.4)), 18); annoncer(`${relique('bourse') ? 'Dix' : 'Cinq'} pièces et un cœur !`, 2800); await feter();
     } else annoncer('Le coffre reste fermé.');
   }
   if (fini()) return;
-  if (partie.coeurs <= 0) return defaite();
+  if (partie.coeurs <= 0 && !secourir()) return defaite();
   if (!await deplacerMonstres(moi)) return;
   finTour();
 }
@@ -634,21 +691,28 @@ function eclats(ou, n) {
   points.instanceColor.needsUpdate = true; points.visible = true; points.count = n;
   return animer(1.5, t => { const s = t * 1.5; for (let i = 0; i < n; i++) { p.set(ou.x + v[i][0] * s, ou.y + v[i][1] * s - 5 * s * s, ou.z + v[i][2] * s); q.setFromAxisAngle(new THREE.Vector3(0.6, 0.8, 0), s * 9 + i); mat.compose(p, q, new THREE.Vector3().setScalar(1 - t * 0.8)); points.setMatrixAt(i, mat); } points.instanceMatrix.needsUpdate = true; if (t >= 1) points.visible = false; });
 }
+// Les pièces rejoignent le trésor, même en cas de défaite.
+function verser(gagne) {
+  const lignes = [[partie.pieces, 'en poche'], [partie.cristaux * 5, `pour ${partie.cristaux} crista${partie.cristaux > 1 ? 'ux' : 'l'}`], [gagne ? 20 : 0, 'pour la victoire']].filter(([n]) => n);
+  const total = lignes.reduce((t, [n]) => t + n, 0); profil.or += total; garder();
+  const z = creer('p', 'solde'); z.innerHTML = `${icone('piece', '')}<span>+${total}</span>`;
+  return [z, creer('p', 'compte', `${lignes.map(([n, t]) => `${n} ${t}`).join(', ') || 'Aucune pièce cette fois'}. Votre trésor : ${profil.or}.`)];
+}
 async function victoire() {
   const moi = numero, h = heros[partie.heros]; phase = 'fin'; ecrire(CLE_PARTIE, null); h.pose = 'joie'; h.m.rotation.y = 0; son('victoire');
   annoncer('Le drapeau est à vous !', 2500); eclats(centre(0).add(new THREE.Vector3(0, 1, 0)), 60); await attendre(2400); if (moi !== numero) return;
-  const record = reglages.record4; const nouveau = !record || partie.tours < record; if (nouveau) { reglages.record4 = partie.tours; ecrire(CLE_REGLAGES, reglages); }
-  ouvrirCarte('Victoire !', 'vert', [creer('p', 'bilan', `${HEROS.find(x => x.id === partie.heros).nom} réunit les trois cristaux en ${partie.tours} tours, avec ${partie.pieces} pièce${partie.pieces > 1 ? 's' : ''} en poche.`),
+  const record = reglages.record5; const nouveau = !record || partie.tours < record; if (nouveau) { reglages.record5 = partie.tours; ecrire(CLE_REGLAGES, reglages); }
+  ouvrirCarte('Victoire !', 'vert', [creer('p', 'bilan', `${HEROS.find(x => x.id === partie.heros).nom} réunit les trois cristaux en ${partie.tours} tours, avec ${partie.reliques.length} relique${partie.reliques.length > 1 ? 's' : ''}.`), ...verser(true),
     creer('p', 'compte', nouveau ? 'C’est votre meilleure partie.' : `Votre record reste à ${record} tours.`), creer('button', 'principal', 'Rejouer', () => { fermerCarte(); versAccueil(); })]);
 }
 async function defaite() {
   const moi = numero; phase = 'fin'; ecrire(CLE_PARTIE, null); heros[partie.heros].pose = 'mal'; son('defaite'); await attendre(900); if (moi !== numero) return;
-  ouvrirCarte('La quête s’arrête ici', 'rouge', [creer('p', 'bilan', `Plus un seul cœur. Vous aviez ${partie.cristaux} crista${partie.cristaux > 1 ? 'ux' : 'l'} sur ${BUT} après ${partie.tours} tour${partie.tours > 1 ? 's' : ''}.`), creer('button', 'principal', 'Retenter la quête', () => { fermerCarte(); versAccueil(); })]);
+  ouvrirCarte('La quête s’arrête ici', 'rouge', [creer('p', 'bilan', `Plus un seul cœur. Vous aviez ${partie.cristaux} crista${partie.cristaux > 1 ? 'ux' : 'l'} sur ${BUT} après ${partie.tours} tour${partie.tours > 1 ? 's' : ''}.`), ...verser(false), creer('button', 'principal', 'Retenter la quête', () => { fermerCarte(); versAccueil(); })]);
 }
 
 // ------------------------------------------------------------------ gestes
 function brancher() {
-  $('jouer').onclick = () => { son('juste'); commencer(null); };
+  $('jouer').onclick = () => { const id = HEROS[choisi].id; if (!possede(id)) return debloquer(id); son('juste'); commencer(null); }; $('tresors').onclick = () => boutique(); $('reliques').onclick = voirReliques;
   $('reprendre').onclick = () => { const p = partieSauvee(); if (p) { choisi = HEROS.findIndex(h => h.id === p.heros); commencer(p); } };
   $('h-avant').onclick = () => changerHeros(-1); $('h-apres').onclick = () => changerHeros(1);
   $('regles-accueil').onclick = regles; $('ouvrir-menu').onclick = menu; $('lancer').onclick = () => lancer(); $('relance').onclick = () => (decider ? decider('relance') : duel || lancer(true)); for (const b of ['fuir', 'ruse', 'eclat']) $(b).onclick = () => decider?.(b);
@@ -682,4 +746,4 @@ try {
 } catch (e) {
   console.error(e); $('attente-texte').textContent = 'Le plateau 3D n’a pas pu s’afficher. Rechargez la page, ou essayez avec Chrome à jour.';
 }
-if (location.hostname === 'localhost') window.essai = { get monstres() { return partie.monstres; }, regler: f => f(partie), poser: i => { partie.pos = i; partie.monstres = partie.monstres.filter(m => MONSTRES[m.espece].boss || (pions.get(m) && scene.remove(pions.get(m).m), pions.delete(m), false)); heros[partie.heros].m.position.copy(centre(i)); }, placer: (k, i) => { const m = partie.monstres[k]; m.pos = i; pions.get(m).m.position.copy(centre(i)); }, get partie() { return partie; }, get enigme() { return enigmeCourante; }, get phase() { return phase; }, vite: v => { vitesse = v; }, commencer, jouerEnigme, parNom, tirerPlateau, get cases() { return CASES; }, rendu, matieres };
+if (location.hostname === 'localhost') window.essai = { profil, choisirRelique, prendreRelique, boutique, get monstres() { return partie.monstres; }, regler: f => f(partie), poser: i => { partie.pos = i; partie.monstres = partie.monstres.filter(m => MONSTRES[m.espece].boss || (pions.get(m) && scene.remove(pions.get(m).m), pions.delete(m), false)); heros[partie.heros].m.position.copy(centre(i)); }, placer: (k, i) => { const m = partie.monstres[k]; m.pos = i; pions.get(m).m.position.copy(centre(i)); }, get partie() { return partie; }, get enigme() { return enigmeCourante; }, get phase() { return phase; }, vite: v => { vitesse = v; }, commencer, jouerEnigme, parNom, tirerPlateau, get cases() { return CASES; }, rendu, matieres };

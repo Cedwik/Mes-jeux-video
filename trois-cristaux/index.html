@@ -16,6 +16,7 @@
   <symbol id="i-piece" viewBox="0 0 32 32"><circle cx="16" cy="16" r="12.5" fill="#f2b632" stroke="#1d1218" stroke-width="2.5"/><path d="M16 8.500l2.3 4.9 5.3.6-3.9 3.7 1 5.3-4.7-2.6-4.7 2.6 1-5.3-3.9-3.7 5.3-.6z" fill="#fff0a8"/></symbol>
   <symbol id="i-cle" viewBox="0 0 32 32"><path d="M10 4a7 7 0 1 0 2.5 13.500L23 28h5v-5h-4v-3h-3l-4.5-4.500A7 7 0 0 0 10 4zm0 4.500a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z" fill="#f2b632" fill-rule="evenodd" stroke="#1d1218" stroke-width="2.2" stroke-linejoin="round"/></symbol>
   <symbol id="i-reglages" viewBox="0 0 32 32"><path d="M13.5 3h5l.8 3.9 2.6 1.5 3.8-1.3 2.5 4.3-3 2.600v3l3 2.6-2.5 4.3-3.8-1.3-2.6 1.5-.8 3.900h-5l-.8-3.9-2.6-1.5-3.8 1.3-2.5-4.3 3-2.600v-3l-3-2.6 2.5-4.3 3.8 1.3 2.6-1.500z" fill="currentColor"/><circle cx="16" cy="15.5" r="4.2" fill="#5b3a24"/></symbol>
+  <symbol id="i-livre" viewBox="0 0 32 32"><path d="M16 8C12 5 7 4 3 5v20c4-1 9 0 13 3 4-3 9-4 13-3V5c-4-1-9 0-13 3z" fill="#fff6dc" stroke="#1d1218" stroke-width="2.5" stroke-linejoin="round"/><path d="M16 8v20M7 11c2 0 4 .5 6 1.5M7 16c2 0 4 .5 6 1.5M25 11c-2 0-4 .5-6 1.5M25 16c-2 0-4 .5-6 1.5" fill="none" stroke="#1d1218" stroke-width="2"/></symbol>
   <symbol id="i-plateau" viewBox="0 0 32 32"><path d="M4 11V4h7M21 4h7v7M28 21v7h-7M11 28H4v-7" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
 
@@ -31,9 +32,11 @@
       <div class="texte" aria-live="polite"><h2 id="h-nom"></h2><p id="h-pouvoir"></p></div>
       <button type="button" class="tourne" id="h-apres" aria-label="Héros suivant"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8" /></svg></button>
     </div>
-    <button type="button" class="principal" id="jouer">Jouer</button>
-    <button type="button" class="second" id="reprendre" hidden>Reprendre la partie</button>
-    <button type="button" class="lien" id="regles-accueil">Règles du jeu</button>
+    <div class="depart"><button type="button" class="second" id="reprendre" hidden>Reprendre</button><button type="button" class="principal" id="jouer">Jouer</button></div>
+    <nav>
+      <button type="button" id="tresors"><svg aria-hidden="true"><use href="#i-piece"/></svg><span>Trésors</span></button>
+      <button type="button" id="regles-accueil"><svg aria-hidden="true"><use href="#i-livre"/></svg><span>Règles</span></button>
+    </nav>
   </div>
 </section>
 
@@ -44,6 +47,7 @@
     <div class="tas" id="bourse" role="img"></div>
     <button type="button" class="rond" id="ouvrir-menu" aria-label="Réglages"><svg><use href="#i-reglages"/></svg></button>
   </header>
+  <button type="button" id="reliques" aria-label="Vos reliques" hidden></button>
   <aside id="duel" hidden>
     <div class="qui"><b id="duel-nom"></b><span id="duel-vie" role="img"></span></div>
     <div class="forces"><span class="force attaque">Attaque <b id="duel-attaque"></b></span><span class="force armure">Armure <b id="duel-armure"></b></span></div>
