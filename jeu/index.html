@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Les Trois Cristaux</title>
+<meta name="claude:search" content="Jeu de plateau fantastique en 3D cel shading, jouable seul dans le navigateur et sur téléphone. On choisit un héros (chevalier, mage, voleur ou nain), on lance deux dés, on avance sur des blocs d'herbe et de pierre, et on résout des énigmes pour réunir trois cristaux. Aussi : jeu de société, casse-tête, devinettes, board game.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&family=Londrina+Solid:wght@400;900&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/"}}</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-coeur" viewBox="0 0 32 32"><path d="M16 28C6 20 3 15 3 10a6.5 6.5 0 0 1 13-2 6.5 6.5 0 0 1 13 2c0 5-3 10-13 18z" stroke="#1d1218" stroke-width="2.5" stroke-linejoin="round"/></symbol>
+  <symbol id="i-cristal" viewBox="0 0 32 32"><path d="M16 2l8 9v10l-8 9-8-9V11z" stroke="#1d1218" stroke-width="2.5" stroke-linejoin="round"/><path d="M16 5v22M10 12l6 4 6-4" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.6"/></symbol>
+  <symbol id="i-piece" viewBox="0 0 32 32"><circle cx="16" cy="16" r="12.5" fill="#f2b632" stroke="#1d1218" stroke-width="2.5"/><path d="M16 8.500l2.3 4.9 5.3.6-3.9 3.7 1 5.3-4.7-2.6-4.7 2.6 1-5.3-3.9-3.7 5.3-.6z" fill="#fff0a8"/></symbol>
+  <symbol id="i-cle" viewBox="0 0 32 32"><path d="M10 4a7 7 0 1 0 2.5 13.500L23 28h5v-5h-4v-3h-3l-4.5-4.500A7 7 0 0 0 10 4zm0 4.500a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z" fill="#f2b632" fill-rule="evenodd" stroke="#1d1218" stroke-width="2.2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-reglages" viewBox="0 0 32 32"><path d="M13.5 3h5l.8 3.9 2.6 1.5 3.8-1.3 2.5 4.3-3 2.600v3l3 2.6-2.5 4.3-3.8-1.3-2.6 1.5-.8 3.900h-5l-.8-3.9-2.6-1.5-3.8 1.3-2.5-4.3 3-2.600v-3l-3-2.6 2.5-4.3 3.8 1.3 2.6-1.500z" fill="currentColor"/><circle cx="16" cy="15.5" r="4.2" fill="#5b3a24"/></symbol>
+  <symbol id="i-plateau" viewBox="0 0 32 32"><path d="M4 11V4h7M21 4h7v7M28 21v7h-7M11 28H4v-7" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<canvas id="scene" aria-label="Plateau de jeu en trois dimensions"></canvas>
+
+<main id="attente"><h1>Les Trois Cristaux</h1><p id="attente-texte" role="status">On installe le plateau</p></main>
+
+<section id="accueil" hidden>
+  <h1>Les Trois Cristaux</h1>
+  <div class="socle">
+    <div class="fiche">
+      <button type="button" class="tourne" id="h-avant" aria-label="Héros précédent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8" /></svg></button>
+      <div class="texte" aria-live="polite"><h2 id="h-nom"></h2><p id="h-pouvoir"></p></div>
+      <button type="button" class="tourne" id="h-apres" aria-label="Héros suivant"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8" /></svg></button>
+    </div>
+    <button type="button" class="principal" id="jouer">Jouer</button>
+    <button type="button" class="second" id="reprendre" hidden>Reprendre la partie</button>
+    <button type="button" class="lien" id="regles-accueil">Règles du jeu</button>
+  </div>
+</section>
+
+<section id="jeu" hidden>
+  <header>
+    <div class="tas" id="coeurs" role="img"></div>
+    <div class="tas" id="cristaux" role="img"></div>
+    <div class="tas" id="bourse" role="img"></div>
+    <button type="button" class="rond" id="ouvrir-menu" aria-label="Réglages"><svg><use href="#i-reglages"/></svg></button>
+  </header>
+  <p id="annonce" role="status"></p>
+  <footer>
+    <button type="button" class="rond" id="vue" aria-label="Voir tout le plateau" aria-pressed="false"><svg><use href="#i-plateau"/></svg></button>
+    <div id="choix-des" hidden>
+      <button type="button" class="de"><span class="fenetre"></span><span class="plaque"><b></b><i></i></span></button>
+      <button type="button" class="de"><span class="fenetre"></span><span class="plaque"><b></b><i></i></span></button>
+    </div>
+    <button type="button" class="second" id="relance" hidden>Relancer les dés</button>
+    <button type="button" class="principal" id="lancer">Lancer les dés</button>
+  </footer>
+</section>
+
+<div id="voile" hidden><article id="carte" role="dialog" aria-modal="true" aria-labelledby="carte-titre" tabindex="-1">
+  <h2 id="carte-titre"></h2><div id="carte-corps"></div>
+</article></div>
+
+<script type="module" src="jeu.js"></script>
+</body>
+</html>

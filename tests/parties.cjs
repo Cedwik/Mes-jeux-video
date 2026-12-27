@@ -1,0 +1,23 @@
+// Joue des parties entières toutes seules : node parties.cjs <héros 0-3> <taux d'erreur> [parties]
+const {ouvrir}=require('./jeu.cjs');const [,,H,E,NB=2]=process.argv;(async()=>{const{b,p}=await ouvrir({width:360,height:640});
+const fin=Date.now()+100000;const vus={};
+await p.evaluate(()=>essai.vite(12));
+for(let g=0;g<+NB;g++){
+ await p.waitForSelector('#accueil:not([hidden])');for(let i=0;i<(g?0:+H);i++)await p.click('#h-apres');await p.click('#jouer');let t=0,err=null;
+ while(Date.now()<fin){
+  const r=await p.evaluate(E=>{const q=s=>[...document.querySelectorAll(s)].filter(e=>e.offsetParent&&!e.disabled),pa=essai.partie;
+   if(pa.coeurs<0||pa.pieces<0)return 'ETAT '+JSON.stringify(pa);
+   if(!document.getElementById('voile').hidden){const e=essai.enigme,T=document.getElementById('carte-titre').textContent;
+    if(!e){if(['Victoire !','La quête s’arrête ici'].includes(T.replace('\u00a0',' '))){const txt=document.querySelector('.bilan').textContent;q('#carte .principal')[0].click();return 'FIN '+T+' '+txt}return}
+    const s=e.solution;if(e.rate===undefined){e.rate=Math.random()<E;window.vues=(window.vues||{});vues[T]=(vues[T]||0)+1;const i=q('.bas button')[0];if(Math.random()<.4&&i)i.click()}
+    if(s.type==='choix'){const l=q('.reponse');(e.rate?l.find(x=>!x.dataset.juste):l.find(x=>x.dataset.juste))?.click()}
+    else if(s.type==='dalles'){const l=q('.dalle');(e.rate?l[0]:l[[...s.appuis][0]])?.click()}
+    else if(s.type==='runes'){const l=q('.rune');if(l.length===4){e.k=e.k||0;const m=document.querySelector('.compte').textContent.match(/(\d) sur 5/);if(m)l[e.rate?(s.suite[+m[1]]+1)%4:s.suite[+m[1]]]?.click()}}
+    else {if(e.rate)q('#carte .principal')[0]?.click();else{document.querySelectorAll('.roue').forEach((r,i)=>{for(let n=0;n<6&&+r.querySelector('output').textContent!==s.code[i];n++)r.querySelector('button').click()});q('#carte .principal')[0]?.click()}}
+    return}
+   const re=q('#relance')[0];if(re&&Math.random()<.3){re.click();return}
+   const d=q('.de');if(d.length===2&&!document.querySelector('.roule')){const st=[...document.querySelectorAll('.de i')].map(x=>x.textContent);let k=st.findIndex(x=>/Arriv/.test(x));if(k<0)k=st.findIndex(x=>/énigme/.test(x));if(k<0)k=st.findIndex(x=>!/pics/.test(x));d[Math.max(k,0)].click();return}
+   q('#lancer')[0]?.click()},+E);
+  if(r){console.log(H,r);if(r.startsWith('ETAT'))err=1;break}await p.waitForTimeout(40)}
+}
+console.log(JSON.stringify(await p.evaluate(()=>window.vues)));if(Date.now()>=fin)console.log('TEMPS ECOULE',JSON.stringify(await p.evaluate(()=>essai.partie)));await b.close()})()

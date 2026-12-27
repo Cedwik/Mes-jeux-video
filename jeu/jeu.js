@@ -1,0 +1,495 @@
+// Les Trois Cristaux : plateau, tours de jeu, caméra et interface.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { chargerModeles, modele, creerRendu, eclairer, matieres, trait, ecran } from './rendu.js';
+import { enigmeStele, serrure, parNom, typo } from './enigmes.js';
+import { son, reglerMuet } from './sons.js';
+
+const VERSION = 'Version 0.1, 27 décembre 2026';
+const CLE_PARTIE = 'trois-cristaux-partie', CLE_REGLAGES = 'trois-cristaux-reglages';
+const $ = id => document.getElementById(id);
+const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const lire = c => { try { return JSON.parse(localStorage.getItem(c)); } catch { return null; } };
+const ecrire = (c, v) => { try { v === null ? localStorage.removeItem(c) : localStorage.setItem(c, JSON.stringify(v)); } catch { /* stockage indisponible */ } };
+
+// ------------------------------------------------------------------ données du jeu
+const HEROS = [
+  { id: 'chevalier', nom: 'Le Chevalier', pouvoir: 'Son bouclier arrête un piège sur deux.', coeurs: 3 },
+  { id: 'mage', nom: 'La Mage', pouvoir: 'Un indice gratuit à chaque énigme.', coeurs: 3 },
+  { id: 'voleur', nom: 'Le Voleur', pouvoir: 'Peut relancer les dés une fois par tour.', coeurs: 3 },
+  { id: 'nain', nom: 'Le Nain', pouvoir: 'Robuste : cinq cœurs au lieu de trois.', coeurs: 5 },
+];
+// Boucle de 32 cases : [colonne, rangée, type]
+const CASES = [
+  [2, 8, 'depart'], [1, 8, 'piece'], [0, 8, 'stele'], [0, 7, 'piece'], [0, 6, 'pics'], [1, 6, 'stele'], [1, 5, 'pont'], [1, 4, 'ressort'],
+  [0, 4, 'cle'], [0, 3, 'stele'], [0, 2, 'piece'], [0, 1, 'pics'], [0, 0, 'stele'], [1, 0, 'piece'], [2, 0, 'coffre'], [3, 0, 'pont'],
+  [4, 0, 'stele'], [5, 0, 'pics'], [5, 1, 'ressort'], [5, 2, 'piece'], [4, 2, 'stele'], [3, 2, 'piece'], [3, 3, 'coeur'], [3, 4, 'pics'],
+  [4, 4, 'stele'], [5, 4, 'piece'], [5, 5, 'coffre'], [5, 6, 'ressort'], [4, 6, 'stele'], [4, 7, 'pics'], [4, 8, 'piece'], [3, 8, 'piece'],
+];
+const N = CASES.length, BUT = 3, PAS = 2.12;
+const NOMS = { depart: 'Arrivée', piece: 'Une pièce', stele: 'Une énigme', pics: 'Des pics', pont: 'Une pièce', ressort: 'Un ressort', cle: 'Une clé', coffre: 'Un coffre', coeur: 'Un cœur', vide: 'Chemin libre' };
+const hauteur = i => 1.6 + 0.28 * Math.round(1.4 + 1.4 * Math.sin(i * 0.62));
+const centre = i => new THREE.Vector3((CASES[i][0] - 2.5) * PAS, hauteur(i), (CASES[i][1] - 4) * PAS);
+
+// ------------------------------------------------------------------ scène
+const canvas = $('scene');
+let rendu, scene, camera, sceneDes, camDes, partie = null, choisi = 0, phase = 'accueil';
+const objets = [], heros = {}, anneaux = [], des = [];
+let drapeau, points;
+
+// Fusionne tout le décor fixe : une maille par matière au lieu de plusieurs centaines.
+function fusionner(groupe) {
+  groupe.updateMatrixWorld(true);
+  const lots = new Map();
+  groupe.traverse(o => {
+    if (!o.isMesh) return;
+    const contour = o.name === 'contour', cle = contour ? 'contour' : o.material.uuid;
+    const g = o.geometry.clone();
+    if (!g.attributes.lisse) g.setAttribute('lisse', g.attributes.normal.clone());
+    g.applyMatrix4(o.matrixWorld);
+    g.attributes.lisse.applyNormalMatrix(new THREE.Matrix3().getNormalMatrix(o.matrixWorld));
+    if (!lots.has(cle)) lots.set(cle, { mat: o.material, geos: [], ombre: o.castShadow && !contour, recoit: !contour });
+    lots.get(cle).geos.push(g);
+  });
+  const res = new THREE.Group();
+  for (const { mat, geos, ombre, recoit } of lots.values()) {
+    const m = new THREE.Mesh(mergeGeometries(geos), mat);
+    m.castShadow = ombre; m.receiveShadow = recoit; res.add(m);
+    geos.forEach(g => g.dispose());
+  }
+  return res;
+}
+
+function construire() {
+  scene = new THREE.Scene(); scene.background = new THREE.Color('#4a2f1f');
+  scene.fog = null;
+  eclairer(scene);
+  const fixe = new THREE.Group();
+  const poser = (nom, x, y, z, e = 1, rot = 0, ey = e) => { const m = modele(nom); m.position.set(x, y, z); m.scale.set(e, ey, e); m.rotation.y = rot; fixe.add(m); return m; };
+  poser('table', 0, 0, 0); poser('tapis', 0, 0, 0);
+
+  CASES.forEach(([, , type], i) => {
+    const p = centre(i), ey = p.y / 1.6;
+    const nom = type === 'pont' ? 'case_pont' : ['pics', 'depart', 'coffre'].includes(type) ? 'case_pierre' : type === 'stele' || type === 'ressort' ? 'case_chemin' : `case_herbe${i % 3 + 1}`;
+    const b = poser(nom, p.x, p.y, p.z, 1, 0, ey);
+    b.scale.set(1.03, ey, 1.03);
+    if (type === 'pont') b.rotation.y = CASES[i - 1][1] === CASES[i][1] ? Math.PI / 2 : 0;
+    const o = { type, i, base: p.clone() };
+    if (type === 'piece' || type === 'pont') { o.m = modele('piece'); o.m.position.copy(p).y += 0.62; }
+    if (type === 'coeur') { o.m = modele('coeur'); o.m.position.copy(p).y += 0.68; }
+    if (type === 'cle') { o.m = modele('cle'); o.m.position.copy(p).y += 0.72; }
+    if (type === 'stele') {
+      o.m = modele('stele'); o.m.position.copy(p).add(new THREE.Vector3(0, 0, -0.62)); o.m.scale.setScalar(0.92);
+      o.cristal = modele('cristal'); o.cristal.scale.setScalar(0.62); o.cristal.position.copy(p).add(new THREE.Vector3(0, 1.75, -0.62)); scene.add(o.cristal);
+    }
+    if (type === 'coffre') { o.m = modele('coffre'); o.m.position.copy(p).add(new THREE.Vector3(0, 0, -0.45)); o.m.scale.setScalar(1.05); o.couvercle = o.m.getObjectByName('coffre_couvercle'); }
+    if (type === 'pics') { poser('pics_socle', p.x, p.y, p.z); o.m = modele('pics'); o.m.position.copy(p).y -= 0.42; }
+    if (type === 'ressort') {
+      poser('ressort_socle', p.x, p.y + 0.02, p.z);
+      o.m = new THREE.Group(); o.spire = modele('ressort_spirale'); o.plateau = modele('ressort_plateau'); o.spire.position.y = 0.12; o.m.add(o.spire, o.plateau); o.m.position.copy(p);
+      o.tendre = k => { o.spire.scale.y = k; o.plateau.position.y = 0.12 + 0.5 * k; }; o.tendre(0.35);
+    }
+    if (o.m) scene.add(o.m);
+    objets.push(o);
+  });
+  const d = centre(0); poser('drapeau_mat', d.x + 0.72, d.y, d.z - 0.72);
+  drapeau = modele('drapeau'); drapeau.position.set(d.x + 0.72, d.y, d.z - 0.72); scene.add(drapeau);
+
+  // îlots décoratifs, au creux de la boucle
+  const ilot = (c, l, h, ...d) => {
+    const x = (c - 2.5) * PAS, z = (l - 4) * PAS;
+    poser(`case_herbe${(c + l) % 3 + 1}`, x, h, z, 0.96, 0, h / 1.6);
+    d.forEach(([n, dx, dz, e, r = 0]) => poser(n, x + dx, h, z + dz, e, r));
+  };
+  ilot(2, 6, .5, ['sapin', -.3, -.2, 1], ['champignon', .55, .5, 1]);
+  ilot(3, 6, .7, ['arbre', 0, 0, .85], ['buisson', .6, .6, .7]);
+  ilot(2, 7, .35, ['buisson', .3, .1, 1], ['rocher', -.5, .3, .9]);
+  ilot(2, 5, .8, ['arbre', 0, 0, .8]);
+  ilot(2, 2, .5, ['sapin', 0, 0, .95], ['champignon', .6, .6, .9]);
+  ilot(1, 2, .8, ['arbre', 0, 0, .85, 1], ['rocher', .6, .6, .6]);
+  ilot(2, 1, .35, ['buisson', -.2, 0, 1.1], ['rocher', .5, .4, .9, 1]);
+  ilot(3, 1, .55, ['tonneau', -.35, 0, .75], ['caisse', .4, .2, .8, .4]);
+  ilot(1, 3, .5, ['sapin', .1, 0, .8], ['champignon', -.55, .5, .9]);
+  ilot(4, 5, .4, ['rocher', 0, 0, 1.4], ['buisson', .6, .5, .6]);
+  // accessoires autour du plateau
+  poser('pile_pieces', 6.7, 0, 9.1); poser('pile_pieces', 7.3, 0, 8.2, 1, 1, .6); poser('jeton_rouge', -6.6, 0, 9.6); poser('jeton_vert', -7.2, .0, 8.6, 1, .5); poser('jeton_bleu', -6.2, 0, 8.4, 1, 1);
+  poser('carte_bleue', -9.9, 0.02, -3, 1.5, .35); poser('carte_rouge', -10.2, .1, -.6, 1.5, .1); poser('carte_verte', -10, .18, 2, 1.5, -.15);
+  poser('d20', 10.6, .5, 4, 1.4, .4); poser('de_orange', 11.4, .55, 1.4, 1.2, .5); poser('pile_pieces', 10.8, 0, -3, 1.4);
+  poser('carte_verte', -5.2, -.3, 17.6, 1.3, .5); poser('carte_bleue', -6.6, -.24, 16.6, 1.3, .2); poser('d20', 6.4, .3, 17.4, 1.1, 1); poser('pile_pieces', 7.6, -.36, 15.4, 1.1);
+  scene.add(fusionner(fixe));
+
+  HEROS.forEach((h, k) => {
+    const m = modele(h.id); const g = n => m.getObjectByName(`${h.id}_${n}`);
+    heros[h.id] = { m, corps: g('corps'), torse: g('torse'), tete: g('tete'), bD: g('brasD'), bG: g('brasG'), jD: g('jambeD'), jG: g('jambeG'), cape: g('cape'), pose: 'repos', k };
+    scene.add(m);
+  });
+  rangerHeros();
+
+  for (const c of ['#a566ff', '#ff9a2e']) {
+    const a = new THREE.Mesh(new THREE.RingGeometry(0.74, 0.98, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide }));
+    a.visible = false; scene.add(a); anneaux.push(a);
+  }
+  points = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.13), new THREE.MeshBasicMaterial(), 60); points.visible = false; points.frustumCulled = false; scene.add(points);
+
+  camera = new THREE.PerspectiveCamera(36, 1, 0.5, 120);
+  sceneDes = new THREE.Scene(); camDes = new THREE.OrthographicCamera(0, 1, 1, 0, -300, 300);
+  sceneDes.add(new THREE.HemisphereLight(0xfff3dc, 0x8a7f9c, 1.7)); const l = new THREE.DirectionalLight(0xfff0d2, 2.1); l.position.set(-1, 2, 2.4); sceneDes.add(l);
+  for (const n of ['de_violet', 'de_orange']) { const m = modele(n); m.scale.setScalar(58); sceneDes.add(m); des.push({ m, but: new THREE.Quaternion(), axe: new THREE.Vector3(1, 0, 0), y: 0 }); }
+}
+
+const HAUTEUR_TABLE = -0.37, ECHELLE = 0.82;
+function rangerHeros(joueur) {
+  HEROS.forEach((h, k) => {
+    const o = heros[h.id]; o.m.scale.setScalar(ECHELLE); o.m.rotation.y = 0; o.pose = 'repos';
+    if (h.id !== joueur) o.m.position.set((k - 1.5) * 2.7, HAUTEUR_TABLE, 15);
+  });
+}
+
+// ------------------------------------------------------------------ temps et animations
+let temps = 0, vitesse = 1;
+const anims = new Set();
+const lisse = t => t * t * (3 - 2 * t);
+function animer(duree, fn) {
+  return new Promise(fin => { anims.add({ t: 0, duree, fn, fin }); });
+}
+const attendre = ms => animer(ms / 1000, () => {});
+
+// La caméra regarde « cible » depuis (lacet, tangage, distance).
+const cam = { cible: new THREE.Vector3(0, 0.6, 15), lacet: 0, tang: 0.2, dist: 9, vCible: new THREE.Vector3(0, 0.6, 15), vLacet: 0, vTang: 0.2, vDist: 9 };
+let zoom = 1, vueLarge = false, largeur = 1, haut = 1;
+function viser() {
+  const portrait = haut > largeur;
+  if (phase === 'accueil') {
+    const x = (choisi - 1.5) * 2.7, large = !portrait && largeur > 800;
+    cam.vCible.set(x - (large ? 1.6 : 0), portrait ? (haut < 740 ? 0.2 : 0.55) : 1.05, 15); cam.vLacet = 0; cam.vTang = 0.2; cam.vDist = portrait ? (haut < 740 ? 11 : 9.2) : 7;
+    if (!portrait && haut <= 520) cam.vCible.x = x;
+  } else if (vueLarge) {
+    cam.vCible.set(0, 0, portrait ? 0.8 : 0.6); cam.vDist = Math.max(34, 21 / Math.tan(0.314) / 1.55, 17.5 / (2 * Math.tan(0.314) * largeur / haut)) * zoom; cam.vTang = Math.max(cam.vTang, 1.02);
+  } else {
+    cam.vCible.copy(heros[partie.heros].m.position).add(new THREE.Vector3(0, portrait ? -0.6 : 0, portrait ? -1 : -0.4)); cam.vCible.y = Math.min(cam.vCible.y, 3.2); cam.vDist = (portrait ? 21.5 : 17) * zoom;
+  }
+}
+function placerCamera(dt) {
+  viser();
+  const k = calme ? 1 : 1 - Math.exp(-dt * 5);
+  cam.cible.lerp(cam.vCible, k); cam.lacet += (cam.vLacet - cam.lacet) * Math.min(1, k * 2); cam.tang += (cam.vTang - cam.tang) * Math.min(1, k * 2); cam.dist += (cam.vDist - cam.dist) * k;
+  const c = Math.cos(cam.tang);
+  camera.position.set(cam.cible.x + cam.dist * c * Math.sin(cam.lacet), cam.cible.y + cam.dist * Math.sin(cam.tang), cam.cible.z + cam.dist * c * Math.cos(cam.lacet));
+  camera.lookAt(cam.cible);
+}
+
+function animerHeros(h, t) {
+  const r = Math.sin(t * 2.2 + h.k);
+  h.torse.scale.y = 1 + 0.014 * r; h.tete.rotation.set(0.03 * r, 0.1 * Math.sin(t * 0.7 + h.k * 2), 0);
+  h.bD.rotation.set(0, 0, -0.05 - 0.04 * r); h.bG.rotation.set(0, 0, 0.05 + 0.04 * r); h.jD.rotation.x = h.jG.rotation.x = 0; h.corps.rotation.set(0, 0, 0); h.corps.position.y = 0.19;
+  if (h.cape) h.cape.rotation.x = 0.05 + 0.04 * Math.sin(t * 1.7 + h.k);
+  if (h.pose === 'saut') { const s = h.saut; h.jD.rotation.x = -0.9 * s; h.jG.rotation.x = 0.7 * s; h.bD.rotation.x = -1.5 * s; h.bG.rotation.x = 0.8 * s; h.torse.rotation.x = 0.16 * s; if (h.cape) h.cape.rotation.x = 0.75 * s; } else h.torse.rotation.x = 0;
+  if (h.pose === 'mal') { h.corps.rotation.x = -0.32; h.bD.rotation.z = -1.3; h.bG.rotation.z = 1.3; h.corps.rotation.z = 0.12 * Math.sin(t * 40); }
+  if (h.pose === 'joie') { const s = Math.abs(Math.sin(t * 6)); h.corps.position.y = 0.19 + 0.35 * s; h.bD.rotation.set(-2.6, 0, -0.3); h.bG.rotation.set(-2.6 + 0.3 * s, 0, 0.3); h.jD.rotation.x = -0.4 * s; h.jG.rotation.x = 0.4 * s; }
+  if (h.pose === 'garde') { h.bG.rotation.set(-1.1, -0.7, 0); h.corps.rotation.x = 0.08; }
+}
+
+let dernier = 0, lent = 0, densite = Math.min(devicePixelRatio || 1, 2);
+function pas(ms) {
+  const dt = Math.min(0.05, (ms - dernier) / 1000 || 0) * vitesse; dernier = ms; temps += dt;
+  for (const a of [...anims]) { a.t += dt; const k = Math.min(1, a.t / a.duree); a.fn(k); if (k >= 1) { anims.delete(a); a.fin(); } }
+  for (const o of objets) {
+    if ((o.type === 'piece' || o.type === 'pont' || o.type === 'coeur' || o.type === 'cle') && !o.pris) { o.m.rotation.y = temps * 1.8 + o.i; o.m.position.y = o.base.y + (o.type === 'piece' || o.type === 'pont' ? 0.62 : 0.72) + 0.07 * Math.sin(temps * 2.4 + o.i); }
+    if (o.cristal && !o.pris) { o.cristal.rotation.y = temps * 1.2 + o.i; o.cristal.position.y = o.base.y + 1.75 + 0.09 * Math.sin(temps * 2 + o.i); }
+  }
+  drapeau.rotation.y = 0.18 * Math.sin(temps * 1.6); drapeau.scale.x = 1 + 0.04 * Math.sin(temps * 3.1);
+  Object.values(heros).forEach(h => animerHeros(h, temps));
+  anneaux.forEach((a, k) => { if (a.visible) a.scale.setScalar(1 + 0.07 * Math.sin(temps * 5 + k * 2)); });
+  placerCamera(dt);
+  return dt;
+}
+function dessiner() {
+  rendu.autoClear = true; rendu.render(scene, camera);
+  if (!$('choix-des').hidden) { rendu.autoClear = false; rendu.clearDepth(); const s = rendu.shadowMap.enabled; rendu.render(sceneDes, camDes); rendu.shadowMap.enabled = s; }
+}
+function boucle(ms) {
+  const brut = ms - dernier; pas(ms); dessiner();
+  // téléphone à la peine : on réduit la finesse plutôt que la fluidité
+  if (brut > 30 && brut < 400) lent++; else if (lent > 0) lent -= 0.5;
+  if (lent > 50 && densite > 1) { densite = Math.max(1, densite * 0.75); lent = 0; tailler(); }
+  requestAnimationFrame(boucle);
+}
+function tailler() {
+  largeur = innerWidth || 1; haut = innerHeight || 1;
+  rendu.setPixelRatio(densite); rendu.setSize(largeur, haut, false); ecran.value.set(largeur, haut);
+  trait.value = largeur < 600 ? 1.7 : 2.1;
+  camera.aspect = largeur / haut; camera.fov = 36; camera.updateProjectionMatrix();
+  camDes.right = largeur; camDes.top = haut; camDes.updateProjectionMatrix(); placerDes();
+}
+
+// ------------------------------------------------------------------ dés
+const FACES = { 1: [90, 0], 2: [0, 0], 3: [0, -90], 4: [0, 90], 5: [0, 180], 6: [-90, 0] };
+function placerDes() {
+  document.querySelectorAll('.fenetre').forEach((f, k) => { const r = f.getBoundingClientRect(); if (r.width) { des[k].x = r.left + r.width / 2; des[k].yb = haut - (r.top + r.height / 2); des[k].m.position.set(des[k].x, des[k].yb + des[k].y, 0); } });
+}
+async function roulerDes(valeurs) {
+  $('choix-des').hidden = false; $('choix-des').classList.add('roule'); placerDes(); son('de');
+  const incline = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.3, -0.35, 0));
+  await Promise.all(des.map((d, k) => {
+    const [x, y] = FACES[valeurs[k]].map(a => a * Math.PI / 180);
+    d.but.setFromEuler(new THREE.Euler(x, y, 0)).premultiply(incline); d.axe.set(1, k ? 0.6 : -0.7, 0.3).normalize();
+    const q = new THREE.Quaternion();
+    return animer(calme ? 0.2 : 0.85 + k * 0.15, t => { const r = 1 - (1 - t) ** 2; q.setFromAxisAngle(d.axe, (1 - r) * 15); d.m.quaternion.copy(q).multiply(d.but); d.y = Math.abs(Math.cos(t * Math.PI * 2.5)) * 90 * (1 - t); d.m.position.y = d.yb + d.y; });
+  }));
+  $('choix-des').classList.remove('roule');
+}
+
+// ------------------------------------------------------------------ interface
+const icone = (n, c) => `<svg aria-hidden="true" class="${c}"><use href="#i-${n}"/></svg>`;
+let avant = {};
+function afficher() {
+  const p = partie, max = Math.max(HEROS.find(h => h.id === p.heros).coeurs, p.coeurs);
+  $('coeurs').innerHTML = max > 3 ? icone('coeur', 'plein-coeur') + `<span>${p.coeurs}</span>` : Array.from({ length: max }, (_, i) => icone('coeur', i < p.coeurs ? 'plein-coeur' : 'vide')).join('');
+  $('coeurs').setAttribute('aria-label', `${p.coeurs} cœurs`);
+  $('cristaux').innerHTML = Array.from({ length: BUT }, (_, i) => icone('cristal', i < p.cristaux ? 'plein-cristal' : 'vide')).join('');
+  $('cristaux').setAttribute('aria-label', `${p.cristaux} cristaux sur ${BUT}`);
+  $('bourse').innerHTML = icone('piece', '') + `<span>${p.pieces}</span>` + (p.cle ? icone('cle', '') : '');
+  $('bourse').setAttribute('aria-label', `${p.pieces} pièces${p.cle ? ', une clé' : ''}`);
+  for (const [k, id] of [['coeurs', 'coeurs'], ['cristaux', 'cristaux'], ['pieces', 'bourse'], ['cle', 'bourse']]) if (avant[k] !== undefined && avant[k] !== p[k]) { const e = $(id); e.classList.remove('bond'); void e.offsetWidth; e.classList.add('bond'); }
+  avant = { coeurs: p.coeurs, cristaux: p.cristaux, pieces: p.pieces, cle: p.cle };
+}
+let finAnnonce;
+function annoncer(texte, duree = 2600) {
+  const a = $('annonce'); a.textContent = typo(texte); a.classList.add('visible'); clearTimeout(finAnnonce);
+  finAnnonce = setTimeout(() => a.classList.remove('visible'), duree);
+}
+
+let retour = null;
+function ouvrirCarte(titre, couleur, contenu) {
+  if ($('voile').hidden) retour = document.activeElement;
+  $('carte').dataset.c = couleur; $('carte-titre').textContent = titre; $('carte-corps').replaceChildren(...contenu);
+  $('voile').hidden = false; $('carte').scrollTop = 0; for (const s of ['accueil', 'jeu']) $(s).inert = true;
+  $('carte').focus({ preventScroll: true });
+}
+function fermerCarte() { $('voile').hidden = true; for (const s of ['accueil', 'jeu']) $(s).inert = false; retour?.focus?.({ preventScroll: true }); }
+const creer = (b, c, t, f) => { const e = document.createElement(b); if (c) e.className = c; if (t) e.textContent = typo(t); if (f) { e.type = 'button'; e.onclick = f; } return e; };
+
+let enigmeCourante = null;
+function jouerEnigme(e) {
+  enigmeCourante = e;
+  return new Promise(fin => {
+    let clos = false;
+    const finir = ok => { if (clos) return; clos = true; enigmeCourante = null; fermerCarte(); son(ok ? 'juste' : 'faux'); fin(ok); };
+    const zone = creer('div'); zone.style.cssText = 'display:flex;flex-direction:column;gap:14px';
+    const aide = creer('p', 'aide'); aide.hidden = true; aide.setAttribute('role', 'status');
+    let gratuit = partie.heros === 'mage';
+    const prix = () => { ind.textContent = gratuit ? 'Indice gratuit' : 'Indice, 2 pièces'; ind.disabled = !gratuit && partie.pieces < 2; };
+    const ind = creer('button', '', '', () => {
+      if (clos || (e.indicePossible && !e.indicePossible())) return;
+      if (gratuit) gratuit = false; else { if (partie.pieces < 2) return; partie.pieces -= 2; afficher(); }
+      aide.textContent = typo(e.indice()); aide.hidden = false; prix();
+    });
+    const abandon = creer('button', '', e.sansPeine ? 'Laisser le coffre' : 'Renoncer, −1\u00a0cœur', () => finir(false));
+    prix();
+    const bas = creer('div', 'bas'); bas.append(ind, abandon);
+    ouvrirCarte(e.titre, e.couleur, [creer('p', 'consigne', e.consigne), zone, aide, bas]);
+    e.monter(zone, { gagner: () => finir(true), perdre: () => finir(false), son, attendre });
+  });
+}
+
+function regles() {
+  const l = creer('ul', 'regles');
+  ['Réunissez trois cristaux, puis revenez au drapeau à damier.', 'À chaque tour, lancez deux dés et choisissez lequel jouer. Les anneaux montrent où vous arriverez.', 'Une stèle pose une énigme : réussie, elle donne un cristal ; ratée, elle coûte un cœur.',
+    'Les pics coûtent un cœur. Le ressort vous envoie trois cases plus loin.', 'Un coffre s’ouvre avec une clé, ou en trouvant sa combinaison. Il contient cinq pièces et un cœur.', 'Deux pièces achètent un indice.', 'Glissez le doigt pour tourner autour du plateau, pincez pour zoomer.']
+    .forEach(t => l.append(creer('li', '', t)));
+  ouvrirCarte('Règles du jeu', 'bleu', [l, creer('button', 'principal', "J'ai compris", fermerCarte)]);
+}
+function menu() {
+  const s = creer('button', 'petit', '', () => { reglages.muet = !reglages.muet; reglerMuet(reglages.muet); ecrire(CLE_REGLAGES, reglages); s.textContent = reglages.muet ? 'Son : coupé' : 'Son : activé'; son('piece'); });
+  s.textContent = reglages.muet ? 'Son : coupé' : 'Son : activé';
+  const q = creer('button', 'petit', "Revenir au choix du héros", () => { fermerCarte(); versAccueil(); });
+  ouvrirCarte('Réglages', 'or', [s, creer('button', 'petit', 'Règles du jeu', regles), q, creer('button', 'principal', 'Continuer', fermerCarte), creer('p', 'version', VERSION)]);
+}
+const reglages = lire(CLE_REGLAGES) || { muet: false }; reglerMuet(reglages.muet);
+
+// ------------------------------------------------------------------ accueil
+function montrerHeros() { $('h-nom').textContent = HEROS[choisi].nom; $('h-pouvoir').textContent = typo(HEROS[choisi].pouvoir); Object.values(heros).forEach(h => { h.pose = 'repos'; }); }
+function changerHeros(d) { choisi = (choisi + d + HEROS.length) % HEROS.length; montrerHeros(); son('saut'); const h = heros[HEROS[choisi].id]; h.pose = 'joie'; animer(0.55, () => {}).then(() => { if (phase === 'accueil') h.pose = 'repos'; }); }
+let numero = 0; // chaque partie a son numéro : les attentes d'une partie quittée ne reprennent pas
+function versAccueil() {
+  numero++; phase = 'accueil'; vueLarge = false; zoom = 1; $('vue').setAttribute('aria-pressed', 'false'); rangerHeros(); anneaux.forEach(a => { a.visible = false; });
+  $('jeu').hidden = true; $('accueil').hidden = false; $('choix-des').hidden = true; $('annonce').classList.remove('visible');
+  $('reprendre').hidden = !lire(CLE_PARTIE); montrerHeros();
+}
+
+function commencer(sauvee) {
+  numero++;
+  const h = sauvee ? HEROS.find(x => x.id === sauvee.heros) : HEROS[choisi];
+  partie = sauvee || { heros: h.id, pos: 0, coeurs: h.coeurs, cristaux: 0, pieces: 0, cle: false, tours: 0, pris: [], pics: 0, memoire: { vues: [], derniere: '' } };
+  avant = {}; phase = 'jeu'; vueLarge = false; zoom = 1; cam.vLacet = 0; cam.vTang = 0.86;
+  rangerHeros(h.id); heros[h.id].m.position.copy(centre(partie.pos)); objets.forEach(poserObjet); orienter(partie.pos);
+  $('accueil').hidden = true; $('jeu').hidden = false; afficher(); pretALancer();
+  if (!sauvee) { sauver(); annoncer('Réunissez trois cristaux, puis revenez au drapeau.', 5000); }
+}
+function poserObjet(o) {
+  o.pris = partie.pris.includes(o.i);
+  if (['piece', 'pont', 'coeur', 'cle'].includes(o.type)) { o.m.visible = !o.pris; o.m.scale.setScalar(1); }
+  if (o.cristal) { o.cristal.visible = !o.pris; o.cristal.scale.setScalar(0.62); }
+  if (o.couvercle) o.couvercle.rotation.x = o.pris ? -1.7 : 0;
+}
+const sauver = () => ecrire(CLE_PARTIE, partie);
+const nomCase = i => NOMS[partie.pris.includes(i) ? 'vide' : CASES[i][2]];
+
+// ------------------------------------------------------------------ tour de jeu
+let relanceLibre = false, tirage = [1, 1];
+function pretALancer() {
+  $('choix-des').hidden = true; $('relance').hidden = true; $('lancer').hidden = false; $('lancer').disabled = false; anneaux.forEach(a => { a.visible = false; });
+}
+async function lancer(relance = false) {
+  const moi = numero;
+  $('lancer').hidden = true; $('relance').hidden = true; anneaux.forEach(a => { a.visible = false; });
+  if (!relance) { partie.tours++; relanceLibre = partie.heros === 'voleur'; } else relanceLibre = false;
+  const a = 1 + Math.floor(Math.random() * 6); let b = 1 + Math.floor(Math.random() * 5); if (b >= a) b++; // deux valeurs différentes : toujours un vrai choix
+  tirage = [a, b];
+  document.querySelectorAll('.de').forEach(x => { x.disabled = true; });
+  await roulerDes(tirage); if (moi !== numero) return;
+  document.querySelectorAll('.de').forEach((x, k) => {
+    const v = destination(tirage[k]); x.disabled = false;
+    x.querySelector('b').textContent = `${tirage[k]} case${tirage[k] > 1 ? 's' : ''}`; x.querySelector('i').textContent = nomCase(v);
+    anneaux[k].position.copy(centre(v)).y += 0.17 + k * 0.01; anneaux[k].visible = true;
+  });
+  $('relance').hidden = !relanceLibre;
+}
+// Avec trois cristaux, le drapeau arrête la marche.
+function destination(n) { for (let k = 1; k <= n; k++) if ((partie.pos + k) % N === 0 && partie.cristaux >= BUT) return 0; return (partie.pos + n) % N; }
+
+function orienter(i) {
+  const a = centre(i), b = centre((i + 1) % N); heros[partie.heros].m.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
+}
+async function sauter(vers, haut_ = 0.9, duree = 0.34) {
+  const h = heros[partie.heros], a = h.m.position.clone(), b = centre(vers), cap = Math.atan2(b.x - a.x, b.z - a.z), dep = h.m.rotation.y;
+  let ecart = cap - dep; ecart = Math.atan2(Math.sin(ecart), Math.cos(ecart)); h.pose = 'saut'; son('saut');
+  await animer(duree, t => {
+    h.m.position.lerpVectors(a, b, lisse(t)); h.m.position.y += haut_ * 4 * t * (1 - t); h.saut = Math.sin(t * Math.PI); h.m.rotation.y = dep + ecart * Math.min(1, t * 2);
+    const e = t < 0.85 ? 1 : 1 - 0.12 * Math.sin((t - 0.85) / 0.15 * Math.PI); h.m.scale.set(ECHELLE, ECHELLE * e, ECHELLE);
+  });
+  h.pose = 'repos';
+}
+async function avancer(k) {
+  const moi = numero;
+  document.querySelectorAll('.de').forEach(x => { x.disabled = true; });
+  $('choix-des').hidden = true; $('relance').hidden = true; anneaux[1 - k].visible = false; vueLarge = false; $('vue').setAttribute('aria-pressed', 'false');
+  for (let i = 0; i < tirage[k]; i++) { if (await unPas(moi)) return; }
+  anneaux[k].visible = false;
+  await resoudre(moi);
+}
+async function unPas(moi) {
+  await sauter((partie.pos + 1) % N); if (moi !== numero) return true;
+  partie.pos = (partie.pos + 1) % N;
+  if (partie.pos === 0) {
+    if (partie.cristaux >= BUT) { anneaux.forEach(a => { a.visible = false; }); victoire(); return true; }
+    partie.pris = partie.pris.filter(i => !['piece', 'pont', 'coeur', 'cle'].includes(CASES[i][2])); objets.forEach(poserObjet);
+    const m = BUT - partie.cristaux; annoncer(`Un tour complet. Il manque ${m} crista${m > 1 ? 'ux' : 'l'}.`);
+  }
+  return false;
+}
+async function ramasser(o) {
+  partie.pris.push(o.i); o.pris = true; const m = o.cristal || o.m, y = m.position.y, e = m.scale.x;
+  await animer(0.45, t => { m.position.y = y + 1.1 * lisse(t); m.rotation.y += 0.35; m.scale.setScalar(e * (t < 0.7 ? 1 + 0.4 * t : (1 - t) / 0.3 * 1.28 + 0.001)); });
+  m.visible = false; m.position.y = y; m.scale.setScalar(e);
+}
+const plusCoeur = () => { partie.coeurs = Math.min(partie.coeurs + 1, Math.max(5, HEROS.find(h => h.id === partie.heros).coeurs)); };
+async function blesser() {
+  const h = heros[partie.heros]; partie.coeurs--; afficher(); son('mal'); h.pose = 'mal'; await attendre(800); h.pose = 'repos';
+}
+async function feter(ms = 900) { const h = heros[partie.heros]; h.pose = 'joie'; await attendre(ms); h.pose = 'repos'; }
+
+async function resoudre(moi) {
+  const o = objets[partie.pos], libre = !o.pris, fini = () => moi !== numero;
+  await attendre(120); if (fini()) return;
+  if ((o.type === 'piece' || o.type === 'pont') && libre) { son('piece'); partie.pieces++; afficher(); annoncer('Une pièce de plus.', 1500); await ramasser(o); }
+  else if (o.type === 'coeur' && libre) { son('coeur'); plusCoeur(); afficher(); annoncer('Vous regagnez un cœur.'); await ramasser(o); }
+  else if (o.type === 'cle' && libre) { son('cle'); partie.cle = true; afficher(); annoncer('Une clé ! Elle ouvrira un coffre.'); await ramasser(o); }
+  else if (o.type === 'pics') {
+    const garde = partie.heros === 'chevalier' && partie.pics++ % 2 === 0, y = o.base.y, h = heros[partie.heros];
+    if (garde) { h.pose = 'garde'; son('bouclier'); annoncer('Votre bouclier arrête les pics. Le prochain piège passera.', 3200); } else annoncer('Des pics ! Vous perdez un cœur.');
+    const monte = animer(0.12, t => { o.m.position.y = y - 0.42 + (garde ? 0.24 : 0.5) * t; });
+    if (garde) { await monte; await attendre(700); h.pose = 'repos'; } else { await monte; await blesser(); }
+    if (fini()) return;
+    await animer(0.3, t => { o.m.position.y = y + (garde ? -0.18 : 0.08) * (1 - t) - 0.42 * t; });
+  } else if (o.type === 'ressort') {
+    annoncer('Le ressort vous propulse trois cases plus loin !'); son('ressort'); const but = (partie.pos + 3) % N, arret = [1, 2, 3].some(k => (partie.pos + k) % N === 0);
+    animer(0.5, t => o.tendre(0.35 + 1.1 * Math.sin(Math.min(1, t * 1.6) * Math.PI) * (1 - t * 0.4))).then(() => o.tendre(0.35));
+    if (arret) for (let i = 0; i < 3; i++) { if (await unPas(moi)) return; } else { await sauter(but, 3.4, 0.95); if (fini()) return; partie.pos = but; }
+    return resoudre(moi);
+  } else if (o.type === 'stele' && libre) {
+    annoncer('La stèle s’éveille.', 1200); await attendre(500); if (fini()) return;
+    const ok = await jouerEnigme(enigmeStele(partie.memoire)); if (fini()) return;
+    if (ok) {
+      partie.cristaux++; son('cristal'); afficher(); const m = BUT - partie.cristaux;
+      annoncer(m > 0 ? `Un cristal ! Encore ${m}.` : 'Les cristaux sont réunis. Au drapeau !', 3200); await Promise.all([ramasser(o), feter()]);
+    } else { annoncer('La stèle garde son cristal. Vous perdez un cœur.', 3000); await blesser(); }
+  } else if (o.type === 'coffre' && libre) {
+    let ok = partie.cle;
+    if (ok) { partie.cle = false; son('cle'); annoncer('La clé tourne dans la serrure.', 1500); await attendre(500); } else ok = await jouerEnigme(serrure());
+    if (fini()) return;
+    if (ok) {
+      partie.pris.push(o.i); o.pris = true; son('cristal'); await animer(0.45, t => { o.couvercle.rotation.x = -1.7 * lisse(t); });
+      partie.pieces += 5; plusCoeur(); afficher(); eclats(o.base.clone().add(new THREE.Vector3(0, 0.6, -0.4)), 18); annoncer('Cinq pièces et un cœur !', 2800); await feter();
+    } else annoncer('Le coffre reste fermé.');
+  }
+  if (fini()) return;
+  if (partie.coeurs <= 0) return defaite();
+  sauver(); orienter(partie.pos); pretALancer();
+}
+
+function eclats(ou, n) {
+  if (calme) return Promise.resolve();
+  const c = ['#ffd34d', '#de3b32', '#53c4f7', '#8fd05a', '#a566ff'].map(x => new THREE.Color(x)), v = [], mat = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3();
+  for (let i = 0; i < 60; i++) { const a = Math.random() * 6.28, r = 1 + Math.random() * 2.2; v.push([Math.cos(a) * r, 4 + Math.random() * 3.5, Math.sin(a) * r]); points.setColorAt(i, c[i % 5]); }
+  points.instanceColor.needsUpdate = true; points.visible = true; points.count = n;
+  return animer(1.5, t => { const s = t * 1.5; for (let i = 0; i < n; i++) { p.set(ou.x + v[i][0] * s, ou.y + v[i][1] * s - 5 * s * s, ou.z + v[i][2] * s); q.setFromAxisAngle(new THREE.Vector3(0.6, 0.8, 0), s * 9 + i); mat.compose(p, q, new THREE.Vector3().setScalar(1 - t * 0.8)); points.setMatrixAt(i, mat); } points.instanceMatrix.needsUpdate = true; if (t >= 1) points.visible = false; });
+}
+async function victoire() {
+  const moi = numero, h = heros[partie.heros]; phase = 'fin'; ecrire(CLE_PARTIE, null); h.pose = 'joie'; h.m.rotation.y = 0; son('victoire');
+  annoncer('Le drapeau est à vous !', 2500); eclats(centre(0).add(new THREE.Vector3(0, 1, 0)), 60); await attendre(2400); if (moi !== numero) return;
+  const record = reglages.record; const nouveau = !record || partie.tours < record; if (nouveau) { reglages.record = partie.tours; ecrire(CLE_REGLAGES, reglages); }
+  ouvrirCarte('Victoire !', 'vert', [creer('p', 'bilan', `${HEROS.find(x => x.id === partie.heros).nom} réunit les trois cristaux en ${partie.tours} tours, avec ${partie.pieces} pièce${partie.pieces > 1 ? 's' : ''} en poche.`),
+    creer('p', 'compte', nouveau ? 'C’est votre meilleure partie.' : `Votre record reste à ${record} tours.`), creer('button', 'principal', 'Rejouer', () => { fermerCarte(); versAccueil(); })]);
+}
+async function defaite() {
+  const moi = numero; phase = 'fin'; ecrire(CLE_PARTIE, null); heros[partie.heros].pose = 'mal'; son('defaite'); await attendre(900); if (moi !== numero) return;
+  ouvrirCarte('La quête s’arrête ici', 'rouge', [creer('p', 'bilan', `Plus un seul cœur. Vous aviez ${partie.cristaux} crista${partie.cristaux > 1 ? 'ux' : 'l'} sur ${BUT} après ${partie.tours} tour${partie.tours > 1 ? 's' : ''}.`), creer('button', 'principal', 'Retenter la quête', () => { fermerCarte(); versAccueil(); })]);
+}
+
+// ------------------------------------------------------------------ gestes
+function brancher() {
+  $('jouer').onclick = () => { son('juste'); commencer(null); };
+  $('reprendre').onclick = () => { const p = lire(CLE_PARTIE); if (p) { choisi = HEROS.findIndex(h => h.id === p.heros); commencer(p); } };
+  $('h-avant').onclick = () => changerHeros(-1); $('h-apres').onclick = () => changerHeros(1);
+  $('regles-accueil').onclick = regles; $('ouvrir-menu').onclick = menu; $('lancer').onclick = () => lancer(); $('relance').onclick = () => lancer(true);
+  document.querySelectorAll('.de').forEach((b, k) => { b.onclick = () => avancer(k); });
+  $('vue').onclick = () => { vueLarge = !vueLarge; zoom = 1; if (!vueLarge) cam.vTang = 0.86; $('vue').setAttribute('aria-pressed', vueLarge); };
+  const doigts = new Map(); let ecart = 0, parcours = 0, x0 = 0;
+  canvas.addEventListener('pointerdown', e => { try { canvas.setPointerCapture(e.pointerId); } catch { /* sans capture */ } doigts.set(e.pointerId, [e.clientX, e.clientY]); if (doigts.size === 1) { parcours = 0; x0 = e.clientX; } ecart = 0; });
+  canvas.addEventListener('pointermove', e => {
+    const d = doigts.get(e.pointerId); if (!d) return; const dx = e.clientX - d[0], dy = e.clientY - d[1]; doigts.set(e.pointerId, [e.clientX, e.clientY]); parcours += Math.abs(dx) + Math.abs(dy);
+    if (phase === 'accueil') return;
+    if (doigts.size === 1) { cam.vLacet -= dx * 0.007; cam.vTang = Math.min(1.35, Math.max(0.4, cam.vTang + dy * 0.005)); } else { const [a, b] = [...doigts.values()], l = Math.hypot(a[0] - b[0], a[1] - b[1]); if (ecart) zoom = Math.min(1.8, Math.max(0.5, zoom * ecart / l)); ecart = l; }
+  });
+  const lever = e => {
+    if (!doigts.delete(e.pointerId)) return; ecart = 0; if (e.type === 'pointercancel' || doigts.size) return;
+    if (phase === 'accueil') { const dx = e.clientX - x0; if (Math.abs(dx) > 40) changerHeros(dx > 0 ? -1 : 1); return; }
+    if (parcours < 10 && !$('choix-des').hidden && !$('choix-des').classList.contains('roule')) { // toucher un anneau joue ce dé
+      let mieux = 48, k = -1; anneaux.forEach((a, i) => { if (!a.visible) return; const v = a.position.clone().project(camera), l = Math.hypot((v.x + 1) / 2 * largeur - e.clientX, (1 - v.y) / 2 * haut - e.clientY); if (l < mieux) { mieux = l; k = i; } }); if (k >= 0) avancer(k);
+    }
+  };
+  canvas.addEventListener('pointerup', lever); canvas.addEventListener('pointercancel', lever);
+  canvas.addEventListener('wheel', e => { e.preventDefault(); if (phase !== 'accueil') zoom = Math.min(1.8, Math.max(0.5, zoom * Math.exp(e.deltaY * 0.001))); }, { passive: false });
+  addEventListener('resize', tailler); new ResizeObserver(placerDes).observe($('choix-des'));
+}
+
+try {
+  rendu = creerRendu(canvas);
+  await chargerModeles(); construire(); brancher(); tailler();
+  viser(); cam.cible.copy(cam.vCible); cam.dist = cam.vDist;
+  $('attente').hidden = true; versAccueil(); requestAnimationFrame(boucle);
+} catch (e) {
+  console.error(e); $('attente-texte').textContent = 'Le plateau 3D n’a pas pu s’afficher. Rechargez la page, ou essayez avec Chrome à jour.';
+}
+if (location.hostname === 'localhost') window.essai = { get partie() { return partie; }, get enigme() { return enigmeCourante; }, get phase() { return phase; }, vite: v => { vitesse = v; }, commencer, jouerEnigme, parNom, destination, CASES, rendu, matieres };
