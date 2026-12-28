@@ -218,6 +218,43 @@ for i, c in enumerate(('#94a744', '#c08a45', '#a8583c')):
     objet('feuille%d' % i, peint(28, 18, f), .5, .5)
 
 
+# --- la table : gelée, croûton, bouton suspendu, domino, cire, œil du géant, bougeoir, mites
+def rond(T, x, y, rx, ry, k=.2): return T.blob([(x + math.cos(a) * rx, y + math.sin(a) * ry) for a in np.arange(0, 6.28, .5)], k)
+def gelee(T):
+    m = T.blob([(14, 118), (20, 60), (44, 26), (90, 16), (136, 26), (160, 60), (166, 118), (90, 124)], .25); T.solid(m, ['#7c2436', '#b0394a', '#d8605a', '#efa08a'], 90, bev=40, L=24, w=7, bias=.05)
+    for p, w in (([(48, 40), (40, 66), (38, 96)], 12), ([(66, 30), (90, 25), (112, 29)], 8)): q = T.new(); T.limb(q, p, w, w * .5); T.comp('#f6c9b0', T.warp(q, .3), .75)
+def crouton(T): m = T.blob([(8, 26), (20, 10), (66, 6), (118, 11), (130, 28), (124, 54), (70, 62), (16, 54)], .3); T.solid(m, ['#7a4a2c', '#b67c40', '#dcaa62', '#f0d29a'], 91, bev=20, L=18, w=6); [T.comp('#8a5a34', rond(T, x, y, r, r * .7)) for x, y, r in ((40, 34, 6), (72, 24, 5), (96, 42, 7), (60, 48, 4))]
+def bouton_couture(T):
+    m = rond(T, 72, 38, 62, 26, .15); T.solid(np.maximum(m, np.roll(m, 12, 0)), ['#3e2430', '#6b3440', '#9c4a4c', '#c9786a'], 92, bev=16, L=22, w=6); q = rond(T, 72, 36, 44, 16, .15); T.ink(q, '#4a2632', 3, .8)
+    for x, y in ((60, 31), (84, 31), (60, 41), (84, 41)): T.comp('#241822', rond(T, x, y, 5, 3, .05))
+def domino(T):
+    m = T.blob([(8, 14), (14, 7), (50, 6), (87, 8), (92, 16), (93, 80), (92, 146), (84, 152), (16, 152), (8, 144), (7, 80)], .15); T.solid(m, ['#8a7a5c', '#c4b48c', '#e6d9b4', '#f7efd2'], 93, bev=14, L=26, w=7)
+    q = T.new(); T.limb(q, [(16, 80), (50, 81), (84, 79)], 5, 5); T.comp('#4a3a38', q)
+    for x, y in ((30, 28), (70, 28), (50, 44), (30, 60), (70, 60), (34, 100), (66, 132)): T.comp('#2a1d26', rond(T, x, y, 7.5, 7.5, .1))
+def goutte(T): m = T.blob([(16, 4), (25, 24), (27, 36), (16, 46), (5, 36), (8, 22)], .1); T.solid(m, ['#a8794f', '#d2a56a', '#efcf94', '#faeac0'], 94, bev=12, L=10, w=4)
+def oeil(T):
+    m = T.blob([(8, 52), (44, 18), (96, 8), (150, 20), (186, 54), (150, 88), (96, 98), (44, 86)], .15); T.solid(m, ['#b9a07e', '#dccba4', '#efe5c4', '#f7f0d8'], 95, bev=30, L=24, w=7); T.ink(m, '#38242e', 7, .95)
+def iris(T): m = rond(T, 32, 32, 27, 27, .1); T.solid(m, ['#4a5a2e', '#7d8a3a', '#b0ac4c', '#d8c964'], 96, bev=22, L=10, w=4); T.comp('#191823', rond(T, 32, 32, 12, 13, .05)); T.comp('#f7f0d8', rond(T, 41, 23, 4, 4, 0))
+def bougeoir(T):
+    m = T.blob([(8, 88), (20, 78), (52, 74), (84, 78), (96, 88), (52, 98)], .15); a = T.new(); cv2.ellipse(a, tuple(int(v) for v in T.px((100, 78))), (int(11 * D), int(10 * D)), 0, 0, 360, 255, int(5 * D), cv2.LINE_AA); T.solid(np.maximum(m, a), ['#4a3224', '#8a5f2e', '#c4934a', '#ecca7c'], 97, bev=10, L=14, w=5)
+    m = T.blob([(38, 82), (36, 50), (40, 32), (52, 28), (65, 31), (68, 52), (67, 82), (52, 85)], .15); T.solid(m, ['#a8794f', '#d2a56a', '#efcf94', '#faeac0'], 98, bev=14, L=14, w=5); q = T.new(); T.limb(q, [(52, 32), (53, 24), (51, 17)], 4, 3); T.comp('#2a1d26', q)
+def mite(i):
+    def f(T):
+        r = np.random.default_rng(60 + i); h = [-34, 16][i]
+        for sg in (-1, 1):
+            m = T.blob([(70 + sg * 6, 62), (70 + sg * 30, 58 + h), (70 + sg * 60, 50 + h * 1.2), (70 + sg * 58, 66 + h * .6), (70 + sg * 34, 78 + h * .2), (70 + sg * 8, 74)], .3); T.solid(m, ['#2a2836', '#46414e', '#6d6262', '#94826f'], 61, bev=14, L=16, w=4)
+        m = T.new(); T.fill(m, spline([(70 + math.cos(a) * 21, 66 + math.sin(a) * 23) for a in np.arange(0, 6.28, .7)]))
+        for _ in range(60): a = r.uniform(0, 6.28); p = np.array([70 + math.cos(a) * 18, 66 + math.sin(a) * 20]); v = np.array([math.cos(a), math.sin(a)]); n = np.array([-v[1], v[0]]) * 2.6; T.fill(m, [p + n, p + v * r.uniform(8, 15), p - n])
+        T.comp('#1b1c2a', m)
+    return f
+# --- la forêt : planche suspendue, branchette qui casse, feuille de nénuphar
+def planche(T): m = T.blob([(8, 18), (74, 13), (142, 17), (144, 38), (74, 42), (9, 39)], .3); T.solid(m, ['#3a2c33', '#6b4b3e', '#936a49', '#c39a68'], 101, ang=0, grain=(4, .5), bev=12, L=34, w=5); T.mousse(m, 9, 102, trous=30)
+def branchette(T):
+    m = T.new(); T.limb(m, [(8, 40), (50, 33), (100, 34), (150, 26)], 25, 15); T.limb(m, [(104, 34), (124, 52), (146, 58)], 9, 3); m = T.warp(m, .3); T.solid(m, ['#2a2430', '#6b4b3e', '#936a49', '#bf925f'], 103, ang=-.06, grain=(4, .5), bev=9, L=30, w=5); T.mousse(m, 7, 104, trous=30)
+    f = T.new(); r = np.random.default_rng(3); [T.leaves(f, x, y, 16, 9, 9, 10, r) for x, y in ((146, 60), (30, 48), (152, 26))]; T.comp('#66853a', f)
+def nenuphar(T): m = T.blob([(6, 30), (30, 17), (70, 12), (112, 17), (138, 30), (110, 44), (72, 50), (34, 44)], .2); T.comp('#1d3a38', np.roll(m, 7, 0)); T.solid(m, ['#30504a', '#4f7350', '#7d9455', '#b3b068'], 105, bev=14, L=22, w=6); q = T.new(); [T.limb(q, [(72, 30), (72 + math.cos(a) * 30, 30 + math.sin(a) * 8), (72 + math.cos(a) * 58, 30 + math.sin(a) * 15)], 3, 1.5) for a in np.linspace(.3, 6, 8)]; T.comp('#c6bf78', cv2.min(q, m), .6)
+for n, w, h, f, a in (('planche', 152, 62, planche, .32), ('branchette', 172, 74, branchette, .38), ('nenuphar', 144, 62, nenuphar, .34), ('gelee', 180, 130, gelee, 1), ('crouton', 138, 68, crouton, .1), ('bouton', 144, 82, bouton_couture, .16), ('domino', 100, 158, domino, .02), ('goutte', 32, 50, goutte, .5), ('oeil', 194, 106, oeil, .5), ('iris', 64, 64, iris, .5), ('bougeoir', 118, 104, bougeoir, 1), ('mite0', 140, 120, mite(0), .55), ('mite1', 140, 120, mite(1), .55)): objet(n, peint(w, h, f), .5, a)
+
 def bouton(ic, R=72):
     def f(T):
         r = np.random.default_rng(len(ic) * 7 + ord(ic[0]))

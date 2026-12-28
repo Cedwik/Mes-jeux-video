@@ -33,20 +33,21 @@ def _bruit(w, h, cell, seed, octv, sx, sy):
 
 
 class Toile:
-    def __init__(self, largeur, hauteur=1080, s=1.0):
-        self.s = s
+    def __init__(self, largeur, hauteur=1080, s=1.0, x0=0):
+        """x0 : abscisse du bord gauche dans le monde, pour peindre un long niveau par tronçons."""
+        self.s = s; self.x0 = int(x0 * s)
         self.TW, self.TH = int(largeur * s), int(hauteur * s)
         self.couleur = np.zeros((self.TH, self.TW, 3), np.float32)
         self.alpha = np.zeros((self.TH, self.TW), np.float32)
         self.wx = (_bruit(self.TW, self.TH, 70 * s, 1, 4, 1, 1) * 30 + _bruit(self.TW, self.TH, 9 * s, 2, 2, 1, 1) * 7) * s
         self.wy = (_bruit(self.TW, self.TH, 70 * s, 3, 4, 1, 1) * 26 + _bruit(self.TW, self.TH, 9 * s, 4, 2, 1, 1) * 7) * s
-        self.fenetre(0, largeur)
+        self.fenetre(x0, x0 + largeur)
 
     def fenetre(self, x0, x1, y0=0, y1=None):
-        a = max(0, int(x0 * self.s)); b = min(self.TW, int(x1 * self.s))
+        a = max(0, int(x0 * self.s) - self.x0); b = min(self.TW, int(x1 * self.s) - self.x0)
         c = max(0, int(y0 * self.s)); d = min(self.TH, int((y1 or 1e9) * self.s))
         self.z = (slice(c, d), slice(a, b))
-        self.ox, self.oy = a, c
+        self.ox, self.oy = a + self.x0, c
         self.W, self.H = b - a, d - c
         self.YY, self.XX = np.mgrid[0:self.H, 0:self.W].astype(np.float32)
         return self
