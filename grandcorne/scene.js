@@ -165,16 +165,17 @@ export function trainee(x, y, z, dir, rayon, arc, sens, couleur = '#fff3cf') {
 function bougerTrainees(dt) { for (let i = trainees.length - 1; i >= 0; i--) { const a = trainees[i]; a.t += dt; a.m.material.opacity = 0.34 * (1 - a.t / 0.2); if (a.t > 0.2) { a.p.removeFromParent(); a.m.geometry.dispose(); a.m.material.dispose(); trainees.splice(i, 1); } } }
 
 // ---------- Caméra et image ----------
-const but = new THREE.Vector3(), oeil = new THREE.Vector3(); let premier = true, brume = 0;
+const but = new THREE.Vector3(), oeil = new THREE.Vector3(); let premier = true, brume = 0; const RAS = 0.06;
 export function placerCamera(j, dt, malade) {
   but.lerp(_p.set(j.x, j.y + 1.5, j.z), premier ? 1 : 1 - Math.exp(-dt * 9));
-  const d = vue.dist, c = Math.cos(vue.pente);
-  oeil.set(but.x + Math.sin(vue.angle) * c * d, but.y + Math.sin(vue.pente) * d, but.z + Math.cos(vue.angle) * c * d);
+  // sous RAS, l'œil reste au ras du sol, s'approche, et c'est le regard qui monte vers le ciel
+  const haut = Math.max(0, RAS - vue.pente), p = Math.max(RAS, vue.pente), d = vue.dist * (1 - Math.min(0.6, haut * 0.9)), c = Math.cos(p), leve = Math.tan(Math.min(1.1, haut)) * d;
+  oeil.set(but.x + Math.sin(vue.angle) * c * d, but.y + Math.sin(p) * d, but.z + Math.cos(vue.angle) * c * d);
   for (let t = 0.25; t <= 1; t += 0.25) { const y = sol(mix(but.x, oeil.x, t), mix(but.z, oeil.z, t)); if (y < 25 || !vallee.visible) oeil.y = Math.max(oeil.y, but.y + (y + 0.8 - but.y) / t); }
   if (vallee.visible) for (const [im, c, p] of lointains) im.visible = Math.hypot(c.x - j.x, c.z - j.z) < p * (vue.qualite ? 1 : 0.75) + 8;
   vue.secousse = Math.max(0, vue.secousse - dt * 2.2); const s = vue.secousse ** 2 * 0.5;
   camera.position.lerp(oeil, premier ? 1 : 1 - Math.exp(-dt * 14)); premier = false;
-  camera.lookAt(but.x + (Math.random() - 0.5) * s, but.y + (Math.random() - 0.5) * s, but.z);
+  camera.lookAt(but.x + (Math.random() - 0.5) * s, but.y + leve + (Math.random() - 0.5) * s, but.z);
   commun.uJoueur.value.set(j.x, j.y + 1.2, j.z);
   soleil.target.position.set(Math.round(j.x), j.y, Math.round(j.z)); soleil.position.copy(soleil.target.position).add(_p.set(22, 34, 17));
   brume += ((malade ? 1 : 0) - brume) * (1 - Math.exp(-dt * 1.2));

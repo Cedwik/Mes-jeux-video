@@ -14,7 +14,7 @@ import { FORMES, grandcorne, bete, animer, frapper } from './modeles.js';
 import { FICHES, ARMES, BETES, OBJETS, TALENTS, ENIGMES, LEXIQUE, PROLOGUE, xpPour } from './donnees.js';
 import { son, musique, reglerMuet, reglerTension } from './sons.js';
 
-const { $ } = U, VERSION = '0.6', CLE = 'grandcorne';
+const { $ } = U, VERSION = '0.7', CLE = 'grandcorne';
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), alea = (a, b) => a + Math.random() * (b - a);
 const ecart = (a, b) => { let d = (b - a) % 6.2832; if (d > Math.PI) d -= 6.2832; if (d < -Math.PI) d += 6.2832; return d; };
 const FEUILLES = ['#e0702a', '#f0ad3a', '#b93a26', '#93ad4c'], SEVE = ['#7ff0d0', '#bff7e6', '#2f9c84'], RONCE = ['#3b2f38', '#574553', '#d63a2f'], TERRE = ['#b08a58', '#77543a', '#8f918b'];
@@ -470,7 +470,7 @@ function definirPages() {
     h('h3', {}, 'Besace'), ...[['baie', `Baies : ${E.baies}`, 'Rendent 35 % de votre vie.'], ['fleur', `Fleurs de sève : ${E.fleurs}`, 'Tisane sait quoi en faire.'], ['griffe', `Crocs de loup : ${E.crocs}`, 'Silex les fond avec le fer.']].map(([i, a, b]) => h('div', { className: 'ligne' }, h('img', { src: U.icone(i), alt: '' }), h('div', {}, h('b', {}, a), h('span', {}, b))))]; }
   const carte = () => [U.grandeCarte(J, but()[2], [['Village', 80, 119], ['Arbre-cœur', 80, 74], ['Bois roux', 30, 94], ['Falaises', 118, 26], ['Marais', 136, 100]])];
   const langue = () => [h('h2', {}, 'L\'ohram, la langue des aînés'), h('p', {}, `${E.mots.length} mots appris sur ${Object.keys(LEXIQUE).length}. L'action vient d'abord : « oum ma tou », entends moi toi, je t'entends.`), !E.mots.includes('nar') && h('div', { className: 'ligne' }, h('span', { className: 'mot' }, 'Nar ma'), h('div', {}, h('b', {}, 'Entendu en rêve'), h('span', {}, 'Personne ne veut dire ce que cela signifie.'))), ...Object.keys(LEXIQUE).filter(m => E.mots.includes(m)).map(m => h('div', { className: 'ligne' }, h('span', { className: 'mot' }, m), h('div', {}, LEXIQUE[m]))), E.mots.length < 20 && h('p', { style: 'margin-top:14px' }, 'Les habitants, les pierres levées et les gardiens délivrés connaissent d\'autres mots.')].filter(Boolean);
-  function aide() { const L = U.lettres, tac = document.body.classList.contains('tactile'); return [h('h2', {}, 'Commandes'), ...(tac ? [['Se déplacer', 'Posez le pouce gauche sur l\'écran et glissez.'], ['Tourner la vue', 'Glissez un doigt sur la moitié droite.'], ['Sauter', 'Le bouton à la flèche. Deux cubes de haut, et par-dessus les coups au sol.'], ['Attaquer', 'Gardez le grand bouton appuyé. De près, l\'arme frappe ; de loin, la fronde. L\'arme se choisit dans le Sac.'], ['Changer de forme', 'Touchez un portrait. Touchez-le encore pour redevenir druide.']] : [['Se déplacer', `${L.KeyW} ${L.KeyA} ${L.KeyS} ${L.KeyD} ou les flèches.`], ['Sauter', 'Espace. Deux cubes de haut, et par-dessus les coups au sol.'], ['Attaquer', 'Clic gauche ou R, gardé appuyé. De près, l\'arme frappe ; de loin, la fronde. L\'arme se choisit dans le Sac.'], ['Sorts et baies', '1, 2, 3 et 4.'], ['Formes', `${L.KeyQ} pour l'ours, ${L.KeyE} pour le lynx. Encore une fois pour redevenir druide.`], ['Agir', `${L.KeyF} ou Entrée.`], ['Tourner la vue', 'Clic droit et glisser. Molette pour s\'approcher.'], ['Carnet', `${L.KeyC} ou Échap.`]]).map(([a, b]) => h('div', { className: 'ligne' }, h('div', {}, h('b', {}, a), h('span', {}, b)))),
+  function aide() { const L = U.lettres, tac = document.body.classList.contains('tactile'); return [h('h2', {}, 'Commandes'), ...(tac ? [['Se déplacer', 'Posez le pouce gauche sur l\'écran et glissez.'], ['Tourner la vue', 'Glissez un doigt sur la moitié droite, dans tous les sens. Deux doigts pour s\'approcher. Le héros garde son cap.'], ['Sauter', 'Le bouton à la flèche. Deux cubes de haut, et par-dessus les coups au sol.'], ['Attaquer', 'Gardez le grand bouton appuyé. De près, l\'arme frappe ; de loin, la fronde. L\'arme se choisit dans le Sac.'], ['Changer de forme', 'Touchez un portrait. Touchez-le encore pour redevenir druide.']] : [['Se déplacer', `${L.KeyW} ${L.KeyA} ${L.KeyS} ${L.KeyD} ou les flèches.`], ['Sauter', 'Espace. Deux cubes de haut, et par-dessus les coups au sol.'], ['Attaquer', 'Clic gauche sans bouger la souris, ou R. Gardez appuyé pour enchaîner. De près, l\'arme frappe ; de loin, la fronde. L\'arme se choisit dans le Sac.'], ['Sorts et baies', '1, 2, 3 et 4.'], ['Formes', `${L.KeyQ} pour l'ours, ${L.KeyE} pour le lynx. Encore une fois pour redevenir druide.`], ['Agir', `${L.KeyF} ou Entrée.`], ['Tourner la vue', 'Clic gauche ou droit, et glissez dans tous les sens. Le héros garde son cap. Molette pour s\'approcher.'], ['Carnet', `${L.KeyC} ou Échap.`]]).map(([a, b]) => h('div', { className: 'ligne' }, h('div', {}, h('b', {}, a), h('span', {}, b)))),
     h('h3', {}, 'Réglages'), h('div', { className: 'ligne' }, h('div', {}, h('b', {}, 'Son et musique')), h('button', { type: 'button', className: 'petit', onclick: () => { options.muet = !options.muet; reglerMuet(options.muet); garderOptions(); U.rafraichir(); } }, options.muet ? 'Coupés' : 'Activés')),
     h('div', { className: 'ligne' }, h('div', {}, h('b', {}, 'Finesse de l\'image'), h('span', {}, 'Baissez-la si le jeu saccade.')), h('button', { type: 'button', className: 'petit', onclick: () => { options.qualite = (options.qualite + 2) % 3; V.reglerQualite(options.qualite); if (landes) VL.ouvrir(); garderOptions(); U.rafraichir(); } }, ['Légère', 'Moyenne', 'Haute'][options.qualite])),
     h('div', { className: 'ligne' }, h('div', {}, h('b', {}, landes ? 'Revenir au départ' : 'Revenir au village'), h('span', {}, landes ? 'Au bout ouest de la grand-route, ou hors du donjon.' : 'Si vous êtes bloqué. Rien n\'est perdu.')), h('button', { type: 'button', className: 'petit calme', disabled: J.combat > 0 || !!J.mort, onclick: () => { U.fermerCarnet(); if (landes) voyager(...W.DEPART); else revenir([80, 128.5]); } }, 'Rentrer')),
@@ -480,7 +480,7 @@ function definirPages() {
 }
 
 // ---------- Commandes ----------
-const touches = new Set(), manche = { x: 0, y: 0, id: null }, regard = { id: null }; let tape = false, proche = null, derniere = 0;
+const touches = new Set(), manche = { x: 0, y: 0, id: null }, regard = { id: null }, pince = { id: null }; let tape = false, coup = 0, marche = null, proche = null, derniere = 0;
 const bloque = () => !enJeu || U.enDialogue() || U.carnetOuvert();
 function agir() { if (proche && !bloque() && !J.mort) { const p = proche; son('page'); p.agir(); } }
 const tactile = v => { if (document.body.classList.toggle('tactile', v)) $('manche').hidden = manche.id == null; else $('manche').hidden = true; };
@@ -498,21 +498,30 @@ function brancher() {
     if (bloque()) return; if (e.pointerType !== 'touch') tactile(false); touches.add(c); if (/^Arrow|Space/.test(c)) e.preventDefault(); if (e.repeat) return; if (c === 'Space') sauter();
     if (/^Digit[123]$/.test(c)) lancer(+c[5] - 1); if (c === 'Digit4') manger(); if (c === 'KeyQ') changer('ours'); if (c === 'KeyE') changer('lynx'); if (c === 'KeyF' || c === 'Enter') { e.preventDefault(); agir(); }
   });
-  addEventListener('keyup', e => touches.delete(e.code)); addEventListener('blur', () => { touches.clear(); tape = false; lacherManche(); });
+  addEventListener('keyup', e => touches.delete(e.code)); addEventListener('blur', () => { touches.clear(); tape = false; coup = 0; regard.id = pince.id = null; lacherManche(); });
   const s = $('scene');
   s.addEventListener('pointerdown', e => {
-    if (e.pointerType === 'touch') { tactile(true); if (e.clientX < innerWidth / 2 && manche.id == null) { Object.assign(manche, { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: 0, y: 0 }); $('manche').hidden = false; $('manche').style.left = e.clientX + 'px'; $('manche').style.top = e.clientY + 'px'; } else if (regard.id == null) Object.assign(regard, { id: e.pointerId, x: e.clientX, y: e.clientY }); }
-    else { tactile(false); if (e.button === 0) tape = true; else Object.assign(regard, { id: e.pointerId, x: e.clientX, y: e.clientY }); }
+    if (e.pointerType === 'touch') { tactile(true); if (e.clientX < innerWidth / 2 && manche.id == null) { Object.assign(manche, { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: 0, y: 0 }); $('manche').hidden = false; $('manche').style.left = e.clientX + 'px'; $('manche').style.top = e.clientY + 'px'; } else if (regard.id == null) Object.assign(regard, { id: e.pointerId, x: e.clientX, y: e.clientY, etat: 'vue' }); else if (pince.id == null) Object.assign(pince, { id: e.pointerId, x: e.clientX, y: e.clientY }); }
+    else { // clic gauche bref ou immobile : on frappe ; clic qui glisse, à gauche comme à droite : on regarde
+      tactile(false); const r = Object.assign(regard, { id: e.pointerId, x: e.clientX, y: e.clientY, etat: e.button === 0 ? 'attend' : 'vue', n: 0, debut: {} }), moi = r.debut;
+      if (e.button === 0) setTimeout(() => { if (regard.debut === moi && regard.id != null && regard.etat === 'attend') { regard.etat = 'frappe'; tape = true; } }, 130);
+    }
     try { s.setPointerCapture(e.pointerId); } catch { /* pointeur déjà levé */ }
   });
   s.addEventListener('pointermove', e => {
     if (e.pointerId === manche.id) { let x = (e.clientX - manche.ox) / 48, y = (e.clientY - manche.oy) / 48; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } manche.x = x; manche.y = y; $('manche').firstElementChild.style.transform = `translate(${x * 42}px,${y * 42}px)`; }
-    if (e.pointerId === regard.id) { V.vue.angle -= (e.clientX - regard.x) * 0.006; V.vue.pente = Math.min(1.2, Math.max(landes ? 0.12 : 0.28, V.vue.pente + (e.clientY - regard.y) * 0.004)); regard.x = e.clientX; regard.y = e.clientY; }
+    if (e.pointerType !== 'touch' && e.button === 0 && regard.etat === 'vue') tape = !!(e.buttons & 1); // frapper en gardant le clic droit pour regarder
+    if (pince.id != null && (e.pointerId === pince.id || e.pointerId === regard.id)) { const o = e.pointerId === pince.id ? pince : regard, l = () => Math.hypot(pince.x - regard.x, pince.y - regard.y), a = l(); o.x = e.clientX; o.y = e.clientY; zoomer(V.vue.dist * a / Math.max(20, l())); return; }
+    if (e.pointerId === regard.id) {
+      const dx = e.clientX - regard.x, dy = e.clientY - regard.y; if (regard.etat === 'attend') { if (Math.hypot(dx, dy) < 6) return; regard.etat = 'vue'; }
+      V.vue.angle -= dx * 0.006; V.vue.pente = Math.min(1.5, Math.max(sousTerre ? 0.3 : -0.4, V.vue.pente + dy * 0.005)); regard.x = e.clientX; regard.y = e.clientY;
+    }
   });
-  const fin = e => { if (e.pointerId === manche.id) lacherManche(); if (e.pointerId === regard.id) regard.id = null; if (e.pointerType !== 'touch' && e.button === 0) tape = false; }; s.addEventListener('pointerup', fin); s.addEventListener('pointercancel', fin); s.addEventListener('contextmenu', e => e.preventDefault());
-  s.addEventListener('wheel', e => { V.vue.dist = Math.min(24, Math.max(9, V.vue.dist + Math.sign(e.deltaY) * 1.2)); }, { passive: true });
+  const fin = e => { if (e.pointerId === manche.id) lacherManche(); if (e.pointerId === pince.id) pince.id = null; if (e.pointerId === regard.id) { if (regard.etat === 'attend' && e.type === 'pointerup') coup = 0.25; regard.id = null; if (pince.id != null) { Object.assign(regard, pince, { etat: 'vue' }); pince.id = null; } } if (e.pointerType !== 'touch') tape = false; }; s.addEventListener('pointerup', fin); s.addEventListener('pointercancel', fin); s.addEventListener('contextmenu', e => e.preventDefault());
+  s.addEventListener('wheel', e => { zoomer(V.vue.dist + Math.sign(e.deltaY) * 1.2); }, { passive: true });
   addEventListener('pagehide', sauver); document.addEventListener('visibilitychange', () => { if (document.hidden) sauver(); });
 }
+const zoomer = d => { V.vue.dist = Math.min(sousTerre ? 22 : 30, Math.max(6, d)); };
 function lacherManche() { Object.assign(manche, { id: null, x: 0, y: 0 }); $('manche').hidden = true; $('manche').firstElementChild.style.transform = ''; }
 
 // ---------- Un pas de temps ----------
@@ -526,8 +535,11 @@ export function maj(dt) {
   // déplacement
   let mx = 0, mz = 0;
   if (!J.mort && !bloque()) {
-    if (pilote.actif) { mx = pilote.x; mz = pilote.z; } else { const t = (...c) => c.some(k => touches.has(k)) ? 1 : 0, x = manche.x || t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft'), y = manche.y || t('KeyS', 'ArrowDown') - t('KeyW', 'ArrowUp'), a = V.vue.angle; mx = x * Math.cos(a) + y * Math.sin(a); mz = -x * Math.sin(a) + y * Math.cos(a); }
-    if (tape || touches.has('KeyR') || pilote.tape) attaquer();
+    if (pilote.actif) { mx = pilote.x; mz = pilote.z; } else { const t = (...c) => c.some(k => touches.has(k)) ? 1 : 0, x = manche.x || t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft'), y = manche.y || t('KeyS', 'ArrowDown') - t('KeyW', 'ArrowUp'), l = Math.hypot(x, y);
+      // le cap se prend sur la vue au moment où l'on part ou change de direction ; ensuite la vue tourne sans dévier le héros
+      if (l < 0.15) marche = null; else if (!marche || (x * marche.x + y * marche.y) / l < 0.94) marche = { a: V.vue.angle, x: x / l, y: y / l };
+      const a = marche ? marche.a : V.vue.angle; mx = x * Math.cos(a) + y * Math.sin(a); mz = -x * Math.sin(a) + y * Math.cos(a); }
+    if (tape || touches.has('KeyR') || pilote.tape) attaquer(); else if (coup > 0) { const r = J.rep; coup -= dt; attaquer(); if (J.rep > r) coup = 0; }
   }
   if (J.veutSauter > 0 && !J.air && !J.reposSaut && !J.mort && !J.elan && !J.saut && !bloque()) decoller();
   let l = Math.hypot(mx, mz); if (l < 0.15) l = 0; else { mx /= l; mz /= l; l = Math.min(1, l); }
