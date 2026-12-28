@@ -46,3 +46,24 @@ node formats.cjs            # captures dans /tmp
 ```
 
 Le serveur ci-dessus doit tourner depuis la racine du dépôt.
+
+# Larsen
+
+Air hockey de concert en 3D, deux contre deux, pour une ou deux personnes sur le même écran. « Larsen » est un titre provisoire. Dossier `larsen/`, sans étape de construction. En local : http://localhost:8123/larsen/.
+
+Musiciens, décor, musique et bruitages sont faits en code ; seules les polices viennent du réseau.
+
+- `regles.js` : terrain, palet, élans, bonus, score, et réglages des musiciens (`PERSOS`). Aucun affichage.
+- `ia.js` : musiciens joués par l'ordinateur et niveaux de difficulté (`NIVEAUX`).
+- `scene.js` : salle, lumières, caméra. `personnages.js` : jouets en bois tourné.
+- `commandes.js` : doigts, souris, clavier, manettes. `sons.js` : musique et effets. `commentaires.js` : répliques des commentateurs.
+- `jeu.js` : accueil, déroulement du match, tableau d'affichage.
+
+Essais, dans `outils/larsen/` (les deux derniers demandent Playwright et le serveur lancé à la racine) :
+
+```
+node matchs.mjs 60          # matchs entre ordinateurs : durée, équilibre, palet bloqué
+node joueur.mjs             # chances de gagner en solo selon le niveau
+node commandes.cjs          # clavier, souris, doigts, pause, deux joueurs
+node captures.cjs /tmp      # captures ordinateur et téléphone
+```
