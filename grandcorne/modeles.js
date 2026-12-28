@@ -24,9 +24,46 @@ class Etre {
   oublier() { this.mat.dispose(); this.racine.removeFromParent(); }
 }
 
+// ---------- Armes de mêlée, tenues par le manche au point (0, 0, 0). rang : 1 à 3 ----------
+const GEMMES = [null, C.seve, '#ffc65c', '#ff7d5c'];
+const ARMES = {
+  baton: rang => s => {
+    s.boite(0, -9, 0, 0, 12, 0, mele(C.bois, C.boisS)).boite(1, 2, 0, 1, 6, 0, C.boisS).trait([[0, 12, 0, 0.5], [-2, 15, 0, 0.9], [-1, 19, 0, 0.9], [2, 20, 0, 0.8], [4, 18, 0, 0.5]], C.bois).boule(1.5, 16, 0, 1.4, 1.6, 1.4, GEMMES[rang] || C.seve);
+    s.poser(-3, 15, 0, C.feuille).poser(-3, 16, 1, C.feuilleJ).poser(-2, 19, 1, C.mousseC).poser(3, 21, 0, C.feuille);
+  },
+  masse: rang => s => { // tête ronde à crans, manche court
+    const [t, c] = [['#7b807c', '#5f6568'], ['#a9793a', '#c99a4e'], ['#6f7a45', '#93ad4c']][rang - 1];
+    s.boite(0, -4, 0, 0, 9, 0, mele(C.bois, C.boisS)).boite(-1, -5, -1, 1, -4, 1, C.cuir).boite(-1, 7, -1, 1, 8, 1, C.or).boule(0, 12, 0, 3.4, 3.6, 3.4, mele(t, t, c));
+    for (const [x, z] of [[4, 0], [-4, 0], [0, 4], [0, -4]]) s.boite(x, 11, z, x, 13, z, c).poser(x * 1.25, 12, z * 1.25, C.corne); s.boite(0, 16, 0, 0, 17, 0, C.corne).poser(1, 6, 1, C.feuille).poser(-1, 6, 1, C.feuilleJ);
+    if (rang > 1) s.boite(-1, 13, 3, 1, 14, 4, GEMMES[rang]);
+  },
+  deuxmains: rang => s => { // un morceau de menhir au bout d'un jeune tronc
+    s.boite(-1, -8, 0, 0, 16, 1, mele(C.bois, C.boisS)).boite(-1, -3, 0, 0, 2, 1, C.cuir).boite(-2, -9, -1, 1, -8, 2, C.or);
+    s.boite(-7, 15, -4, 6, 23, 5, (x, y, z) => (Math.abs(x + 0.5) > 6 && (y < 16 || y > 22 || z < -3 || z > 4)) || hasard(x, y, z) < 0.03 ? null : y === 23 ? mele(C.mousse, C.mousseC, C.pierre)(x, y, z) : mele(C.pierre, C.pierreS, '#9a9d96')(x, y, z));
+    s.boite(-3, 14, -5, -2, 24, 6, C.cuir).boite(1, 14, -5, 2, 24, 6, C.cuir);
+    for (const x of [-8, 7]) [[19, 0], [18, 1], [20, 1], [19, 2], [17, 0], [21, 0]].forEach(([y, z]) => s.poser(x, y, z, GEMMES[rang]));
+  },
+};
+// Gestes : [moment, buste avant, buste tourné, bras droit avant, écart, bras gauche avant, écart, inclinaison de l'arme dans le monde]
+const REPOS = { baton: [0.05, 0, -0.35, -0.14, 0, 0.12, 0.05], masse: [0.05, 0, -0.45, -0.14, 0, 0.12, 0.55], deuxmains: [0.05, -0.25, -0.95, 0.12, -1.05, -0.62, -0.75] };
+const GESTES = {
+  baton: [[[0.3, 0, -1.05, -1.35, -0.45, -0.5, 0.5, 1.35], [0.58, 0.18, 1.0, -1.4, 0.25, -0.3, 0.6, 1.55]], [[0.3, 0, 1.0, -1.45, 0.3, -0.3, 0.6, 1.4], [0.58, 0.18, -1.05, -1.35, -0.4, -0.5, 0.5, 1.55]], [[0.38, -0.22, -0.35, -2.75, -0.1, -0.7, 0.3, -0.9], [0.6, 0.42, 0.25, -0.95, 0, -0.2, 0.4, 1.85]]],
+  masse: [[[0.36, -0.15, -0.5, -2.7, -0.15, -0.6, 0.4, -0.8], [0.6, 0.35, 0.35, -0.9, 0.05, 0.3, 0.4, 1.8]], [[0.32, 0, 1.05, -1.5, 0.35, -0.2, 0.6, 1.1], [0.58, 0.15, -1.1, -1.35, -0.5, -0.4, 0.5, 1.6]], [[0.42, -0.28, -0.7, -2.9, -0.2, -0.9, 0.4, -1.1], [0.62, 0.5, 0.45, -0.8, 0.05, 0.4, 0.4, 2]]],
+  deuxmains: [[[0.42, 0, -1.25, -1.25, -0.1, -1.4, -0.75, 1.2], [0.64, 0.22, 1.25, -1.35, 0.35, -1.35, -0.3, 1.62]], [[0.46, -0.3, 0, -2.85, 0.15, -2.8, -0.4, -1.15], [0.66, 0.62, 0, -0.85, 0.2, -0.9, -0.45, 1.95]]],
+};
+export const nombreDeCoups = arme => GESTES[arme].length;
+/** Lance un coup d'arme : numéro du coup dans l'enchaînement, durée en secondes. */
+export const frapper = (e, n, duree) => { e.geste = { n: n % GESTES[e.arme].length, t: 0, duree }; };
+function geste(e, base, dt) { // passe du repos à l'armé, puis au coup, puis au repos
+  const g = e.geste; if (!g) return base; g.t += dt / g.duree; if (g.t >= 1) { e.geste = null; return base; }
+  const [a, c] = GESTES[e.arme][g.n], entre = (p, q, t) => p.map((v, i) => v + (q[i] - v) * t), A = a.slice(1), B = c.slice(1);
+  if (g.t < a[0]) { const t = g.t / a[0]; return entre(base, A, 1 - (1 - t) ** 2); } if (g.t < c[0]) { const t = (g.t - a[0]) / (c[0] - a[0]); return entre(A, B, t * t); }
+  const t = (g.t - c[0]) / (1 - c[0]); return entre(B, base, Math.max(0, t - 0.25) / 0.75);
+}
+
 // ---------- Le peuple des Grandcornes : bœufs des hautes landes, longue frange et cornes en lyre ----------
 export function grandcorne(o = {}) {
-  const f = { poil: C.roux, poilS: C.rouxS, frange: C.rouxC, habit: C.sarcelle, habitC: C.sarcelleC, cornes: 12, cape: true, baton: 0, feuilles: true, id: 'heros', taille: 0.085, ...o };
+  const f = { poil: C.roux, poilS: C.rouxS, frange: C.rouxC, habit: C.sarcelle, habitC: C.sarcelleC, cornes: 12, cape: true, baton: 0, arme: 'baton', feuilles: true, id: 'heros', taille: 0.085, ...o };
   const e = new Etre(f.taille), k = f.id, p = mele(f.poil, f.poil, f.poilS), fr = mele(f.frange, f.frange, f.poil);
   const t = e.piece('torse', 0, 10, 0, s => {
     s.boule(0, 9.5, -0.5, 7, 6, 5, p).boule(0, 4, 0.3, 5.4, 5, 4.4, p);
@@ -61,10 +98,8 @@ export function grandcorne(o = {}) {
     s.boule(0, -2, 0, 2.9, 3.6, 3.2, p).boite(-1, -8, -2, 1, -4, 0, p).boule(0, -8, -0.5, 2.4, 2, 2.6, fr).boite(-2, -10, -2, 2, -9, 2, C.nuit).oter(0, -10, 2).oter(0, -9, 2);
   }, null, k + n);
   e.piece('queue', 0, 1, -4, s => s.trait([[0, 0, 0, 0.5], [0, -4, -2, 0.5], [0, -8, -2, 0.5]], p).boule(0, -9, -2, 1.3, 2, 1.3, fr), t, k + 'queue');
-  if (f.baton) e.piece('baton', 0, -11, 1, s => {
-    s.boite(0, -9, 0, 0, 12, 0, mele(C.bois, C.boisS)).boite(1, 2, 0, 1, 6, 0, C.boisS).trait([[0, 12, 0, 0.5], [-2, 15, 0, 0.9], [-1, 19, 0, 0.9], [2, 20, 0, 0.8], [4, 18, 0, 0.5]], C.bois).boule(1.5, 16, 0, 1.4, 1.6, 1.4, [null, C.seve, '#ffc65c', '#ff7d5c'][f.baton] || C.seve);
-    s.poser(-3, 15, 0, C.feuille).poser(-3, 16, 1, C.feuilleJ).poser(-2, 19, 1, C.mousseC).poser(3, 21, 0, C.feuille);
-  }, e.p.brasD, k + 'baton' + f.baton);
+  if (f.baton) e.piece('baton', 0, -11, 1, ARMES[f.arme](f.baton), e.p.brasD, k + f.arme + f.baton);
+  e.arme = f.arme;
   e.genre = 'bipede'; e.haut = 32 * f.taille; return e;
 }
 
@@ -158,11 +193,11 @@ export function animer(e, dt, { vitesse = 0, prep = 0, mort = 0, temps = 0, lanc
   if (e.genre === 'bipede') {
     const b = sin(f) * 0.85 * pas;
     p.jambeG.rotation.x = b; p.jambeD.rotation.x = -b; p.torse.position.y = p.torse.base.y + Math.abs(Math.cos(f)) * 0.1 * pas;
-    p.torse.rotation.set(0.05 + pas * 0.12 + c * 0.15, sin(f) * 0.08 * pas - c * 0.5, 0);
-    p.brasG.rotation.set(-b * 0.7 - lancer * 2.2 + resp * 0.03, 0, 0.12 + lancer * 0.4);
-    p.brasD.rotation.set(b * 0.35 - 0.35 - c * 1.7 - prep * 0.8 - lancer * 1.6, 0, -0.14);
-    p.tete.rotation.set(-0.05 - pas * 0.1 + resp * 0.04 + garde, sin(temps * 0.7) * 0.12 * (1 - pas), 0);
-    if (p.baton) p.baton.rotation.x = 0.35 - b * 0.3 + c * 0.6 + lancer * 1.2;
+    const r = REPOS[e.arme], deux = e.arme === 'deuxmains' && p.baton, w = 1 - Math.min(1, lancer);
+    const [ba, bt, da, de, ga, ge, inc] = geste(e, [r[0] + pas * 0.12 + c * 0.15, sin(f) * 0.08 * pas - c * 0.5 + r[1] * w, deux ? r[2] * w + resp * 0.03 - c * 1.2 - lancer * 1.6 : b * 0.35 + r[2] - c * 1.7 - prep * 0.8 - lancer * 1.6, r[3], deux ? r[4] * w - lancer * 2.2 + resp * 0.03 : -b * 0.7 - lancer * 2.2 + resp * 0.03, r[5] + lancer * 0.4, r[6] + c * -0.9], dt);
+    p.torse.rotation.set(ba, bt, 0); p.brasD.rotation.set(da, 0, de); p.brasG.rotation.set(ga, 0, ge);
+    p.tete.rotation.set(-0.05 - pas * 0.1 + resp * 0.04 + garde, e.geste ? -bt * 0.75 : sin(temps * 0.7) * 0.12 * (1 - pas), 0);
+    if (p.baton) p.baton.rotation.x = inc - da - ba - (e.geste ? 0 : pas * 0.1);
     if (p.cape) p.cape.rotation.x = 0.06 + pas * 0.5 + sin(f * 2) * 0.05 * pas + resp * 0.03;
     p.queue.rotation.set(0.2 + pas * 0.4, 0, sin(temps * 2.3) * 0.25);
   } else if (e.genre === 'quadrupede') {
@@ -183,10 +218,11 @@ export function animer(e, dt, { vitesse = 0, prep = 0, mort = 0, temps = 0, lanc
 
 // ---------- Décor ----------
 const automne = [[C.feuille, '#cc5a22', '#ec8a36'], [C.feuilleJ, '#dd952c', '#f6c558'], [C.feuilleR, '#9d2f22', '#d2542f'], ['#8f9a3c', '#7a8a35', '#a9ad4a']];
+const plante = (s, k) => (k > 1 ? s.reduire(k) : s).geometrie(0.42 * k, 0.16, true); // k : grosseur des cubes, pour les arbres lointains
 export const DECOR = {
-  arbre: (v) => { const s = new Sculpture(), f = mele(...automne[v % 4]); s.trait([[0, 0, 0, 1], [0, 5, 0, 0.9], [v % 2 ? 1 : -1, 9, 0, 0.6]], mele(C.bois, C.boisS)).trait([[0, 5, 0, 0.5], [v % 2 ? -3 : 3, 8, 1, 0.5]], C.boisS).poser(1, 0, 1, C.boisS).poser(-1, 0, -1, C.boisS); const b = (...a) => s.boule(...a, (x, y, z) => hasard(x * 7, y * 3, z) < 0.1 ? null : f(x, y, z)); b(0, 11, 0, 4.6, 3, 4.4); b(v % 2 ? -3 : 3, 9, 1.5, 3, 2.2, 3); b(1, 13.5, -1, 3, 2.2, 3); b(v % 2 ? 2.5 : -2.5, 10, -2, 3, 2.4, 2.8); return s.geometrie(0.42, 0.16, true); },
-  pin: (v) => { const s = new Sculpture(); s.boite(0, 0, 0, 0, 5, 0, C.boisS); for (let k = 0; k < 5; k++) { const r = 4.4 - k * 0.85; s.boule(0, 4 + k * 2.6, 0, r, 1.3, r, (x, y, z) => hasard(x, y + v, z) < 0.12 ? null : mele('#3f6150', '#345445', '#4e7358')(x, y, z)); } s.boite(0, 15, 0, 0, 17, 0, '#4e7358'); return s.geometrie(0.42, 0.16, true); },
-  saule: () => { const s = new Sculpture(); s.trait([[0, 0, 0, 1.4], [1, 5, 0, 1.1], [0, 8, 1, 0.8]], mele('#5a5244', '#494236')); s.boule(0, 10, 0, 5, 2.4, 5, mele('#8b9550', '#77843f', '#a3a75c')); for (let k = 0; k < 26; k++) { const a = k * 0.2417, r = 4 + hasard(k) * 1.2, h = 3 + hasard(k, 2) * 5; s.boite(Math.round(Math.cos(a) * r), Math.round(9 - h), Math.round(Math.sin(a) * r), Math.round(Math.cos(a) * r), 9, Math.round(Math.sin(a) * r), mele('#8b9550', '#77843f')); } return s.geometrie(0.42, 0.16, true); },
+  arbre: (v, k = 1) => { const s = new Sculpture(), f = mele(...automne[v % 4]); s.trait([[0, 0, 0, 1], [0, 5, 0, 0.9], [v % 2 ? 1 : -1, 9, 0, 0.6]], mele(C.bois, C.boisS)).trait([[0, 5, 0, 0.5], [v % 2 ? -3 : 3, 8, 1, 0.5]], C.boisS).poser(1, 0, 1, C.boisS).poser(-1, 0, -1, C.boisS); const b = (...a) => s.boule(...a, (x, y, z) => hasard(x * 7, y * 3, z) < 0.1 ? null : f(x, y, z)); b(0, 11, 0, 4.6, 3, 4.4); b(v % 2 ? -3 : 3, 9, 1.5, 3, 2.2, 3); b(1, 13.5, -1, 3, 2.2, 3); b(v % 2 ? 2.5 : -2.5, 10, -2, 3, 2.4, 2.8); return plante(s, k); },
+  pin: (v, k = 1) => { const s = new Sculpture(); s.boite(0, 0, 0, 0, 5, 0, C.boisS); for (let k = 0; k < 5; k++) { const r = 4.4 - k * 0.85; s.boule(0, 4 + k * 2.6, 0, r, 1.3, r, (x, y, z) => hasard(x, y + v, z) < 0.12 ? null : mele('#3f6150', '#345445', '#4e7358')(x, y, z)); } s.boite(0, 15, 0, 0, 17, 0, '#4e7358'); return plante(s, k); },
+  saule: (v, k = 1) => { const s = new Sculpture(); s.trait([[0, 0, 0, 1.4], [1, 5, 0, 1.1], [0, 8, 1, 0.8]], mele('#5a5244', '#494236')); s.boule(0, 10, 0, 5, 2.4, 5, mele('#8b9550', '#77843f', '#a3a75c')); for (let k = 0; k < 26; k++) { const a = k * 0.2417, r = 4 + hasard(k) * 1.2, h = 3 + hasard(k, 2) * 5; s.boite(Math.round(Math.cos(a) * r), Math.round(9 - h), Math.round(Math.sin(a) * r), Math.round(Math.cos(a) * r), 9, Math.round(Math.sin(a) * r), mele('#8b9550', '#77843f')); } return plante(s, k); },
   // les petites plantes sont semées par milliers : gros carreaux, peu de faces
   herbe: () => { const s = new Sculpture(); for (const [x, z, h] of [[0, 0, 3], [2, 1, 2], [-1, 1, 2], [0, -2, 1]]) s.boite(x, 0, z, x, h, z, (a, b) => b > 1 ? '#b3b04d' : '#87953f'); return s.geometrie(0.12, 0.12, true); },
   bruyere: () => { const s = new Sculpture(); for (const [x, z, h] of [[0, 0, 4], [1, 1, 3], [-1, 1, 2], [2, -1, 2], [-2, 0, 3], [0, -2, 3], [1, 2, 2], [-1, -1, 4]]) s.boite(x, 0, z, x, h, z, (a, b) => b > h - 2 ? mele('#c86fa8', '#b2558f', '#dd92bd')(a, b, z) : '#66733f'); return s.geometrie(0.13, 0.12, true); },
@@ -194,7 +230,7 @@ export const DECOR = {
   caillou: () => new Sculpture().boule(0, 0, 0, 2.6, 1.9, 2, mele(C.pierre, C.pierreS, '#9a9d96')).boite(-1, 2, -1, 1, 2, 1, C.mousse).geometrie(0.17, 0.12, true),
   champi: () => new Sculpture().boite(0, 0, 0, 0, 3, 0, C.creme).boule(0, 4, 0, 2.5, 1.5, 2.5, (x, y, z) => hasard(x, y, z) < 0.2 ? C.creme : C.feuilleR).boite(4, 0, 1, 4, 1, 1, C.creme).boule(4, 2, 1, 1.4, 0.9, 1.4, C.feuilleR).geometrie(0.08),
   roseau: () => { const s = new Sculpture(); for (const [x, z, h] of [[0, 0, 13], [2, 1, 10], [-2, 1, 11], [1, -2, 8]]) s.boite(x, 0, z, x, h, z, '#8a8a48').boite(x, h - 1, z, x, h + 2, z, C.cuir); return s.geometrie(0.09); },
-  rocher: () => { const s = new Sculpture(); s.boule(0, 5, 0, 7, 7, 6.5, mele(C.pierre, C.pierreS, '#7b807c')).boule(4, 3, 3, 4.5, 4, 4, mele(C.pierre, C.pierreS)); for (let x = -4; x < 4; x++) for (let z = -4; z < 4; z++) if (hasard(x, 1, z) < 0.6) s.poser(x, 12, z, C.mousse); for (let k = 0; k < 9; k++) s.poser(Math.round(k * 0.7) - 3, 9 - k, 6, C.nuit); return s.geometrie(0.2, 0.18); },
+  rocher: (v, k = 1) => { const s = new Sculpture(); s.boule(0, 5, 0, 7, 7, 6.5, mele(C.pierre, C.pierreS, '#7b807c')).boule(4, 3, 3, 4.5, 4, 4, mele(C.pierre, C.pierreS)); for (let x = -4; x < 4; x++) for (let z = -4; z < 4; z++) if (hasard(x, 1, z) < 0.6) s.poser(x, 12, z, C.mousse); for (let k = 0; k < 9; k++) s.poser(Math.round(k * 0.7) - 3, 9 - k, 6, C.nuit); return (k > 1 ? s.reduire(k) : s).geometrie(0.2 * k, 0.18); },
   menhir: () => { const s = new Sculpture(); s.boite(-3, 0, -2, 3, 14, 1, (x, y, z) => (Math.abs(x) === 3 && y > 11) || y > 13 && x < 0 ? null : mele(C.pierre, C.pierreS, '#9a9d96')(x, y, z)); [[0, 11], [-1, 10], [1, 10], [-2, 9], [2, 9], [0, 8], [0, 7], [-1, 5], [1, 5], [0, 4], [0, 6]].forEach(([x, y]) => s.poser(x, y, 2, C.seve)); s.boite(-4, 0, -3, 4, 0, 2, C.mousse); return s.geometrie(0.17, 0.18); },
   hutte: (v) => { const s = new Sculpture(); for (let y = 0; y < 8; y++) s.boule(0, y, 0, 9, 0.9, 9, (x, yy, z) => Math.hypot(x, z) < 7.6 ? null : mele(C.pierre, '#a39c8a', C.pierreS)(x, yy, z)); s.boite(-2, 0, 7, 2, 6, 9, (x, y) => Math.abs(x) === 2 || y === 6 ? C.bois : C.nuit).boite(-1, 5, 7, 1, 5, 9, C.sarcelle); for (let y = 0; y < 11; y++) { const r = 11.5 - y * 1.02; s.boule(0, 7 + y, 0, r, 0.9, r, (x, yy, z) => Math.hypot(x, z) < r - 2.4 ? null : hasard(x, yy, z) < 0.09 ? '#c86fa8' : mele('#a98247', '#94703b', '#bb9455')(x, yy, z)); } s.trait([[-1, 18, 0, 1], [-6, 19, 0, 1], [-8, 23, 0, 0.5]], C.corne).trait([[1, 18, 0, 1], [6, 19, 0, 1], [8, 23, 0, 0.5]], C.corne).boule(0, 18, 0, 2, 2, 2, C.bois); for (let k = 0; k < 3; k++) s.boite(-7 + k * 7 - (v ? 1 : 0), 4, 9, -6 + k * 7 - (v ? 1 : 0), 5, 9, k === 1 ? null : C.feuilleJ); return s.geometrie(0.32, 0.16); },
   feu: () => new Sculpture().trait([[-4, 0, 0, 0.8], [4, 1, 0, 0.8]], C.bois).trait([[0, 0, -4, 0.8], [0, 1, 4, 0.8]], C.boisS).boule(0, 2, 0, 2, 3, 2, C.feuilleJ).boule(0, 3, 0, 1.4, 3.6, 1.4, C.feuille).geometrie(0.12),

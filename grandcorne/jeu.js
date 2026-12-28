@@ -4,39 +4,43 @@ import { commun } from './voxels.js';
 import * as M from './monde.js';
 import * as V from './scene.js';
 import * as U from './interface.js';
-import { FORMES, grandcorne, bete, animer } from './modeles.js';
-import { FICHES, BETES, OBJETS, TALENTS, ENIGMES, LEXIQUE, PROLOGUE, xpPour } from './donnees.js';
+import * as W from './landes.js';
+import * as VL from './landes-vue.js';
+import { FORMES, grandcorne, bete, animer, frapper } from './modeles.js';
+import { FICHES, ARMES, BETES, OBJETS, TALENTS, ENIGMES, LEXIQUE, PROLOGUE, xpPour } from './donnees.js';
 import { son, musique, reglerMuet, reglerTension } from './sons.js';
 
-const { $ } = U, VERSION = '0.2', CLE = 'grandcorne';
+const { $ } = U, VERSION = '0.3', CLE = 'grandcorne';
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), alea = (a, b) => a + Math.random() * (b - a);
 const ecart = (a, b) => { let d = (b - a) % 6.2832; if (d > Math.PI) d -= 6.2832; if (d < -Math.PI) d += 6.2832; return d; };
 const FEUILLES = ['#e0702a', '#f0ad3a', '#b93a26', '#93ad4c'], SEVE = ['#7ff0d0', '#bff7e6', '#2f9c84'], RONCE = ['#3b2f38', '#574553', '#d63a2f'], TERRE = ['#b08a58', '#77543a', '#8f918b'];
 
 // ---------- Partie ----------
-const neuve = () => ({ v: 1, etape: 0, niveau: 1, xp: 0, points: 0, talents: {}, sac: ['baton1', 'cape1', 'talisman1'], porte: { baton: 'baton1', cape: 'cape1', talisman: 'talisman1' }, baies: 3, fleurs: 0, crocs: 0, tues: 0, tisane: 0, silex: 0, ajonc: 0, sources: [false, false, false], vaincus: [], enigmes: [false, false, false], coffres: [], rochers: false, ponts: false, mots: [], aveu: false, fin: '', x: 80, z: 128.5, temps: 0 });
+const neuve = () => ({ v: 1, etape: 0, niveau: 1, xp: 0, points: 0, talents: {}, sac: ['baton1', 'masse1', 'grande1', 'cape1', 'talisman1'], porte: { baton: 'baton1', cape: 'cape1', talisman: 'talisman1' }, baies: 3, fleurs: 0, crocs: 0, tues: 0, tisane: 0, silex: 0, ajonc: 0, sources: [false, false, false], vaincus: [], enigmes: [false, false, false], coffres: [], rochers: false, ponts: false, mots: [], aveu: false, fin: '', x: 80, z: 128.5, temps: 0 });
 export let E = neuve();
 const options = { muet: false, qualite: matchMedia('(pointer: coarse)').matches ? 1 : 2 };
 try { Object.assign(options, JSON.parse(localStorage.getItem(CLE + '-options') || '{}')); } catch { /* réglages indisponibles */ }
-const lire = () => { try { const p = JSON.parse(localStorage.getItem(CLE) || 'null'); return p?.v === 1 ? { ...neuve(), ...p } : null; } catch { return null; } };
+const lire = () => { try { const p = JSON.parse(localStorage.getItem(CLE) || 'null'); return p?.v === 1 ? { ...neuve(), ...p, sac: [...new Set([...p.sac, 'masse1', 'grande1'])] } : null; } catch { return null; } };
 let enJeu = false;
-function sauver() { if (!enJeu) return; E.x = +J.x.toFixed(1); E.z = +J.z.toFixed(1); try { localStorage.setItem(CLE, JSON.stringify(E)); } catch { /* stockage indisponible */ } }
+let landes = null; // en balade dans les grandes landes : { x, z, forme, arme, reperes }, sans toucher à la partie de la vallée
+function sauver() { if (!enJeu) return; if (landes) { Object.assign(landes, { x: +J.x.toFixed(1), z: +J.z.toFixed(1), arme: E.porte.baton }); try { localStorage.setItem(CLE + '-landes', JSON.stringify(landes)); } catch { /* stockage indisponible */ } return; } E.x = +J.x.toFixed(1); E.z = +J.z.toFixed(1); try { localStorage.setItem(CLE, JSON.stringify(E)); } catch { /* stockage indisponible */ } }
 const garderOptions = () => { try { localStorage.setItem(CLE + '-options', JSON.stringify(options)); } catch { /* stockage indisponible */ } };
 
 /** Ajoute des mots d'ohram au carnet, et les annonce une seule fois. */
 function apprendre(...mots) { const n = mots.filter(m => !E.mots.includes(m)); if (!n.length) return; E.mots.push(...n); U.avis(`${n.length > 1 ? 'Mots appris' : 'Mot appris'} : ${n.join(', ')}`, true); }
 
 const tal = id => E.talents[id] || 0, bonus = k => Object.values(E.porte).reduce((s, id) => s + (OBJETS[id]?.[k] || 0), 0);
+const genreArme = () => OBJETS[E.porte.baton].arme;
 const formes = () => ['taureau', ...(E.etape >= 3 ? ['ours'] : []), ...(E.etape >= 4 ? ['lynx'] : [])];
 const pvMax = () => Math.round((92 + 16 * E.niveau + bonus('vie')) * (1 + tal('ecorce2') * 0.12)), force = () => 8 + 2 * E.niveau + bonus('force'), critique = () => 0.06 + tal('griffe1') * 0.08 + bonus('crit');
 
 // ---------- Héros ----------
-export const J = { x: 80, z: 128.5, y: 4, dir: Math.PI, forme: 'taureau', pv: 108, jauge: { taureau: 100, ours: 0, lynx: 100 }, rech: {}, rep: 0, r: 0.42, vitesse: 0, elan: null, saut: null, lancer: 0, soin: 0, ecorce: 0, ombre: 0, mort: 0, combat: 0, haut: 2.7, repit: 0 };
+export const J = { x: 80, z: 128.5, y: 4, dir: Math.PI, forme: 'taureau', pv: 108, jauge: { taureau: 100, ours: 0, lynx: 100 }, rech: {}, rep: 0, r: 0.42, vitesse: 0, elan: null, saut: null, lancer: 0, soin: 0, temps: 0, frappe: 0, ecorce: 0, ombre: 0, mort: 0, combat: 0, haut: 2.7, repit: 0 };
 const corps = {};
 let modele;
 function habiller() {
   corps.taureau?.oublier(); const b = OBJETS[E.porte.baton].modele || 1, c = E.porte.cape, h = { cape1: ['#1f6a6b', '#2f8a86'], cape2: ['#6b4a7c', '#9a76ad'], cape3: ['#6d7484', '#8f95a3'] }[c];
-  corps.taureau = FORMES.taureau({ baton: b, habit: h[0], habitC: h[1], id: 'heros' + c }); corps.taureau.p.torse.scale.setScalar(1); V.scene.add(corps.taureau.racine); montrerForme();
+  corps.taureau = FORMES.taureau({ baton: b, arme: genreArme(), habit: h[0], habitC: h[1], id: 'heros' + c }); V.scene.add(corps.taureau.racine); montrerForme();
 }
 function montrerForme() { for (const f in corps) corps[f].racine.visible = f === J.forme; modele = corps[J.forme]; J.haut = modele.haut; }
 export function changer(f) {
@@ -101,10 +105,24 @@ function revenir([x, z]) { Object.assign(J, { x, z, mort: 0, pv: pvMax(), combat
 function apaiser(b, tout) { b.marque?.fin(); b.marque = null; b.elan = null; b.prep = 0; b.etat = tout ? 'repos' : 'retour'; if (tout) { b.x = b.x0; b.z = b.z0; b.pv = b.pvMax; } if (b.d.boss) for (const a of betes) if (a.enfant && !a.mort) a.mort = 3; }
 
 // ---------- Attaque et sorts ----------
+/** Recule une bête, sauf un gardien, sans la jeter à l'eau ni dans le vide. */
+function repousser(b, n) { if (b.d.boss || b.elan || b.vol) return; const a = Math.atan2(b.x - J.x, b.z - J.z); for (let k = 0; k < n * 4; k++) M.bouger(b, Math.sin(a) * 0.25, Math.cos(a) * 0.25, Math.min(0.45, b.r)); }
+/** Un coup de bâton ou de masse. Les coups s'enchaînent si l'on ne s'arrête pas. */
+function melee(cible, k) {
+  const arme = ARMES[genreArme()], i = J.temps - (J.dernierCoup ?? -9) < 0.75 ? (J.suite + 1) % arme.coups.length : 0, c = arme.coups[i]; J.suite = i; J.dernierCoup = J.temps + c.duree;
+  if (cible) J.dir = Math.atan2(cible.x - J.x, cible.z - J.z); J.rep = c.duree; J.frappe = c.duree; frapper(modele, i, c.duree); son(arme.son);
+  apres.push([c.duree * c.touche, () => {
+    if (J.mort || J.forme !== 'taureau') return; const lourd = arme === ARMES.deuxmains, vertical = c.arc < 1.05; V.trainee(J.x, J.y + (vertical ? 1.1 : 1.35), J.z, J.dir, c.portee, c.arc, vertical ? 0 : i % 2 ? -1 : 1);
+    let n = 0; for (const b of visables(c.portee)) if (Math.abs(ecart(J.dir, Math.atan2(b.x - J.x, b.z - J.z))) < c.arc || dist(b, J) < b.r + 0.4) { blesser(b, force() * c.force * k, { son: false }); if (!b.mort) { if (c.choc && !b.d.boss) { b.etourdi = Math.max(b.etourdi, c.choc); interrompre(b); } if (c.recul) repousser(b, c.recul); } n++; }
+    if (c.sol) { const x = J.x + Math.sin(J.dir) * 2.3, z = J.z + Math.cos(J.dir) * 2.3; for (let q = 0; q < 8; q++) V.eclats(x + Math.cos(q * 0.785) * 0.9, M.sol(x, z) + 0.15, z + Math.sin(q * 0.785) * 0.9, TERRE, 2, { haut: 4.5, force: 2, taille: 0.17 }); briser(4); }
+    if (n) { son(arme === ARMES.baton ? 'bois' : 'lourd'); J.combat = Math.max(J.combat, 3); } if (n || c.sol) V.vue.secousse = Math.max(V.vue.secousse, lourd ? 0.55 : arme === ARMES.masse ? 0.28 : 0.14);
+  }]);
+}
 export function attaquer() {
   if (J.rep > 0 || J.mort || J.elan || J.saut) return; const a = FICHES[J.forme].attaque, cible = viser(a.portee + (J.forme === 'taureau' ? 0 : 0.8), J.forme === 'taureau' ? 9 : 2.4);
-  J.rep = a.recharge; modele.coup = 1; son(a.son); if (cible) J.dir = Math.atan2(cible.x - J.x, cible.z - J.z);
-  const k = J.ombre > 0 ? 3 : 1; J.ombre = 0;
+  const k = J.ombre > 0 ? 3 : 1;
+  if (J.forme === 'taureau') { const pres = viser(ARMES[genreArme()].coups[0].portee + 0.3); if (pres || !cible) { J.ombre = 0; return melee(pres, k); } } // de près ou sans cible, l'arme ; de loin, la fronde
+  J.rep = a.recharge; modele.coup = 1; son(a.son); if (cible) J.dir = Math.atan2(cible.x - J.x, cible.z - J.z); J.ombre = 0;
   if (J.forme === 'taureau') { const n = 1 + tal('seve3'); for (let i = 0; i < n; i++) apres.push([0.12 + i * 0.12, () => tirer({ x: J.x + Math.sin(J.dir), y: J.y + 1.7, z: J.z + Math.cos(J.dir), dir: J.dir, v: 17, cible, ami: true, n: force() * a.force * k * (i ? 0.4 : 1) })]); return; }
   apres.push([0.09, () => {
     let touche = 0; for (const b of visables(a.portee)) if (Math.abs(ecart(J.dir, Math.atan2(b.x - J.x, b.z - J.z))) < a.arc || dist(b, J) < b.r + 0.4) { blesser(b, force() * a.force * k, k > 1 ? { crit: false } : {}); touche++; }
@@ -231,7 +249,7 @@ const ondes = [null, null, null, null];
 function guerir(i, vite) { const z = commun.uZones.value[i]; if (vite) z.w = z.z + 12; else ondes[i] = 0; }
 
 // ---------- Récit ----------
-const but = () => [
+const but = () => landes ? [W.lieu(J.x, J.z), `Case ${Math.round(J.x)}, ${Math.round(J.z)}`, landes.vers] : [
   ['Le conseil de l\'ancienne', 'Parlez à Bruyère, près du feu du village.', [80, 120.5]],
   ['Le pré malade', `Chassez les sangliers ronceux du pré (${E.tues} sur 4).`, sanglierProche()],
   ['Le pré malade', 'Retournez voir Bruyère au village.', [80, 120.5]],
@@ -276,8 +294,8 @@ async function parler(id) {
     else await dire(id, 'Le village respire mieux. Rapporte-moi des fleurs par deux, je te donnerai des baies.');
   }
   if (id === 'silex') {
-    if (E.silex === 0) { const c = await dire(id, 'Ta branche va casser au premier loup sérieux. Apporte-moi six crocs de loup et je te ferre une vraie crosse.', ['Marché conclu', 'Plus tard']); if (c === 0) { E.silex = 1; son('quete'); if (E.crocs >= 6) return parler(id); } }
-    else if (E.silex === 1 && E.crocs >= 6) { await dire(id, 'Beaux crocs. Recule un peu, ça fait des étincelles.', ['Reculer']); E.crocs -= 6; E.silex = 2; gagnerXp(90); gagnerObjet('baton2'); }
+    if (E.silex === 0) { const c = await dire(id, 'Ta branche va casser au premier loup sérieux. Apporte-moi six crocs de loup et je te ferre une vraie arme.', ['Marché conclu', 'Plus tard']); if (c === 0) { E.silex = 1; son('quete'); if (E.crocs >= 6) return parler(id); } }
+    else if (E.silex === 1 && E.crocs >= 6) { const c = await dire(id, 'Beaux crocs. Je les mets sur quoi ? Choisis bien, je ne démonte pas mon travail.', ['Un bâton', 'Une masse', 'Une masse à deux mains']); E.crocs -= 6; E.silex = 2; gagnerXp(90); gagnerObjet(['baton2', 'masse2', 'grande2'][c]); }
     else if (E.silex === 1) await dire(id, `${E.crocs} sur 6. Les loups chassent dans le bois et sur les falaises.`);
     else await dire(id, 'Elle tient bien en main ? Évite de frapper les menhirs avec.');
   }
@@ -301,7 +319,7 @@ async function enigme(i) {
   else { son('refus'); await U.dire('Pierre levée', `La pierre se tait, vexée.\n${q.indice}`); }
 }
 function finBoss(b) {
-  if (b.source < 3) { E.points += 0; const o = ['talisman2', 'cape3', 'baton3'][b.source]; apres.push([1.4, () => gagnerObjet(o)]); U.avis('La source est à portée. Libérez-la.', true); }
+  if (b.source < 3) { E.points += 0; const o = ['talisman2', 'cape3', { baton: 'baton3', masse: 'masse3', deuxmains: 'grande3' }[genreArme()]][b.source]; apres.push([1.4, () => gagnerObjet(o)]); U.avis('La source est à portée. Libérez-la.', true); }
   else apres.push([2, fin]); sauver();
 }
 async function liberer(i) {
@@ -326,13 +344,35 @@ async function fin() {
   U.annoncer(['La Ronce a fait la paix', 'La Ronce n\'est plus', 'Narel a bu'][c], `La vallée reprend ses couleurs. Fin de l'histoire, en ${Math.max(1, Math.round(E.temps / 60))} minutes.`, 9000); sauver();
 }
 
+// ---------- Les grandes landes : la carte seule, pour choisir où tout placer ----------
+const { h } = U, REPERES = { Village: '#f0ad3a', Donjon: '#cf3f35', Autre: '#7ff0d0' }, imageLandes = new Image();
+let choisi = null, loupe = { x: W.L / 2, z: W.L / 2, k: 1 };
+function voyager(x, z) {
+  $('voile').classList.add('la'); setTimeout(() => { [J.x, J.z] = W.pied(x, z); J.y = M.sol(J.x, J.z); Object.assign(J, { elan: null, saut: null, vitesse: 0 }); VL.suivre(J.x, J.z, true); V.recaler(); sauver(); $('voile').classList.remove('la'); U.annoncer(W.lieu(J.x, J.z), '', 2600); }, 620);
+}
+function carteLandes() {
+  const liste = landes.reperes, texte = liste.map(r => `${r.nom} : case ${r.x}, ${r.z} (${W.lieu(r.x, r.z)})`).join('\n'), b = (t, onclick, calme) => h('button', { type: 'button', className: 'petit' + (calme ? ' calme' : ''), onclick }, t);
+  const poser = type => b(type + ' ici', () => { const n = Math.max(0, ...liste.filter(r => r.type === type).map(r => +r.nom.split(' ')[1])) + 1; liste.push({ type, nom: `${type} ${n}`, c: REPERES[type], x: choisi.x, z: choisi.z }); choisi = null; son('objet'); sauver(); U.rafraichir(); });
+  return [U.carteDuPays(imageLandes, W.L, loupe, J, loupe.k > 1 ? [] : W.REGIONS, liste, choisi, (x, z) => { choisi = { x: Math.round(x), z: Math.round(z) }; U.rafraichir(); }),
+    h('div', { className: 'rang' }, h('p', {}, choisi ? `${W.lieu(choisi.x, choisi.z)}, case ${choisi.x}, ${choisi.z}. À ${Math.max(1, Math.round(dist(choisi, J) / FICHES.taureau.vitesse / 60))} min de marche à vol d'oiseau.` : 'Touchez la carte pour choisir un endroit.'),
+      choisi && b('Y aller', () => { const c = choisi; choisi = null; U.fermerCarnet(); voyager(c.x, c.z); }), ...(choisi ? Object.keys(REPERES).map(poser) : []), b(loupe.k > 1 ? 'Voir tout' : 'Agrandir', () => { loupe = loupe.k > 1 ? { x: W.L / 2, z: W.L / 2, k: 1 } : { x: (choisi || J).x, z: (choisi || J).z, k: 4 }; U.rafraichir(); }, true)),
+    ...(liste.length ? [h('h3', {}, 'Vos repères'), ...liste.map((r, i) => h('div', { className: 'ligne' }, h('div', {}, h('b', {}, r.nom), h('span', {}, `${W.lieu(r.x, r.z)}, case ${r.x}, ${r.z}`)), b(landes.vers?.[2] === r.nom ? 'Suivi' : 'Suivre', () => { landes.vers = landes.vers?.[2] === r.nom ? null : [r.x, r.z, r.nom]; sauver(); U.rafraichir(); }, landes.vers?.[2] !== r.nom), b('Ôter', () => { if (landes.vers?.[2] === r.nom) landes.vers = null; liste.splice(i, 1); sauver(); U.rafraichir(); }, true))),
+      h('p', { style: 'margin-top:14px' }, 'À copier dans la conversation pour y placer villages et donjons :'), h('textarea', { className: 'liste', readOnly: true, value: texte, onclick: e => e.target.select() })] : [])];
+}
+export function commencerLandes() {
+  let g = null; try { g = JSON.parse(localStorage.getItem(CLE + '-landes') || 'null'); } catch { /* stockage indisponible */ }
+  E = { ...neuve(), ...(lire() || {}), etape: 5, points: 0 }; E.niveau = Math.max(4, E.niveau); landes = { reperes: [], vers: null, ...g }; if (OBJETS[landes.arme] && E.sac.includes(landes.arme)) E.porte.baton = landes.arme;
+  imageLandes.src = 'carte-landes.webp'; M.changerDePays(W.terrain); V.vallee.visible = false; [J.x, J.z] = g?.x ? W.pied(g.x, g.z) : W.DEPART; J.y = M.sol(J.x, J.z); J.dir = Math.PI / 2; J.pv = pvMax(); VL.ouvrir(); VL.suivre(J.x, J.z, true); habiller(); refaireVisage(); definirPages();
+  Object.assign(V.vue, { angle: -Math.PI / 2, pente: 0.3, dist: innerWidth < innerHeight ? 20 : 17 }); V.recaler(); $('accueil').hidden = true; $('hud').hidden = false; enJeu = true; son('quete'); U.annoncer('Rouhdar, les grandes landes', 'La grand-route mène à l\'autre bout en 30 minutes de marche.', 5200); sauver();
+}
+
 // ---------- Carnet ----------
-const { h } = U;
 function definirPages() {
+  if (landes) return U.definirPages([['Carte', carteLandes], ['Sac', () => sac().slice(0, 1 + E.sac.length)], ['Aide', () => aide()]]);
   const quetes = () => {
     const [t, x] = but(), l = [];
     if (E.tisane) l.push(['Cinq fleurs de sève', E.tisane === 2 ? 'Tisane a de quoi soigner tout le monde.' : `Pour Tisane, dans le bois à l'ouest : ${Math.min(5, E.fleurs)} sur 5.`, E.tisane === 2]);
-    if (E.silex) l.push(['Six crocs de loup', E.silex === 2 ? 'Votre crosse est ferrée.' : `Pour Silex, au bois ou sur les falaises : ${Math.min(6, E.crocs)} sur 6.`, E.silex === 2]);
+    if (E.silex) l.push(['Six crocs de loup', E.silex === 2 ? 'Votre arme est ferrée.' : `Pour Silex, au bois ou sur les falaises : ${Math.min(6, E.crocs)} sur 6.`, E.silex === 2]);
     if (E.ajonc) l.push(['L\'enfant perdu', ['', 'Genêt est quelque part à l\'est du plateau, au nord-est.', 'Genêt est rentré. Parlez à Ajonc.', 'La famille est réunie.'][E.ajonc], E.ajonc === 3]);
     l.push(['Les pierres levées', `${E.enigmes.filter(Boolean).length} énigme(s) résolue(s) sur 3. Chacune donne un point de talent.`, E.enigmes.every(Boolean)]);
     return [h('h2', {}, t), h('p', {}, x), h('h3', {}, 'À côté'), ...l.map(([a, b, f]) => h('div', { className: 'ligne' + (f ? ' fait' : '') }, h('div', {}, h('b', {}, a), h('span', {}, b)))), l.length < 4 && h('p', { style: 'margin-top:14px' }, 'Des habitants du village ont encore quelque chose à vous demander.')].filter(Boolean);
@@ -340,15 +380,16 @@ function definirPages() {
   const druide = () => [h('h2', {}, `Druide de niveau ${E.niveau}`), h('div', { className: 'fiches' }, ...[['Vie', pvMax()], ['Force', force()], ['Coups critiques', Math.round(critique() * 100) + ' %'], ['Expérience', E.niveau >= 12 ? 'au plus haut' : `${E.xp} sur ${xpPour(E.niveau)}`]].map(([a, b]) => h('span', {}, a + ' ', h('b', {}, String(b))))),
     h('h3', {}, E.points ? `Talents : ${E.points} point${E.points > 1 ? 's' : ''} à placer` : 'Talents'), h('div', { className: 'branches' }, ...TALENTS.map(b => h('div', {}, h('b', {}, b.branche), ...b.l.map((t, i) => { const n = tal(t.id), ouvert = i === 0 || tal(b.l[i - 1].id) > 0; return h('div', { className: 'ligne' }, h('div', {}, h('b', {}, `${t.nom} ${n}/${t.max}`), h('span', {}, t.texte)), h('button', { type: 'button', className: 'petit', disabled: !E.points || n >= t.max || !ouvert, onclick: () => { E.talents[t.id] = n + 1; E.points--; son('objet'); sauver(); U.rafraichir(); } }, n >= t.max ? 'Acquis' : ouvert ? 'Apprendre' : 'Verrouillé')); })))),
     h('h3', {}, 'Sorts'), ...formes().flatMap(f => FICHES[f].sorts.map(s => h('div', { className: 'ligne' }, h('img', { src: U.icone(s.icone), alt: '' }), h('div', {}, h('b', {}, `${s.nom} (${FICHES[f].nom.toLowerCase()}${s.niveau ? ', niveau ' + s.niveau : ''})`), h('span', {}, s.texte)))))];
-  const sac = () => [h('h2', {}, 'Équipement'), ...E.sac.map(id => { const o = OBJETS[id], p = E.porte[o.place] === id; return h('div', { className: 'ligne' }, h('img', { src: U.icone(o.place), alt: '' }), h('div', {}, h('b', {}, o.nom), h('span', {}, o.texte)), h('button', { type: 'button', className: 'petit' + (p ? ' calme' : ''), disabled: p, onclick: () => { E.porte[o.place] = id; J.pv = Math.min(J.pv, pvMax()); habiller(); refaireVisage(); son('objet'); sauver(); U.rafraichir(); } }, p ? 'Porté' : 'Porter')); }),
-    h('h3', {}, 'Besace'), ...[['baie', `Baies : ${E.baies}`, 'Rendent 35 % de votre vie.'], ['fleur', `Fleurs de sève : ${E.fleurs}`, 'Tisane sait quoi en faire.'], ['griffe', `Crocs de loup : ${E.crocs}`, 'Silex les fond avec le fer.']].map(([i, a, b]) => h('div', { className: 'ligne' }, h('img', { src: U.icone(i), alt: '' }), h('div', {}, h('b', {}, a), h('span', {}, b))))];
+  function sac() { return [h('h2', {}, 'Équipement'), ...E.sac.map(id => { const o = OBJETS[id], p = E.porte[o.place] === id; return h('div', { className: 'ligne' }, h('img', { src: U.icone(o.arme ? ARMES[o.arme].icone : o.place), alt: '' }), h('div', {}, h('b', {}, o.nom), h('span', {}, o.texte)), h('button', { type: 'button', className: 'petit' + (p ? ' calme' : ''), disabled: p, onclick: () => { E.porte[o.place] = id; J.pv = Math.min(J.pv, pvMax()); habiller(); refaireVisage(); son('objet'); sauver(); U.rafraichir(); } }, p ? 'Porté' : 'Porter')); }),
+    h('h3', {}, 'Besace'), ...[['baie', `Baies : ${E.baies}`, 'Rendent 35 % de votre vie.'], ['fleur', `Fleurs de sève : ${E.fleurs}`, 'Tisane sait quoi en faire.'], ['griffe', `Crocs de loup : ${E.crocs}`, 'Silex les fond avec le fer.']].map(([i, a, b]) => h('div', { className: 'ligne' }, h('img', { src: U.icone(i), alt: '' }), h('div', {}, h('b', {}, a), h('span', {}, b))))]; }
   const carte = () => [U.grandeCarte(J, but()[2], [['Village', 80, 119], ['Arbre-cœur', 80, 74], ['Bois roux', 30, 94], ['Falaises', 118, 26], ['Marais', 136, 100]])];
   const langue = () => [h('h2', {}, 'L\'ohram, la langue des aînés'), h('p', {}, `${E.mots.length} mots appris sur ${Object.keys(LEXIQUE).length}. L'action vient d'abord : « oum ma tou », entends moi toi, je t'entends.`), !E.mots.includes('nar') && h('div', { className: 'ligne' }, h('span', { className: 'mot' }, 'Nar ma'), h('div', {}, h('b', {}, 'Entendu en rêve'), h('span', {}, 'Personne ne veut dire ce que cela signifie.'))), ...Object.keys(LEXIQUE).filter(m => E.mots.includes(m)).map(m => h('div', { className: 'ligne' }, h('span', { className: 'mot' }, m), h('div', {}, LEXIQUE[m]))), E.mots.length < 20 && h('p', { style: 'margin-top:14px' }, 'Les habitants, les pierres levées et les gardiens délivrés connaissent d\'autres mots.')].filter(Boolean);
-  const aide = () => { const L = U.lettres, tac = document.body.classList.contains('tactile'); return [h('h2', {}, 'Commandes'), ...(tac ? [['Se déplacer', 'Posez le pouce gauche sur l\'écran et glissez.'], ['Tourner la vue', 'Glissez un doigt sur la moitié droite.'], ['Attaquer', 'Gardez le grand bouton appuyé.'], ['Changer de forme', 'Touchez un portrait. Touchez-le encore pour redevenir druide.']] : [['Se déplacer', `${L.KeyW} ${L.KeyA} ${L.KeyS} ${L.KeyD} ou les flèches.`], ['Attaquer', 'Espace ou clic gauche, gardé appuyé.'], ['Sorts et baies', '1, 2, 3 et 4.'], ['Formes', `${L.KeyQ} pour l'ours, ${L.KeyE} pour le lynx. Encore une fois pour redevenir druide.`], ['Agir', `${L.KeyF} ou Entrée.`], ['Tourner la vue', 'Clic droit et glisser. Molette pour s\'approcher.'], ['Carnet', `${L.KeyC} ou Échap.`]]).map(([a, b]) => h('div', { className: 'ligne' }, h('div', {}, h('b', {}, a), h('span', {}, b)))),
+  function aide() { const L = U.lettres, tac = document.body.classList.contains('tactile'); return [h('h2', {}, 'Commandes'), ...(tac ? [['Se déplacer', 'Posez le pouce gauche sur l\'écran et glissez.'], ['Tourner la vue', 'Glissez un doigt sur la moitié droite.'], ['Attaquer', 'Gardez le grand bouton appuyé. De près, l\'arme frappe ; de loin, la fronde. L\'arme se choisit dans le Sac.'], ['Changer de forme', 'Touchez un portrait. Touchez-le encore pour redevenir druide.']] : [['Se déplacer', `${L.KeyW} ${L.KeyA} ${L.KeyS} ${L.KeyD} ou les flèches.`], ['Attaquer', 'Espace ou clic gauche, gardé appuyé. De près, l\'arme frappe ; de loin, la fronde. L\'arme se choisit dans le Sac.'], ['Sorts et baies', '1, 2, 3 et 4.'], ['Formes', `${L.KeyQ} pour l'ours, ${L.KeyE} pour le lynx. Encore une fois pour redevenir druide.`], ['Agir', `${L.KeyF} ou Entrée.`], ['Tourner la vue', 'Clic droit et glisser. Molette pour s\'approcher.'], ['Carnet', `${L.KeyC} ou Échap.`]]).map(([a, b]) => h('div', { className: 'ligne' }, h('div', {}, h('b', {}, a), h('span', {}, b)))),
     h('h3', {}, 'Réglages'), h('div', { className: 'ligne' }, h('div', {}, h('b', {}, 'Son et musique')), h('button', { type: 'button', className: 'petit', onclick: () => { options.muet = !options.muet; reglerMuet(options.muet); garderOptions(); U.rafraichir(); } }, options.muet ? 'Coupés' : 'Activés')),
-    h('div', { className: 'ligne' }, h('div', {}, h('b', {}, 'Finesse de l\'image'), h('span', {}, 'Baissez-la si le jeu saccade.')), h('button', { type: 'button', className: 'petit', onclick: () => { options.qualite = (options.qualite + 2) % 3; V.reglerQualite(options.qualite); garderOptions(); U.rafraichir(); } }, ['Légère', 'Moyenne', 'Haute'][options.qualite])),
-    h('div', { className: 'ligne' }, h('div', {}, h('b', {}, 'Revenir au village'), h('span', {}, 'Si vous êtes bloqué. Rien n\'est perdu.')), h('button', { type: 'button', className: 'petit calme', disabled: J.combat > 0 || !!J.mort, onclick: () => { U.fermerCarnet(); revenir([80, 128.5]); } }, 'Rentrer')),
-    h('p', { style: 'margin-top:16px' }, `Grandcorne ${VERSION}, 28 décembre 2026. La partie se garde toute seule dans ce navigateur.`)]; };
+    h('div', { className: 'ligne' }, h('div', {}, h('b', {}, 'Finesse de l\'image'), h('span', {}, 'Baissez-la si le jeu saccade.')), h('button', { type: 'button', className: 'petit', onclick: () => { options.qualite = (options.qualite + 2) % 3; V.reglerQualite(options.qualite); if (landes) VL.ouvrir(); garderOptions(); U.rafraichir(); } }, ['Légère', 'Moyenne', 'Haute'][options.qualite])),
+    h('div', { className: 'ligne' }, h('div', {}, h('b', {}, landes ? 'Revenir au départ' : 'Revenir au village'), h('span', {}, landes ? 'Au bout ouest de la grand-route.' : 'Si vous êtes bloqué. Rien n\'est perdu.')), h('button', { type: 'button', className: 'petit calme', disabled: J.combat > 0 || !!J.mort, onclick: () => { U.fermerCarnet(); if (landes) voyager(...W.DEPART); else revenir([80, 128.5]); } }, 'Rentrer')),
+    h('div', { className: 'ligne' }, h('div', {}, h('b', {}, 'Retour à l\'accueil'), h('span', {}, landes ? 'Pour reprendre l\'histoire dans la vallée.' : 'La partie est gardée.')), h('button', { type: 'button', className: 'petit calme', onclick: () => { sauver(); enJeu = false; location.reload(); } }, 'Quitter')),
+    h('p', { style: 'margin-top:16px' }, `Grandcorne ${VERSION}, 28 décembre 2026. La partie se garde toute seule dans ce navigateur.`)]; }
   U.definirPages([['Quêtes', quetes], ['Druide', druide], ['Sac', sac], ['Carte', carte], ['Langue', langue], ['Aide', aide]]);
 }
 
@@ -363,7 +404,7 @@ function brancher() {
     { id: 'attaque', classe: 'attaque sep', touche: 'Espace', debut: () => { tape = true; }, fin: () => { tape = false; } },
     ...[0, 1, 2].map(i => ({ id: 's' + i, touche: String(i + 1), debut: () => !bloque() && lancer(i) })), { id: 'baie', classe: 'baie', touche: '4', debut: () => !bloque() && manger() },
   ]);
-  $('agir').onclick = agir; $('ouvrir').onclick = () => enJeu && U.ouvrirCarnet(E.points ? 1 : 0); $('quete').onclick = () => enJeu && U.ouvrirCarnet(0); $('mini').style.pointerEvents = 'auto'; $('mini').onclick = () => enJeu && U.ouvrirCarnet(3);
+  $('agir').onclick = agir; $('ouvrir').onclick = () => enJeu && U.ouvrirCarnet(E.points ? 1 : 0); $('quete').onclick = () => enJeu && U.ouvrirCarnet(0); $('mini').style.pointerEvents = 'auto'; $('mini').onclick = () => enJeu && U.ouvrirCarnet(landes ? 0 : 3);
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return; const c = e.code; if (U.enDialogue()) { const n = +c.replace('Digit', '') - 1, b = $('d-choix').children[n]; if (b && !e.repeat) b.click(); return; }
     if (c === 'Escape' || c === 'KeyC') { if (e.repeat || !enJeu) return; if (U.carnetOuvert()) U.fermerCarnet(); else U.ouvrirCarnet(E.points ? 1 : 0); return; }
@@ -379,7 +420,7 @@ function brancher() {
   });
   s.addEventListener('pointermove', e => {
     if (e.pointerId === manche.id) { let x = (e.clientX - manche.ox) / 48, y = (e.clientY - manche.oy) / 48; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } manche.x = x; manche.y = y; $('manche').firstElementChild.style.transform = `translate(${x * 42}px,${y * 42}px)`; }
-    if (e.pointerId === regard.id) { V.vue.angle -= (e.clientX - regard.x) * 0.006; V.vue.pente = Math.min(1.2, Math.max(0.28, V.vue.pente + (e.clientY - regard.y) * 0.004)); regard.x = e.clientX; regard.y = e.clientY; }
+    if (e.pointerId === regard.id) { V.vue.angle -= (e.clientX - regard.x) * 0.006; V.vue.pente = Math.min(1.2, Math.max(landes ? 0.12 : 0.28, V.vue.pente + (e.clientY - regard.y) * 0.004)); regard.x = e.clientX; regard.y = e.clientY; }
   });
   const fin = e => { if (e.pointerId === manche.id) lacherManche(); if (e.pointerId === regard.id) regard.id = null; if (e.pointerType !== 'touch' && e.button === 0) tape = false; }; s.addEventListener('pointerup', fin); s.addEventListener('pointercancel', fin); s.addEventListener('contextmenu', e => e.preventDefault());
   s.addEventListener('wheel', e => { V.vue.dist = Math.min(24, Math.max(9, V.vue.dist + Math.sign(e.deltaY) * 1.2)); }, { passive: true });
@@ -390,8 +431,8 @@ function lacherManche() { Object.assign(manche, { id: null, x: 0, y: 0 }); $('ma
 // ---------- Un pas de temps ----------
 export const pilote = { x: 0, z: 0, tape: false, actif: false }; // commandes des essais automatiques, en repère du monde
 export function maj(dt) {
-  E.temps += dt; for (let i = apres.length - 1; i >= 0; i--) { apres[i][0] -= dt; if (apres[i][0] <= 0) apres.splice(i, 1)[0][1](); }
-  const f = FICHES[J.forme]; for (const k in J.rech) J.rech[k] = Math.max(0, J.rech[k] - dt); for (const k of ['rep', 'lancer', 'ecorce', 'ombre', 'combat', 'repit', 'eclair']) J[k] = Math.max(0, (J[k] || 0) - dt);
+  E.temps += dt; J.temps += dt; for (let i = apres.length - 1; i >= 0; i--) { apres[i][0] -= dt; if (apres[i][0] <= 0) apres.splice(i, 1)[0][1](); }
+  const f = FICHES[J.forme]; for (const k in J.rech) J.rech[k] = Math.max(0, J.rech[k] - dt); for (const k of ['rep', 'frappe', 'lancer', 'ecorce', 'ombre', 'combat', 'repit', 'eclair']) J[k] = Math.max(0, (J[k] || 0) - dt);
   const v = 1 + bonus('regen'); J.jauge.taureau = Math.min(100, J.jauge.taureau + dt * 7 * v * (1 + tal('seve1') * 0.25)); J.jauge.lynx = Math.min(100, J.jauge.lynx + dt * 15 * v); if (!J.combat) J.jauge.ours = Math.max(J.forme === 'ours' ? 20 : 0, J.jauge.ours - dt * 4);
   if (J.soin > 0 && !J.mort) { const a = Math.ceil(J.soin); J.soin -= dt; soigner(pvMax() * 0.1 * dt); if (Math.ceil(J.soin) < a) { U.chiffre(J.x, J.y + J.haut, J.z, `+${Math.round(pvMax() * 0.1 * (1 + bonus('soin')))}`, 'soin'); V.eclats(J.x, J.y + 1, J.z, ['#a6f0a0', '#dd92bd', '#7ff0d0'], 8, { grav: -1, haut: 2, force: 1, large: 1.4 }); } }
   if (J.mort) J.mort += dt; else if (!J.combat) J.pv = Math.min(pvMax(), J.pv + pvMax() * 0.045 * dt);
@@ -410,8 +451,8 @@ export function maj(dt) {
     const s = J.saut; s.t += dt; const k = Math.min(1, s.t / s.d); J.x = s.x0 + (s.x - s.x0) * k; J.z = s.z0 + (s.z - s.z0) * k; J.vitesse = 3; const y1 = M.sol(s.x, s.z); J.y = s.y0 + (y1 - s.y0) * k + Math.sin(k * Math.PI) * 2.2;
     if (k >= 1) { J.saut = null; J.y = y1; J.repit = 0.15; const m = (J.ombre > 0 ? 3 : 1) * (1 + tal('griffe3')); let t = 0; for (const b of visables(2.2)) { blesser(b, force() * 1.2 * m); t = 1; } if (t) J.ombre = 0; V.eclats(J.x, J.y + 0.1, J.z, FEUILLES, 10, { force: 4, haut: 2 }); }
   } else {
-    const vit = f.vitesse * (1 + bonus('vitesse') + (J.forme === 'lynx' ? tal('griffe2') * 0.08 : 0)) * (J.lancer > 0 ? 0.35 : 1) * (J.rep > 0 && J.forme !== 'lynx' ? 0.72 : 1) * l, ox = J.x, oz = J.z;
-    if (l) { if (J.rep <= f.attaque.recharge * 0.5) J.dir += ecart(J.dir, Math.atan2(mx, mz)) * Math.min(1, dt * 13); M.bouger(J, mx * vit * dt, mz * vit * dt, J.r); }
+    const vit = f.vitesse * (1 + bonus('vitesse') + (J.forme === 'lynx' ? tal('griffe2') * 0.08 : 0)) * (J.lancer > 0 ? 0.35 : 1) * (J.frappe > 0 && genreArme() === 'deuxmains' ? 0.55 : 1) * (J.rep > 0 && J.forme !== 'lynx' ? 0.72 : 1) * l, ox = J.x, oz = J.z;
+    if (l) { if (J.frappe <= 0 && J.rep <= f.attaque.recharge * 0.5) J.dir += ecart(J.dir, Math.atan2(mx, mz)) * Math.min(1, dt * 13); M.bouger(J, mx * vit * dt, mz * vit * dt, J.r); }
     J.vitesse = Math.hypot(J.x - ox, J.z - oz) / dt; for (const b of betes) if (!b.mort && !b.vol) { const d = dist(b, J), t = b.r * 0.85 + J.r; if (d < t && d > 0.01 && Math.abs(b.y - J.y) < 2) M.bouger(J, (J.x - b.x) / d * (t - d) * 0.5, (J.z - b.z) / d * (t - d) * 0.5, J.r); }
   }
   if (!J.saut) J.y += (M.sol(J.x, J.z) - J.y) * Math.min(1, dt * 16);
@@ -439,17 +480,17 @@ export function maj(dt) {
 
 // ---------- Affichage à chaque image ----------
 const visages = {};
-function refaireVisage() { visages.taureau = V.portrait(FORMES.taureau({ id: 'heros' + E.porte.cape }), { y: 2.15, d: 5.2 }); }
+function refaireVisage() { visages.taureau = V.portrait(FORMES.taureau({ baton: 0, id: 'heros' + E.porte.cape }), { y: 2.15, d: 5.2 }); }
 let mini = 0;
 function afficher(dt) {
   const f = FICHES[J.forme]; U.montrerEtat({ nom: `${f.nom}, niveau ${E.niveau}`, visage: visages[J.forme], forme: J.forme, pv: J.pv, pvMax: pvMax(), jauge: J.jauge[J.forme], nomJauge: f.jauge, xp: E.niveau >= 12 ? 1 : E.xp / xpPour(E.niveau), points: E.points });
   const [t, x, b] = but(); U.montrerQuete(t, x); const ouvertes = formes(); for (const k of ['taureau', 'ours', 'lynx']) U.montrerAction(k, { image: visages[k], nom: FICHES[k].nom, actif: J.forme === k, cache: !ouvertes.includes(k) || ouvertes.length === 1 });
-  U.montrerAction('attaque', { image: U.icone(f.attaque.icone), nom: f.attaque.nom }); f.sorts.forEach((s, i) => U.montrerAction('s' + i, { image: U.icone(s.icone), nom: s.nom, reste: J.rech[s.id] || 0, total: s.recharge, manque: J.jauge[J.forme] < s.cout, verrou: s.niveau > E.niveau })); U.montrerAction('baie', { image: U.icone('baie'), nom: 'Manger des baies', reste: J.rech.baie || 0, total: 9, manque: !E.baies, nombre: String(E.baies) });
+  const arme = J.forme === 'taureau' && (viser(3.4) || !viser(f.attaque.portee)) ? ARMES[genreArme()] : f.attaque; U.montrerAction('attaque', { image: U.icone(arme.icone), nom: arme.nom }); f.sorts.forEach((s, i) => U.montrerAction('s' + i, { image: U.icone(s.icone), nom: s.nom, reste: J.rech[s.id] || 0, total: s.recharge, manque: J.jauge[J.forme] < s.cout, verrou: s.niveau > E.niveau })); U.montrerAction('baie', { image: U.icone('baie'), nom: 'Manger des baies', reste: J.rech.baie || 0, total: 9, manque: !E.baies, nombre: String(E.baies) });
   U.montrerAgir(proche && !bloque() ? proche.verbe() : ''); const boss = betes.find(a => a.d.boss && !a.mort && !['repos', 'retour'].includes(a.etat)); U.montrerBoss(boss); reglerTension(J.combat > 0 ? 1 : 0);
   const signes = gens.filter(g => (g.id === 'bruyere' && (E.etape === 0 || E.etape === 2 || E.etape === 6 && !E.aveu)) || (g.id === 'tisane' && (E.tisane === 0 || E.tisane === 1 && E.fleurs >= 5)) || (g.id === 'silex' && (E.silex === 0 || E.silex === 1 && E.crocs >= 6)) || (g.id === 'ajonc' && (E.ajonc === 0 || E.ajonc === 2)) || (g.id === 'genet' && E.ajonc < 2)).filter(g => Math.hypot(g.x - J.x, g.z - J.z) < 34).map(g => ({ x: g.x, y: M.sol(g.x, g.z) + g.m.haut + 0.7, z: g.z, t: '!' }));
   U.flotter(dt, betes.filter(a => !a.mort && !a.d.boss && (a.vu > 0 || a.etat !== 'repos') && dist(a, J) < 22), bloque() ? [] : signes);
   U.montrerCap(b && !boss && !bloque() ? [b[0], M.sol(...b) + 2.5, b[1]] : null, b ? Math.hypot(b[0] - J.x, b[1] - J.z) : 0);
-  if ((mini -= dt) < 0) { mini = 0.08; U.dessinerMini(J, b, [...betes.filter(a => !a.mort && a.etat !== 'repos' || a.d?.boss && !a.mort).map(a => ({ x: a.x, z: a.z, c: '#cf3f35' })), ...gens.map(g => ({ x: g.x, z: g.z, c: '#7ff0d0' })), ...pierres.filter((_, i) => !E.enigmes[i]).map(([x, z]) => ({ x, z, c: '#f1e7cd', r: 3 }))]); }
+  if ((mini -= dt) < 0) { mini = 0.08; if (landes) U.dessinerMini(J, b, landes.reperes, (g, k) => { for (const o of VL.images()) g.drawImage(o.image, (o.cx * W.P - J.x) * k, (o.cz * W.P - J.z) * k, W.P * k + 0.4, W.P * k + 0.4); }); else U.dessinerMini(J, b, [...betes.filter(a => !a.mort && a.etat !== 'repos' || a.d?.boss && !a.mort).map(a => ({ x: a.x, z: a.z, c: '#cf3f35' })), ...gens.map(g => ({ x: g.x, z: g.z, c: '#7ff0d0' })), ...pierres.filter((_, i) => !E.enigmes[i]).map(([x, z]) => ({ x, z, c: '#f1e7cd', r: 3 }))]); }
 }
 export const malade = () => commun.uZones.value.some(z => { const d = Math.hypot(J.x - z.x, J.z - z.y); return d < z.z - 4 && d > z.w; });
 // ---------- Prologue : la vallée rêvée, en couleurs, qui s'éteint ----------
@@ -472,7 +513,7 @@ function boucle(t) {
 }
 export function image(dt) {
   if (reve) { E.temps += dt; reve.t += dt; if (PROLOGUE[reve.i][1] && reve.k > 0) { reve.k = Math.max(0, reve.k - dt / 3.5); teindre(reve.k); } V.vue.angle = 0.35 - reve.t * 0.012; V.vue.pente = 0.16; V.vue.dist = innerWidth < innerHeight ? 50 : 42; V.placerCamera({ x: 80, y: innerWidth < innerHeight ? 9 : 8, z: 80 }, dt, reve.k < 0.6); if (Math.random() < dt * 9) V.eclats(80 + alea(-9, 9), 25, 80 + alea(-4, 12), reve.k > 0.5 ? FEUILLES : ['#8d8a92', '#6f6d78'], 1, { force: 1, haut: -0.4, grav: 0.5, vie: 6, taille: 0.3 }); }
-  else if (enJeu) { if (!U.enDialogue() && !U.carnetOuvert()) maj(dt); afficher(dt); musique(); V.placerCamera(J, dt, malade()); }
+  else if (enJeu) { if (!U.enDialogue() && !U.carnetOuvert()) maj(dt); afficher(dt); musique(); if (landes) VL.suivre(J.x, J.z); V.placerCamera(J, dt, malade()); }
   else { E.temps += dt; const a = E.temps * 0.05 + 0.5; V.vue.angle = Math.sin(a) * 0.5; V.vue.pente = 0.12; V.vue.dist = innerWidth < innerHeight ? 46 : 38; V.placerCamera({ x: 80, y: 15, z: 80 }, 1, false); }
   V.dessiner(dt, E.temps);
 }
@@ -494,7 +535,7 @@ function demarrer() {
   for (const [id, g] of Object.entries(HAB)) { const k = g.o.taille ? g.o.taille / 0.085 : 1; images[id] = V.portrait(grandcorne({ id, ...g.o }), { y: 2.15 * k, d: 5.2 * k }); }
   brancher(); tactile(matchMedia('(pointer: coarse)').matches); const p = lire(); $('attente').hidden = true; $('depart').hidden = false;
   if (p) { $('continuer').hidden = false; $('continuer').textContent = `Continuer au niveau ${p.niveau}`; $('continuer').onclick = () => commencerPartie(p); }
-  let sur = !p; $('nouvelle').onclick = () => { if (!sur) { sur = true; $('nouvelle').textContent = 'Effacer et recommencer'; return; } commencerPartie(null); }; requestAnimationFrame(boucle);
+  $('landes').onclick = commencerLandes; let sur = !p; $('nouvelle').onclick = () => { if (!sur) { sur = true; $('nouvelle').textContent = 'Effacer et recommencer'; return; } commencerPartie(null); }; requestAnimationFrame(boucle);
 }
-window.jeu = { get E() { return E; }, J, M, V, U, betes, pilote, horloge, maj, image, changer, finirReve, lancer, attaquer, manger, agir, commencerPartie, but, objets, rochers, pontsFaits, zones, tirs, get proche() { return proche; }, FICHES };
+window.jeu = { habiller, creer: creerBete, modele: () => modele, get E() { return E; }, J, M, V, U, W, VL, commencerLandes, voyager, betes, pilote, horloge, maj, image, changer, finirReve, lancer, attaquer, manger, agir, commencerPartie, but, objets, rochers, pontsFaits, zones, tirs, get proche() { return proche; }, FICHES };
 setTimeout(() => { try { demarrer(); } catch (e) { console.error(e); $('attente').textContent = 'La 3D ne démarre pas sur ce navigateur. Essayez avec une version récente de Chrome, Firefox ou Safari.'; } }, 30);

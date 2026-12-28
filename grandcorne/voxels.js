@@ -69,6 +69,13 @@ export class Sculpture {
     }
     return this;
   }
+  /** La même forme en cubes k fois plus gros, pour les objets vus de loin. */
+  reduire(k) {
+    const r = new Sculpture(), n = new Map();
+    for (const [x, y, z, c] of this.cubes.values()) { const q = [Math.round(x / k), Math.floor(y / k), Math.round(z / k)], i = q.join(); if (!n.has(i)) n.set(i, [0, q, c]); n.get(i)[0]++; }
+    for (const [v, q, c] of n.values()) if (v > k * k * k * 0.3 || q[0] === 0 && q[2] === 0) r.poser(...q, c);
+    return r;
+  }
   miroir() { for (const [x, y, z, c] of [...this.cubes.values()]) this.poser(-x, y, z, c); return this; }
   /** sansDessous : les faces tournées vers le sol, jamais vues, ne sont pas créées. */
   geometrie(taille = 0.1, grain = 0.12, sansDessous = false) {
@@ -96,9 +103,10 @@ export class Sculpture {
 export const commun = {
   uTemps: { value: 0 },
   uZones: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, // x, z, rayon malade, rayon guéri
+  uPres: { value: new THREE.Vector4() }, // carré couvert par le terrain fin
   uJoueur: { value: new THREE.Vector3() },
 };
-/** options : grain (petits carreaux de couleur), troue (s'efface devant le héros), vent, eau, vif (jamais éteint) */
+/** options : grain (petits carreaux de couleur), troue (s'efface devant le héros), vent, eau, vif (jamais éteint), loin (terrain grossier de l'horizon) */
 export function matiere(options = {}, params = {}) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, ...params });
   m.defines = {};
@@ -121,11 +129,17 @@ export function matiere(options = {}, params = {}) {
       #ifdef USE_INSTANCING
         mo = instanceMatrix * mo;
       #endif
-      vMonde = (modelMatrix * mo).xyz;`);
+      vMonde = (modelMatrix * mo).xyz;
+      #ifdef GRAIN
+        vMonde -= normal * .02; // un peu sous la face : la couleur ne tremble pas loin de l'origine
+      #endif`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vMonde; uniform float uTemps; uniform vec4 uZones[4]; uniform vec3 uJoueur;
+      varying vec3 vMonde; uniform float uTemps; uniform vec4 uZones[4]; uniform vec3 uJoueur; uniform vec4 uPres;
       float alea(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
+      #ifdef LOIN
+        if (vMonde.x > uPres.x && vMonde.z > uPres.y && vMonde.x < uPres.z && vMonde.z < uPres.w) discard; // là, le terrain fin est en place
+      #endif
       #ifdef TROUE
         vec3 vj = uJoueur - cameraPosition, vp = vMonde - cameraPosition;
         float lg = length(vj), av = dot(vp, vj / lg);

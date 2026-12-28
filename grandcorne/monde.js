@@ -2,7 +2,7 @@
 import { hasard } from './voxels.js';
 
 export const N = 160, EAU = 2;
-export const S = { HERBE: 0, CHEMIN: 1, ROCHE: 2, SOUSBOIS: 3, VASE: 4, SABLE: 5 };
+export const S = { HERBE: 0, CHEMIN: 1, ROCHE: 2, SOUSBOIS: 3, VASE: 4, SABLE: 5, NEIGE: 6, LANDE: 7, PRE: 8 };
 export const LIEUX = {
   village: [80, 124], arbre: [80, 76], bois: [22, 64], falaises: [118, 24], marais: [139, 108],
 };
@@ -91,8 +91,11 @@ export function poserPont(a, b, larg, haut) {
 export const PONT_BOIS = poserPont([48, 89.5], [61, 96.5], 1.7, 4);
 export const PONTS_RACINES = [[[104, 108], [116, 108]], [[120, 108], [132, 108]]];
 
-export const sol = (x, z) => dedans(x, z) ? PONT[idx(x, z)] || H[idx(x, z)] : 30;
-export const estEau = (x, z) => dedans(x, z) && !PONT[idx(x, z)] && H[idx(x, z)] <= EAU - 1;
+// Un autre pays peut remplacer la vallée : les règles de passage restent les mêmes.
+let pays = null;
+export const changerDePays = t => { pays = t; };
+export const sol = (x, z) => pays ? pays.sol(x, z) : dedans(x, z) ? PONT[idx(x, z)] || H[idx(x, z)] : 30;
+export const estEau = (x, z) => pays ? pays.estEau(x, z) : dedans(x, z) && !PONT[idx(x, z)] && H[idx(x, z)] <= EAU - 1;
 
 // ---------- Obstacles ronds ----------
 const cases = new Map();
@@ -104,7 +107,8 @@ export function obstacle(x, z, r) {
   return o;
 }
 export function retirer(o) { for (const c of cases.values()) c.delete(o); }
-export function gene(x, z, r) { for (const o of cases.get(Math.floor(x) * 1000 + Math.floor(z)) || []) if (Math.hypot(x - o.x, z - o.z) < o.r + r) return o; return null; }
+const autour = (x, z) => pays ? pays.autour(x, z) : cases.get(Math.floor(x) * 1000 + Math.floor(z)) || [];
+export function gene(x, z, r) { for (const o of autour(x, z)) if (Math.hypot(x - o.x, z - o.z) < o.r + r) return o; return null; }
 
 export const franchit = (h, x, z) => { if (estEau(x, z)) return false; const d = sol(x, z) - h; return d <= 1.01 && d >= -2.01; };
 /** Déplace un être rond : il monte d'un cube, descend de deux, glisse le long des obstacles. Rend vrai s'il a bougé. */
@@ -114,7 +118,7 @@ export function bouger(e, dx, dz, r = 0.4) {
   const coince = !libre(e.x, e.z), ok = (x, z) => coince ? franchit(h, x, z) : libre(x, z);
   if (dx && ok(e.x + dx, e.z)) e.x += dx;
   if (dz && ok(e.x, e.z + dz)) e.z += dz;
-  for (const o of cases.get(Math.floor(e.x) * 1000 + Math.floor(e.z)) || []) {
+  for (const o of autour(e.x, e.z)) {
     const vx = e.x - o.x, vz = e.z - o.z, d = Math.hypot(vx, vz) || 0.01, m = o.r + r - d;
     if (m > 0) { const nx = e.x + vx / d * m, nz = e.z + vz / d * m; if (franchit(h, nx, nz)) { e.x = nx; e.z = nz; } else { e.x = ox; e.z = oz; } }
   }
@@ -125,7 +129,7 @@ export function arriveeBond(x, z, dir, portee, interdit = () => false) {
   const h = sol(x, z);
   for (let d = portee; d > 0.8; d -= 0.25) {
     const nx = x + Math.sin(dir) * d, nz = z + Math.cos(dir) * d;
-    if (!dedans(nx, nz) || interdit(nx, nz) || gene(nx, nz, 0.45)) continue;
+    if (!(pays || { dedans }).dedans(nx, nz) || interdit(nx, nz) || gene(nx, nz, 0.45)) continue;
     if ([[0, 0], [0.4, 0.4], [-0.4, 0.4], [0.4, -0.4], [-0.4, -0.4]].every(([a, b]) => !estEau(nx + a, nz + b) && Math.abs(sol(nx + a, nz + b) - h) <= 4)) return [nx, nz];
   }
   return [x, z];

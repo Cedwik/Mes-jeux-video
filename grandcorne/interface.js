@@ -23,6 +23,8 @@ const DESSINS = {
   lacere: 'w....w....w|w....w....w|.w....w...w|.w....w...w|.wr...wr..w|..r....r..r|..rr...rr.r|...r....r..|...r....r..|........r..|...........',
   baie: '......vvv..|....vvv....|...v.v.....|..rr..v....|.rrrr.rr...|.rwrrrrrr..|.rrrrrwrr..|..rr.rrrr..|....r.rr...|...rrrr....|....rr.....',
   baton: '.....bbb...|....b.ssb..|....b.ss...|....bb.....|.....b.....|.....b.....|....bb.....|....b......|....b......|...bb......|...b.......',
+  masse: '......wggw.|.....wggggw|.....gggGgg|.....ggGGgg|.....wgggGw|.....bwggw.|....bb.w...|...bb......|..bb.......|.bb........|.jj........',
+  grande: 'vvvvvvvv...|gggbggbgg..|gGgbgGbgg..|ggsbsgbsg..|gGgbggbGg..|gggbggbgg..|....bb.....|.....bb....|......bb...|.......bb..|........jj.',
   cape: '...jjjjj...|..vvvvvvv..|..vGvvvGv..|.vvGvvvGvv.|.vvGvvvGvv.|.vvGvvvGvv.|vvvGvvvGvvv|vvvGvvvGvvv|vvvGvvvGvvv|v.vv.v.vv.v|...........',
   talisman: '..b.....b..|..b.....b..|...b...b...|....b.b....|.....j.....|...jjjjj...|..jssssjj..|..jswssjj..|..jssssjj..|...jjjjj...|.....j.....',
   main: '....w......|....w.w....|..w.w.w.w..|..w.w.w.w..|..wwwwwww..|w.wwwwwww..|wwwwwwwww..|.wwwwwwww..|..wwwwwww..|...wwwww...|...........',
@@ -101,9 +103,10 @@ export function dessinerFond() {
   g.putImageData(im, 0, 0);
 }
 const point = (g, x, y, c, r) => { g.fillStyle = '#131c1c'; g.fillRect(x - r - 1.5, y - r - 1.5, r * 2 + 3, r * 2 + 3); g.fillStyle = c; g.fillRect(x - r, y - r, r * 2, r * 2); };
-export function dessinerMini(j, but, points) {
-  const g = $('mini').getContext('2d'), T = 232, k = 4; g.imageSmoothingEnabled = false; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#22302f'; g.fillRect(0, 0, T, T);
-  g.translate(T / 2, T / 2); g.rotate(vue.angle); g.drawImage(fondCarte, -j.x * k, -j.z * k, N * k, N * k);
+/** fond : dessine le sol à l'échelle k, héros au centre ; sans lui, c'est la vallée. */
+export function dessinerMini(j, but, points, fond) {
+  const g = $('mini').getContext('2d'), T = 232, k = fond ? 2.4 : 4; g.imageSmoothingEnabled = false; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#22302f'; g.fillRect(0, 0, T, T);
+  g.translate(T / 2, T / 2); g.rotate(vue.angle); if (fond) fond(g, k); else g.drawImage(fondCarte, -j.x * k, -j.z * k, N * k, N * k);
   const pose = (x, z, c, r, bord) => { let dx = (x - j.x) * k, dy = (z - j.z) * k; const a = vue.angle, X = dx * Math.cos(a) - dy * Math.sin(a), Y = dx * Math.sin(a) + dy * Math.cos(a), m = Math.max(Math.abs(X), Math.abs(Y)); if (m > 104 && !bord) return; const f = m > 100 ? 100 / m : 1; g.setTransform(1, 0, 0, 1, T / 2, T / 2); point(g, X * f, Y * f, c, r); };
   for (const p of points) pose(p.x, p.z, p.c, p.r || 4); if (but) pose(but[0], but[1], '#f0ad3a', 7, true);
   g.setTransform(1, 0, 0, 1, T / 2, T / 2); g.rotate(Math.PI - j.dir + vue.angle); g.fillStyle = '#131c1c'; g.beginPath(); g.moveTo(0, -14); g.lineTo(11, 11); g.lineTo(-11, 11); g.fill(); g.fillStyle = '#f1e7cd'; g.beginPath(); g.moveTo(0, -9); g.lineTo(7, 8); g.lineTo(-7, 8); g.fill();
@@ -112,6 +115,20 @@ export function grandeCarte(j, but, noms) {
   const c = el('canvas'); c.id = 'grande'; c.width = c.height = 960; c.setAttribute('aria-label', 'Carte de la vallée'); const g = c.getContext('2d'), k = 6; g.imageSmoothingEnabled = false; g.drawImage(fondCarte, 0, 0, 960, 960); g.textAlign = 'center'; g.lineJoin = 'round';
   for (const [t, x, z] of noms) { g.font = "700 38px 'Grenze Gotisch', serif"; g.strokeStyle = '#131c1c'; g.lineWidth = 7; g.strokeText(t, x * k, z * k); g.fillStyle = '#f1e7cd'; g.fillText(t, x * k, z * k); }
   if (but) point(g, but[0] * k, but[1] * k, '#f0ad3a', 11); point(g, j.x * k, j.z * k, '#fff', 9); return c;
+}
+
+/** Carte d'un grand pays : une image, des noms, des repères. v : { x, z, k } centre et grossissement. toucher(x, z) rend la case touchée. */
+export function carteDuPays(image, L, v, j, noms, reperes, choisi, toucher) {
+  const c = el('canvas'), T = 1080, l = L / v.k, x0 = Math.min(L - l, Math.max(0, v.x - l / 2)), z0 = Math.min(L - l, Math.max(0, v.z - l / 2)), e = T / l, X = x => (x - x0) * e, Z = z => (z - z0) * e; c.id = 'grande'; c.className = 'pays'; c.width = c.height = T; c.setAttribute('aria-label', 'Carte des grandes landes'); const g = c.getContext('2d');
+  const peindre = () => {
+    const i = image.width / L; g.fillStyle = '#22302f'; g.fillRect(0, 0, T, T); g.imageSmoothingEnabled = v.k < 2; if (image.width) g.drawImage(image, x0 * i, z0 * i, l * i, l * i, 0, 0, T, T); g.textAlign = 'center'; g.lineJoin = 'round';
+    const mot = (t, x, z, p) => { g.font = `700 ${p}px 'Grenze Gotisch', serif`; g.strokeStyle = '#131c1c'; g.lineWidth = p / 5; const m = g.measureText(t).width / 2 + 14; x = Math.min(T - m, Math.max(m, x)); g.strokeText(t, x, z); g.fillStyle = '#f1e7cd'; g.fillText(t, x, z); };
+    for (const n of noms) mot(n.nom, X(n.x), Z(n.z), 52); for (const r of reperes) { point(g, X(r.x), Z(r.z), r.c, 12); mot(r.nom, X(r.x), Z(r.z) - 24, 42); }
+    const cinq = 1680 * e; g.fillStyle = '#131c1c'; g.fillRect(24, T - 40, cinq + 8, 16); g.fillStyle = '#f1e7cd'; g.fillRect(28, T - 36, cinq, 8); mot('5 minutes à pied', 28 + cinq / 2, T - 54, 42);
+    g.save(); g.translate(X(j.x), Z(j.z)); g.rotate(Math.PI - j.dir); for (const [q, t] of [['#131c1c', 27], ['#fff', 19]]) { g.fillStyle = q; g.beginPath(); g.moveTo(0, -t); g.lineTo(t * 0.75, t * 0.75); g.lineTo(-t * 0.75, t * 0.75); g.fill(); } g.restore();
+    if (choisi) { g.lineWidth = 10; g.strokeStyle = '#131c1c'; g.strokeRect(X(choisi.x) - 20, Z(choisi.z) - 20, 40, 40); g.lineWidth = 5; g.strokeStyle = '#f0ad3a'; g.strokeRect(X(choisi.x) - 20, Z(choisi.z) - 20, 40, 40); }
+  };
+  peindre(); if (!image.complete) image.addEventListener('load', peindre, { once: true }); c.onclick = ev => { const b = c.getBoundingClientRect(); toucher(x0 + (ev.clientX - b.left) / b.width * l, z0 + (ev.clientY - b.top) / b.height * l); }; return c;
 }
 
 // ---------- Dialogue ----------

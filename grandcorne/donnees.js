@@ -1,6 +1,6 @@
 // Règles et textes du jeu : formes, sorts, bêtes, objets, talents, énigmes.
 export const FICHES = {
-  taureau: { nom: 'Druide', jauge: 'Sève', vitesse: 5.6, attaque: { nom: 'Fronde de graines', icone: 'graine', portee: 11, recharge: 0.62, force: 1, son: 'fronde' },
+  taureau: { nom: 'Druide', jauge: 'Sève', vitesse: 5.6, attaque: { nom: 'Fronde de graines', icone: 'graine', portee: 11, recharge: 0.62, force: 1, son: 'fronde' }, // de près, l'arme portée prend le relais
     sorts: [
       { id: 'racines', nom: 'Racines', icone: 'racines', cout: 25, recharge: 9, texte: 'Des racines jaillissent autour de la cible : les bêtes proches restent clouées 3 secondes.' },
       { id: 'floraison', nom: 'Floraison', icone: 'fleur', cout: 35, recharge: 8, texte: 'Vous rend 40 % de votre vie en 4 secondes.' },
@@ -16,6 +16,13 @@ export const FICHES = {
       { id: 'ombre', nom: 'Ombre', icone: 'ombre', cout: 0, recharge: 14, texte: 'Les bêtes vous perdent de vue 6 secondes. Le premier coup porté fait triple dégât.' },
       { id: 'lacerer', nom: 'Lacération', icone: 'lacere', cout: 45, recharge: 5, niveau: 4, texte: 'Une plaie profonde : gros dégâts, puis la bête perd de la vie 4 secondes.' }] },
 };
+// Coups d'arme du druide. duree : temps du coup ; touche : moment de l'impact, en part de la durée ; arc : demi-angle ; choc : étourdissement en secondes ; recul : en pas
+const coup = (duree, touche, portee, force, arc, o = {}) => ({ duree, touche, portee, force, arc, choc: 0, recul: 0, ...o });
+export const ARMES = {
+  baton: { nom: 'Coup de bâton', icone: 'baton', son: 'baton', coups: [coup(0.42, 0.45, 2.9, 0.85, 1.25), coup(0.42, 0.45, 2.9, 0.85, 1.25), coup(0.54, 0.52, 3.1, 1.4, 0.7, { recul: 0.8 })] },
+  masse: { nom: 'Coup de masse', icone: 'masse', son: 'masse', coups: [coup(0.56, 0.52, 2.6, 1.3, 0.75), coup(0.56, 0.48, 2.6, 1.3, 1.1), coup(0.72, 0.55, 2.7, 2, 0.8, { choc: 1.1, recul: 0.6 })] },
+  deuxmains: { nom: 'Coup de masse à deux mains', icone: 'grande', son: 'grande', coups: [coup(1.0, 0.56, 3.4, 2.4, 1.9, { recul: 1.6 }), coup(1.15, 0.6, 3.5, 3.1, 1.0, { choc: 1.2, recul: 1, sol: true })] },
+};
 // attaque : genre, portée, préparation (s), repos (s), force ; rayon ou longueur selon le genre
 export const BETES = {
   sanglier: { nom: 'Sanglier ronceux', pv: 34, force: 10, vitesse: 3.6, vue: 8, xp: 16, r: 0.6, attaques: [{ g: 'charge', portee: 6, prep: 0.8, repos: 2.4, long: 7, large: 1.5, f: 1 }] },
@@ -29,9 +36,15 @@ export const BETES = {
   mere: { nom: 'La Mère des ronces', modele: 'mere', taille: 1, boss: true, pv: 3000, force: 47, vitesse: 0, vue: 13, xp: 400, r: 1.9, attaques: [{ g: 'grele', portee: 30, prep: 1.2, repos: 1.5, n: 6, rayon: 2.1, f: 1 }, { g: 'crachat', portee: 30, prep: 0.7, repos: 1.3, n: 9, f: 0.75 }, { g: 'onde', portee: 6.5, prep: 1.1, repos: 1.3, rayon: 6.4, f: 1.2 }, { g: 'appel', portee: 30, prep: 1, repos: 1.4, qui: 'tentacule', n: 2, max: 4 }] },
 };
 export const OBJETS = {
-  baton1: { nom: 'Branche d\'apprenti', place: 'baton', force: 0, texte: 'Cueillie le jour de votre première mue.' },
-  baton2: { nom: 'Crosse ferrée', place: 'baton', force: 5, modele: 2, texte: 'Force +5. Forgée par Silex avec des crocs de loup.' },
-  baton3: { nom: 'Crosse du Vieux-Goître', place: 'baton', force: 9, vie: 20, modele: 3, texte: 'Force +9, vie +20. Elle sent encore la vase.' },
+  baton1: { nom: 'Branche d\'apprenti', place: 'baton', arme: 'baton', force: 0, texte: 'Bâton : coups rapides et larges. Cueilli le jour de votre première mue.' },
+  baton2: { nom: 'Crosse ferrée', place: 'baton', arme: 'baton', force: 5, modele: 2, texte: 'Bâton, force +5. Forgé par Silex avec des crocs de loup.' },
+  baton3: { nom: 'Crosse du Vieux-Goître', place: 'baton', arme: 'baton', force: 9, vie: 20, modele: 3, texte: 'Bâton, force +9, vie +20. Il sent encore la vase.' },
+  masse1: { nom: 'Masse de galet', place: 'baton', arme: 'masse', force: 0, texte: 'Masse : plus lente que le bâton, le troisième coup assomme.' },
+  masse2: { nom: 'Masse à crocs', place: 'baton', arme: 'masse', force: 5, modele: 2, texte: 'Masse, force +5. Silex y a serti vos crocs de loup.' },
+  masse3: { nom: 'Masse des vases', place: 'baton', arme: 'masse', force: 9, vie: 20, modele: 3, texte: 'Masse, force +9, vie +20. Toujours un peu humide.' },
+  grande1: { nom: 'Masse-menhir', place: 'baton', arme: 'deuxmains', force: 0, texte: 'Masse à deux mains : lente et lourde, elle frappe tout autour et repousse.' },
+  grande2: { nom: 'Masse-menhir ferrée', place: 'baton', arme: 'deuxmains', force: 5, modele: 2, texte: 'Masse à deux mains, force +5. Silex a refusé de la porter jusqu\'à vous.' },
+  grande3: { nom: 'Enclume du marais', place: 'baton', arme: 'deuxmains', force: 9, vie: 20, modele: 3, texte: 'Masse à deux mains, force +9, vie +20. Repêchée au fond de l\'eau.' },
   cape1: { nom: 'Cape de laine', place: 'cape', texte: 'Tissée au village. Un peu courte.' },
   cape2: { nom: 'Cape des brumes', place: 'cape', vie: 35, vitesse: 0.05, texte: 'Vie +35, vitesse +5 %. Cousue par Ajonc pour vous remercier.' },
   cape3: { nom: 'Peau de Griselune', place: 'cape', vie: 25, crit: 0.12, texte: 'Vie +25, coups critiques +12 %.' },
