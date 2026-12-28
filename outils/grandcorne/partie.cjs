@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
   p.on('pageerror', e => { erreurs++; console.log('ERREUR', e.stack); }); p.on('console', m => m.text().startsWith('>') && console.log(m.text()));
   await p.goto('http://localhost:8123/grandcorne/'); await p.waitForSelector('#nouvelle', { timeout: 60000 }); await p.evaluate(() => { jeu.horloge.arret = true; }); 
   const etape = +(process.argv[3] ?? 0); if (etape) await p.evaluate(e => { const F = ['broyeur', 'griselune', 'goitre']; const n = e - 3; localStorage.setItem('grandcorne', JSON.stringify({ v: 1, etape: e, niveau: [2, 4, 6, 8][n], points: [1, 3, 5, 7][n], sources: [n > 0, n > 1, n > 2], vaincus: F.slice(0, n), rochers: n > 0, ponts: n > 2, tisane: 2, silex: n > 1 ? 2 : 1, ajonc: n > 1 ? 3 : 1, sac: ['baton1', 'cape1', 'talisman1', 'baton2', 'cape2', 'talisman2'], porte: { baton: n > 1 ? 'baton2' : 'baton1', cape: n > 1 ? 'cape2' : 'cape1', talisman: n > 0 ? 'talisman2' : 'talisman1' }, baies: 5 })); }, etape);
-  if (etape) { await p.reload(); await p.waitForSelector('#continuer', { timeout: 60000 }); await p.evaluate(() => { jeu.horloge.arret = true; }); await p.click('#continuer'); } else await p.click('#nouvelle');
+  if (etape) { await p.reload(); await p.waitForSelector('#continuer', { timeout: 60000 }); await p.evaluate(() => { jeu.horloge.arret = true; }); await p.click('#continuer'); } else { await p.click('#nouvelle'); await p.click('#r-passer'); await p.waitForTimeout(900); }
   const bilan = await p.evaluate(async esquive => {
     const { J, M, betes, pilote } = jeu, N = M.N, dt = 1 / 30; let morts = 0, mort = false, chemin = [], refaire = 0, but = '', temps = 0; pilote.actif = true; const journal = [];
     const respire = () => new Promise(r => setTimeout(r)); const dit = t => { const l = `> ${(temps / 60).toFixed(1)} min  niv ${jeu.E.niveau}  ${t}`; console.log(l); journal.push(l); };
@@ -32,7 +32,7 @@ const { chromium } = require('playwright');
     const E0 = () => jeu.E;
     for (let i = 0; temps < 3600; i++) {
       const E = E0(); if (performance.now() - debut > 70000) { dit(`TEMPS ÉCOULÉ en ${J.x.toFixed(1)},${J.z.toFixed(1)},h${J.y.toFixed(1)} ${J.forme}`); break; } if (i % 60 === 0) await respire(); if (E.points && i % 90 === 0) for (const id of ['ecorce2', 'ecorce1', 'griffe1', 'griffe2', 'seve1', 'ecorce3']) if (E.points && (E.talents[id] || 0) < (id === 'ecorce3' ? 1 : 2)) { E.talents[id] = (E.talents[id] || 0) + 1; E.points--; }
-      if (!document.getElementById('dialogue').hidden) { document.getElementById('d-choix').firstChild.click(); await new Promise(r => setTimeout(r, 5)); temps += 5; continue; }
+      if (!document.getElementById('dialogue').hidden) { const nom = [...document.getElementById('d-choix').children]; (nom.find(b => /par son nom|^Narel$/.test(b.textContent)) || nom[0]).click(); await new Promise(r => setTimeout(r, 5)); temps += 5; continue; }
       const [t, x, b] = jeu.but(); if (t + x.slice(0, 22) !== dernierBut) { dernierBut = t + x.slice(0, 22); dit(x); } pilote.tape = false;
       if (E.etape >= 7) break; if (!combat()) {
         // repos avant un gardien, puis quêtes à côté quand elles sont sur le chemin
@@ -47,7 +47,7 @@ const { chromium } = require('playwright');
       if (i % 1800 === 0) { const k = jeu.E.etape + '|' + jeu.E.xp + '|' + jeu.E.niveau + '|' + jeu.E.fleurs + '|' + jeu.E.ajonc; if (k === fige && ++nfige > 3) { dit(`FIGÉ en ${J.x.toFixed(1)},${J.z.toFixed(1)},h${J.y.toFixed(1)} ${J.forme} pv ${J.pv | 0} ; ` + betes.filter(b => !b.mort && b.etat !== 'repos').map(b => `${b.type} ${b.x.toFixed(1)},${b.z.toFixed(1)},h${b.y.toFixed(1)} ${b.etat}`).join(' ')); break; } if (k !== fige) nfige = 0; fige = k; }
       pas();
     }
-    return { fini: jeu.E.etape === 7, minutes: +(temps / 60).toFixed(1), morts, niveau: jeu.E.niveau, fin: jeu.E.fin, viePlusBasse: plusBas };
+    return { fini: jeu.E.etape === 7, minutes: +(temps / 60).toFixed(1), morts, niveau: jeu.E.niveau, fin: jeu.E.fin, mots: jeu.E.mots.length, viePlusBasse: plusBas };
   }, esquive);
   console.log(JSON.stringify(bilan)); if (!bilan.fini || erreurs) process.exitCode = 1; await b.close();
 })();

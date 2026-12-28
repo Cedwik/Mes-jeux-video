@@ -50,3 +50,12 @@ export const ENIGMES = [
   { q: 'Plus on m\'en retire, plus je grandis.', r: ['Un nid', 'Un secret', 'Un trou'], bonne: 2, indice: 'Un blaireau en fait un en une nuit.' },
 ];
 export const xpPour = n => 40 + n * 35 + n * n * 12; // du niveau n au suivant
+
+// L'ohram, la langue des Grandcornes : l'action d'abord, ha- pour le passé, mo- pour l'avenir, « nou » à la fin pour refuser.
+export const LEXIQUE = { oum: 'entendre', ma: 'moi, je', tou: 'toi, tu', dou: 'avec', dru: 'marcher', vel: 'changer', nou: 'non, ne pas', bram: 'ours', lir: 'lynx', hal: 'eau', halom: 'source, « eau-mère »', sou: 'couleur', rouh: 'terre', mor: 'arbre', ven: 'feuille', thol: 'pierre', ohr: 'corne', nar: 'avoir soif', '-el': 'petit, collé à la fin d\'un mot', '-dar': 'grand, collé à la fin d\'un mot' };
+export const PROLOGUE = [
+  ['Il y a longtemps, la vallée de Rouhsou était grise et sans bruit. Ohrdar, le premier bœuf, la traversa en cherchant à boire.'],
+  ['Il s\'arrêta pour écouter. Ses cornes prirent racine et devinrent Mordar, l\'Arbre-cœur. L\'eau monta, et avec elle la couleur.'],
+  ['Depuis, les Grandcornes veillent sur l\'arbre et ses trois sources. Cette nuit, vous rêvez d\'eux.'],
+  ['Une petite voix, tout près. Vous ne connaissez pas ces mots.', 'Nar ma.'],
+];

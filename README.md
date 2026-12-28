@@ -57,7 +57,7 @@ Tout est sculpté en code, sans fichier d'image ni de son. Les personnages, les 
 - `modeles.js` : les sculptures et leurs animations.
 - `monde.js` : relief, chemins, règles de passage. Aucun affichage.
 - `scene.js` : terrain affiché, plantes, lumière, caméra, particules, marques au sol.
-- `donnees.js` : sorts, bêtes, objets, talents, énigmes. C'est ici que se règle la difficulté.
+- `donnees.js` : sorts, bêtes, objets, talents, énigmes, prologue et lexique de l'ohram (la langue du jeu). C'est ici que se règle la difficulté.
 - `jeu.js` : héros, combats, quêtes, commandes, sauvegarde. `interface.js` : tout l'affichage à plat. `sons.js` : sons et musique synthétisés.
 
 Essais, dans `outils/grandcorne/` :

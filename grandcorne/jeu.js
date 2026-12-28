@@ -5,16 +5,16 @@ import * as M from './monde.js';
 import * as V from './scene.js';
 import * as U from './interface.js';
 import { FORMES, grandcorne, bete, animer } from './modeles.js';
-import { FICHES, BETES, OBJETS, TALENTS, ENIGMES, xpPour } from './donnees.js';
+import { FICHES, BETES, OBJETS, TALENTS, ENIGMES, LEXIQUE, PROLOGUE, xpPour } from './donnees.js';
 import { son, musique, reglerMuet, reglerTension } from './sons.js';
 
-const { $ } = U, VERSION = '0.1', CLE = 'grandcorne';
+const { $ } = U, VERSION = '0.2', CLE = 'grandcorne';
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), alea = (a, b) => a + Math.random() * (b - a);
 const ecart = (a, b) => { let d = (b - a) % 6.2832; if (d > Math.PI) d -= 6.2832; if (d < -Math.PI) d += 6.2832; return d; };
 const FEUILLES = ['#e0702a', '#f0ad3a', '#b93a26', '#93ad4c'], SEVE = ['#7ff0d0', '#bff7e6', '#2f9c84'], RONCE = ['#3b2f38', '#574553', '#d63a2f'], TERRE = ['#b08a58', '#77543a', '#8f918b'];
 
 // ---------- Partie ----------
-const neuve = () => ({ v: 1, etape: 0, niveau: 1, xp: 0, points: 0, talents: {}, sac: ['baton1', 'cape1', 'talisman1'], porte: { baton: 'baton1', cape: 'cape1', talisman: 'talisman1' }, baies: 3, fleurs: 0, crocs: 0, tues: 0, tisane: 0, silex: 0, ajonc: 0, sources: [false, false, false], vaincus: [], enigmes: [false, false, false], coffres: [], rochers: false, ponts: false, fin: '', x: 80, z: 128.5, temps: 0 });
+const neuve = () => ({ v: 1, etape: 0, niveau: 1, xp: 0, points: 0, talents: {}, sac: ['baton1', 'cape1', 'talisman1'], porte: { baton: 'baton1', cape: 'cape1', talisman: 'talisman1' }, baies: 3, fleurs: 0, crocs: 0, tues: 0, tisane: 0, silex: 0, ajonc: 0, sources: [false, false, false], vaincus: [], enigmes: [false, false, false], coffres: [], rochers: false, ponts: false, mots: [], aveu: false, fin: '', x: 80, z: 128.5, temps: 0 });
 export let E = neuve();
 const options = { muet: false, qualite: matchMedia('(pointer: coarse)').matches ? 1 : 2 };
 try { Object.assign(options, JSON.parse(localStorage.getItem(CLE + '-options') || '{}')); } catch { /* réglages indisponibles */ }
@@ -22,6 +22,9 @@ const lire = () => { try { const p = JSON.parse(localStorage.getItem(CLE) || 'nu
 let enJeu = false;
 function sauver() { if (!enJeu) return; E.x = +J.x.toFixed(1); E.z = +J.z.toFixed(1); try { localStorage.setItem(CLE, JSON.stringify(E)); } catch { /* stockage indisponible */ } }
 const garderOptions = () => { try { localStorage.setItem(CLE + '-options', JSON.stringify(options)); } catch { /* stockage indisponible */ } };
+
+/** Ajoute des mots d'ohram au carnet, et les annonce une seule fois. */
+function apprendre(...mots) { const n = mots.filter(m => !E.mots.includes(m)); if (!n.length) return; E.mots.push(...n); U.avis(`${n.length > 1 ? 'Mots appris' : 'Mot appris'} : ${n.join(', ')}`, true); }
 
 const tal = id => E.talents[id] || 0, bonus = k => Object.values(E.porte).reduce((s, id) => s + (OBJETS[id]?.[k] || 0), 0);
 const formes = () => ['taureau', ...(E.etape >= 3 ? ['ours'] : []), ...(E.etape >= 4 ? ['lynx'] : [])];
@@ -38,7 +41,7 @@ function habiller() {
 function montrerForme() { for (const f in corps) corps[f].racine.visible = f === J.forme; modele = corps[J.forme]; J.haut = modele.haut; }
 export function changer(f) {
   if (!formes().includes(f) || J.mort || J.elan || J.saut) return; if (J.forme === f) f = 'taureau'; if (J.forme === f) return;
-  J.forme = f; J.ombre = 0; J.jauge.ours = f === 'ours' ? Math.max(20, J.jauge.ours) : J.jauge.ours; J.rep = 0.25; montrerForme(); son('forme'); V.eclats(J.x, J.y + 1.2, J.z, FEUILLES, 34, { force: 4, haut: 4, large: 1.4, grav: 5, vie: 1 });
+  J.forme = f; J.ombre = 0; J.jauge.ours = f === 'ours' ? Math.max(20, J.jauge.ours) : J.jauge.ours; J.rep = 0.25; montrerForme(); son('forme'); if (E.mots.includes('vel')) U.chiffre(J.x, J.y + J.haut + 0.4, J.z, { ours: 'Vel ma bram', lynx: 'Vel ma lir', taureau: 'Vel ma' }[f], 'info'); V.eclats(J.x, J.y + 1.2, J.z, FEUILLES, 34, { force: 4, haut: 4, large: 1.4, grav: 5, vie: 1 });
 }
 const invisible = () => J.ombre > 0;
 
@@ -245,15 +248,24 @@ async function parler(id) {
   const g = gens.find(p => p.id === id); g.vise = 4;
   if (id === 'bruyere') {
     if (E.etape === 0) {
-      await dire(id, 'Te voilà debout. Regarde l\'Arbre-cœur, là-haut : ses feuilles étaient rousses, elles sont cendre. La Ronce a bu les trois sources qui le nourrissent.', ['Que puis-je faire ?']);
+      const c = await dire(id, 'Oum ma tou, petit cœur. Je t\'entends. C\'est ainsi que nos aînés se saluaient, en ohram. Tu es bien pâle : tu as mal dormi ?', ['Que veut dire « nar ma » ?', 'L\'arbre a perdu ses couleurs']); apprendre('oum', 'ma', 'tou');
+      if (c === 0) await dire(id, 'Où as-tu entendu ça ?\nC\'est un très vieux mot. Il ne sert plus. Oublie-le.', ['Mais vous le connaissez']);
+      await dire(id, 'Regarde plutôt Mordar, l\'Arbre-cœur : ses feuilles étaient rousses, elles sont cendre. La Ronce a bu les trois sources qui le nourrissent.', ['Que puis-je faire ?']);
       await dire(id, 'Commence petit. Des sangliers pris par les épines ravagent notre pré. Chasses-en quatre avec ta fronde. Quand une bande rouge s\'allume au sol, écarte-toi.', ['J\'y vais']); E.etape = 1;
     } else if (E.etape === 1) await dire(id, `Encore ${4 - E.tues} sangliers, et le pré pourra respirer.`);
     else if (E.etape === 2) {
-      await dire(id, 'Bien. Tu as la patte sûre, alors il est temps que tu en aies quatre. Ferme les yeux. L\'ours marche en toi depuis ta naissance.', ['Le laisser sortir']);
+      await dire(id, 'Bien. Tu as la patte sûre, alors il est temps que tu en aies quatre. Ferme les yeux. L\'ours marche en toi depuis ta naissance. Appelle-le : vel ma bram, je me change en ours.', ['« Vel ma bram. »']); apprendre('vel', 'bram');
       E.etape = 3; changer('ours'); U.annoncer('Forme d\'ours', 'Lent et solide. Charge assomme les bêtes et brise les rochers fendus.', 5000); son('quete');
       setTimeout(async () => { await dire(id, 'La première source est à l\'ouest, au fond du bois, derrière des rochers fendus. Son gardien s\'appelait Broyeur. Il était doux.', ['Je le délivrerai']); sauver(); }, 1700);
     } else if (E.etape < 6) await dire(id, ['', '', '', 'Le bois est à l\'ouest, après le pont. L\'ours brise ce que la fronde ne peut pas ouvrir.', 'Les falaises sont au nord-est. Une gorge entoure la source : seul le lynx saute assez loin.', 'Le marais est à l\'est. Les vieilles souches te reconnaîtront.'][E.etape]);
-    else if (E.etape === 6) await dire(id, 'Tu entends ? Le mur est tombé. Va, et souviens-toi que la Ronce aussi était une plante, avant.');
+    else if (E.etape === 6) {
+      if (!E.aveu) {
+        await dire(id, 'Vieux-Goître t\'a parlé, je le vois à ton visage. Alors écoute. Il y a cent automnes, l\'eau manquait. Une pousse venait de naître au pied de Mordar. Il fallait choisir.', ['Et vous avez choisi l\'arbre']);
+        await dire(id, 'Nous lui avons fermé l\'eau. J\'étais la plus jeune, c\'est moi qui ai posé la pierre. Ensuite nous avons gratté son nom partout, et dit aux enfants que la Ronce venait d\'ailleurs.', ['Quel était son nom ?']);
+        await dire(id, 'Je n\'ai plus le droit de le dire. Mais tu as entendu ce qu\'elle demandait, et tu as vu ce qu\'il reste du nom sur la pierre. Mets les deux ensemble.', ['Je vais l\'écouter']); E.aveu = true; son('quete');
+      } else await dire(id, 'Ce qu\'elle demandait, puis ce qui reste sur la pierre. Le nom entier est là.');
+    }
+    else if (E.fin === 'nommer') await dire(id, 'Narel. Cent automnes que je n\'avais pas dit ce nom. Hier soir, elle a bu la première, et tout le village a attendu son tour.');
     else await dire(id, E.fin === 'apaiser' ? 'Une ronce fleurit au pied de l\'arbre. Les enfants y cueillent des mûres. Je n\'aurais pas osé, à ta place.' : 'La Ronce est coupée jusqu\'à la dernière racine. L\'arbre est sauf. Il est un peu seul, je crois.');
   }
   if (id === 'tisane') {
@@ -280,11 +292,12 @@ async function parler(id) {
     else if (betes.some(b => !b.mort && b.type === 'loup' && Math.hypot(b.x - g.x, b.z - g.z) < 11)) await dire(id, 'Chut ! Les loups sont encore là. Chasse-les et je sors.');
     else { await dire(id, 'Je n\'ai pas eu peur. Enfin, un peu. Il n\'y a même pas de neige !', ['Rentre au village, on t\'attend']); E.ajonc = 2; V.eclats(g.x, M.sol(g.x, g.z) + 1, g.z, FEUILLES, 30); M.retirer(g.ob); g.x = 75.5; g.z = 133; g.dir = 1; g.m.racine.position.set(g.x, M.sol(g.x, g.z), g.z); g.ob = M.obstacle(g.x, g.z, 0.4); son('quete'); U.avis('Genêt rentre au village', true); }
   }
-  if (id === 'brindille') await dire(id, ['Quand je serai grande, je me changerai en loutre. Il n\'y a pas de loutre druide ? Il y en aura une.', 'Ça gratte, une forme d\'ours ?', 'Moi je sais écouter les pierres levées. Elles posent des questions, et elles boudent si tu réponds mal.'][Math.floor(Math.random() * 3)]);
+  if (id === 'brindille' && !E.mots.includes('-dar')) { await dire(id, 'Je connais plein d\'ohram ! Mor, c\'est un arbre. Mordar, un très grand arbre. Et morel, un arbre petit comme moi.', ['Petit, grand, compris']); apprendre('mor', '-dar', '-el'); }
+  else if (id === 'brindille') await dire(id, ['Quand je serai grande, je me changerai en loutre. Il n\'y a pas de loutre druide ? Il y en aura une.', 'Ça gratte, une forme d\'ours ?', 'Moi je sais écouter les pierres levées. Elles posent des questions, et elles boudent si tu réponds mal.'][Math.floor(Math.random() * 3)]);
   sauver();
 }
 async function enigme(i) {
-  const q = ENIGMES[i], c = await U.dire('Pierre levée', q.q, q.r); if (c === (q.bonne || 0)) { E.enigmes[i] = true; E.points++; son('source'); V.eclats(pierres[i][0], M.sol(...pierres[i]) + 1.5, pierres[i][1], SEVE, 40, { haut: 6 }); U.annoncer('La pierre chante', 'Un point de talent.'); sauver(); }
+  const q = ENIGMES[i], c = await U.dire('Pierre levée', q.q, q.r); if (c === (q.bonne || 0)) { E.enigmes[i] = true; E.points++; apprendre(...[['ven', 'mor'], ['dru', 'dou'], ['rouh', 'nou']][i]); son('source'); V.eclats(pierres[i][0], M.sol(...pierres[i]) + 1.5, pierres[i][1], SEVE, 40, { haut: 6 }); U.annoncer('La pierre chante', 'Un point de talent.'); sauver(); }
   else { son('refus'); await U.dire('Pierre levée', `La pierre se tait, vexée.\n${q.indice}`); }
 }
 function finBoss(b) {
@@ -295,16 +308,22 @@ async function liberer(i) {
   E.sources[i] = true; E.etape = Math.max(E.etape, 4 + i); const s = sources[i]; son('source'); s.eau.visible = true; s.r.forEach((m, k) => { m.visible = false; V.eclats(m.position.x, m.position.y + 1, m.position.z, RONCE, 14, { haut: 6 }); }); V.eclats(s.x, M.sol(s.x, s.z) + 1, s.z, SEVE, 90, { haut: 10, force: 4, vie: 1.6, large: 2 }); V.vue.secousse = 0.5; guerir(i); soigner(9999);
   U.annoncer(['La source du bois coule', 'La source des falaises coule', 'La source du marais coule'][i], 'Les couleurs reviennent.', 3600);
   apres.push([4, async () => {
-    if (i === 0) { await U.dire('L\'esprit du lynx', 'Tu as brisé la pierre. Apprends maintenant à passer au-dessus. Je te prête mes pattes. Les falaises, au nord-est, m\'appartenaient.', ['Prendre la forme du lynx']); changer('lynx'); U.annoncer('Forme de lynx', 'Rapide et fragile. Bond franchit l\'eau et le vide.', 5000); }
-    if (i === 1) { await U.dire('La voix des racines', 'Sous la vallée, tout se tient par la main. Au marais, à l\'est du village, de vieilles souches attendent qu\'on leur parle.', ['Retenir le chant des racines']); U.annoncer('Chant des racines', 'Les vieilles souches vous répondent désormais.', 4200); }
-    if (i === 2) { mur.forEach(({ m, o }) => { V.eclats(m.position.x, m.position.y + 1, m.position.z, RONCE, 6, { haut: 5 }); m.removeFromParent(); M.retirer(o); }); mur.length = 0; await U.dire('L\'Arbre-cœur', 'Trois sources coulent. Le mur de ronces cède. Mais celle qui l\'a planté dort encore contre mon tronc.', ['J\'arrive']); creerBete('mere', 80, 82, 9, { source: 3 }); }
+    if (i === 0) { await U.dire('Broyeur', 'Le vieux sanglier boit longuement. Les épines tombent de son dos, une à une.\n« Hal. Halom. » L\'eau. La source.\nIl n\'attaquait personne. Il avait soif.', ['Le laisser boire']); apprendre('hal', 'halom'); await U.dire('L\'esprit du lynx', 'Tu as brisé la pierre. Apprends maintenant à passer au-dessus. Je te prête mes pattes. Les falaises, au nord-est, m\'appartenaient. Dis : vel ma lir.', ['« Vel ma lir. »']); apprendre('vel', 'lir'); changer('lynx'); U.annoncer('Forme de lynx', 'Rapide et fragile. Bond franchit l\'eau et le vide.', 5000); }
+    if (i === 1) { await U.dire('Une pierre grattée', 'Griselune se couche contre une vieille pierre, comme pour la garder. Sous la mousse, trois noms gravés : Bram, Lir, Ohr.\nUn quatrième a été gratté à la griffe. Il n\'en reste que la fin : « -el ».', ['Retenir ces deux lettres']); apprendre('thol', 'ohr', '-el'); await U.dire('La voix des racines', 'Sous la vallée, tout se tient par la main. Au marais, à l\'est du village, de vieilles souches attendent qu\'on leur parle.', ['Retenir le chant des racines']); U.annoncer('Chant des racines', 'Les vieilles souches vous répondent désormais.', 4200); }
+    if (i === 2) { mur.forEach(({ m, o }) => { V.eclats(m.position.x, m.position.y + 1, m.position.z, RONCE, 6, { haut: 5 }); m.removeFromParent(); M.retirer(o); }); mur.length = 0; await U.dire('Vieux-Goître', '« Je chantais la pluie, moi. Et la petite, au pied de l\'arbre, répétait toujours pareil : nar ma, nar ma. J\'ai soif. »\nIl regarde l\'eau. « Personne ne chante plus ce morceau-là. »', ['Nar ma. J\'ai soif.']); apprendre('nar', 'sou'); await U.dire('L\'Arbre-cœur', 'Trois sources coulent. Le mur de ronces cède. Mais celle qui l\'a planté dort encore contre mon tronc.', ['J\'arrive']); creerBete('mere', 80, 82, 9, { source: 3 }); }
     son('quete'); sauver();
   }]); sauver();
 }
 async function fin() {
-  const c = await U.dire('La Mère des ronces', 'La grande fleur est à terre. Sous les épines, il reste une petite pousse verte, tremblante. Elle n\'a jamais voulu que de l\'eau.', ['La replanter au pied de l\'arbre', 'La trancher pour de bon']);
-  E.fin = c === 0 ? 'apaiser' : 'trancher'; E.etape = 7; son('source'); guerir(3); V.eclats(80, 14, 78, FEUILLES, 160, { large: 16, force: 4, haut: 1, grav: 1.6, vie: 5, taille: 0.3 }); if (c === 0) V.objet('bruyere', 82, 80.5, { taille: 3, vif: true });
-  U.annoncer(c === 0 ? 'La Ronce a fait la paix' : 'La Ronce n\'est plus', `La vallée reprend ses couleurs. Fin de l'histoire, en ${Math.max(1, Math.round(E.temps / 60))} minutes.`, 9000); sauver();
+  const t = 'La grande fleur est à terre. Sous les épines, il reste une petite pousse verte, tremblante. Elle n\'a jamais voulu que de l\'eau.', deux = ['La replanter au pied de l\'arbre', 'La trancher pour de bon'];
+  let c = await U.dire('La Mère des ronces', t, [...deux, 'L\'appeler par son nom']);
+  if (c === 2) {
+    const n = await U.dire('La petite pousse', 'Vous vous penchez sur elle. Le nom effacé tient en deux morceaux : ce qu\'elle demandait, et ce qu\'il reste sur la pierre.', ['Morel', 'Halel', 'Narel', 'Nardar']);
+    if (n === 2) await U.dire('Narel', '« Oum… tou ma ? »\nTu m\'entends ? Les épines s\'ouvrent, une à une. Vous puisez l\'eau de la source dans vos mains, et elle boit la première.', ['Oum ma tou, Narel.']);
+    else c = await U.dire('La petite pousse', 'Elle ne bouge pas. Ce n\'est pas son nom.', deux);
+  }
+  E.fin = ['apaiser', 'trancher', 'nommer'][c]; E.etape = 7; son('source'); guerir(3); V.eclats(80, 14, 78, FEUILLES, 160, { large: 16, force: 4, haut: 1, grav: 1.6, vie: 5, taille: 0.3 }); if (c !== 1) V.objet(c === 2 ? 'fleur' : 'bruyere', 82, 80.5, { taille: 3, vif: true });
+  U.annoncer(['La Ronce a fait la paix', 'La Ronce n\'est plus', 'Narel a bu'][c], `La vallée reprend ses couleurs. Fin de l'histoire, en ${Math.max(1, Math.round(E.temps / 60))} minutes.`, 9000); sauver();
 }
 
 // ---------- Carnet ----------
@@ -324,12 +343,13 @@ function definirPages() {
   const sac = () => [h('h2', {}, 'Équipement'), ...E.sac.map(id => { const o = OBJETS[id], p = E.porte[o.place] === id; return h('div', { className: 'ligne' }, h('img', { src: U.icone(o.place), alt: '' }), h('div', {}, h('b', {}, o.nom), h('span', {}, o.texte)), h('button', { type: 'button', className: 'petit' + (p ? ' calme' : ''), disabled: p, onclick: () => { E.porte[o.place] = id; J.pv = Math.min(J.pv, pvMax()); habiller(); refaireVisage(); son('objet'); sauver(); U.rafraichir(); } }, p ? 'Porté' : 'Porter')); }),
     h('h3', {}, 'Besace'), ...[['baie', `Baies : ${E.baies}`, 'Rendent 35 % de votre vie.'], ['fleur', `Fleurs de sève : ${E.fleurs}`, 'Tisane sait quoi en faire.'], ['griffe', `Crocs de loup : ${E.crocs}`, 'Silex les fond avec le fer.']].map(([i, a, b]) => h('div', { className: 'ligne' }, h('img', { src: U.icone(i), alt: '' }), h('div', {}, h('b', {}, a), h('span', {}, b))))];
   const carte = () => [U.grandeCarte(J, but()[2], [['Village', 80, 119], ['Arbre-cœur', 80, 74], ['Bois roux', 30, 94], ['Falaises', 118, 26], ['Marais', 136, 100]])];
+  const langue = () => [h('h2', {}, 'L\'ohram, la langue des aînés'), h('p', {}, `${E.mots.length} mots appris sur ${Object.keys(LEXIQUE).length}. L'action vient d'abord : « oum ma tou », entends moi toi, je t'entends.`), !E.mots.includes('nar') && h('div', { className: 'ligne' }, h('span', { className: 'mot' }, 'Nar ma'), h('div', {}, h('b', {}, 'Entendu en rêve'), h('span', {}, 'Personne ne veut dire ce que cela signifie.'))), ...Object.keys(LEXIQUE).filter(m => E.mots.includes(m)).map(m => h('div', { className: 'ligne' }, h('span', { className: 'mot' }, m), h('div', {}, LEXIQUE[m]))), E.mots.length < 20 && h('p', { style: 'margin-top:14px' }, 'Les habitants, les pierres levées et les gardiens délivrés connaissent d\'autres mots.')].filter(Boolean);
   const aide = () => { const L = U.lettres, tac = document.body.classList.contains('tactile'); return [h('h2', {}, 'Commandes'), ...(tac ? [['Se déplacer', 'Posez le pouce gauche sur l\'écran et glissez.'], ['Tourner la vue', 'Glissez un doigt sur la moitié droite.'], ['Attaquer', 'Gardez le grand bouton appuyé.'], ['Changer de forme', 'Touchez un portrait. Touchez-le encore pour redevenir druide.']] : [['Se déplacer', `${L.KeyW} ${L.KeyA} ${L.KeyS} ${L.KeyD} ou les flèches.`], ['Attaquer', 'Espace ou clic gauche, gardé appuyé.'], ['Sorts et baies', '1, 2, 3 et 4.'], ['Formes', `${L.KeyQ} pour l'ours, ${L.KeyE} pour le lynx. Encore une fois pour redevenir druide.`], ['Agir', `${L.KeyF} ou Entrée.`], ['Tourner la vue', 'Clic droit et glisser. Molette pour s\'approcher.'], ['Carnet', `${L.KeyC} ou Échap.`]]).map(([a, b]) => h('div', { className: 'ligne' }, h('div', {}, h('b', {}, a), h('span', {}, b)))),
     h('h3', {}, 'Réglages'), h('div', { className: 'ligne' }, h('div', {}, h('b', {}, 'Son et musique')), h('button', { type: 'button', className: 'petit', onclick: () => { options.muet = !options.muet; reglerMuet(options.muet); garderOptions(); U.rafraichir(); } }, options.muet ? 'Coupés' : 'Activés')),
     h('div', { className: 'ligne' }, h('div', {}, h('b', {}, 'Finesse de l\'image'), h('span', {}, 'Baissez-la si le jeu saccade.')), h('button', { type: 'button', className: 'petit', onclick: () => { options.qualite = (options.qualite + 2) % 3; V.reglerQualite(options.qualite); garderOptions(); U.rafraichir(); } }, ['Légère', 'Moyenne', 'Haute'][options.qualite])),
     h('div', { className: 'ligne' }, h('div', {}, h('b', {}, 'Revenir au village'), h('span', {}, 'Si vous êtes bloqué. Rien n\'est perdu.')), h('button', { type: 'button', className: 'petit calme', disabled: J.combat > 0 || !!J.mort, onclick: () => { U.fermerCarnet(); revenir([80, 128.5]); } }, 'Rentrer')),
     h('p', { style: 'margin-top:16px' }, `Grandcorne ${VERSION}, 28 décembre 2026. La partie se garde toute seule dans ce navigateur.`)]; };
-  U.definirPages([['Quêtes', quetes], ['Druide', druide], ['Sac', sac], ['Carte', carte], ['Aide', aide]]);
+  U.definirPages([['Quêtes', quetes], ['Druide', druide], ['Sac', sac], ['Carte', carte], ['Langue', langue], ['Aide', aide]]);
 }
 
 // ---------- Commandes ----------
@@ -426,18 +446,33 @@ function afficher(dt) {
   const [t, x, b] = but(); U.montrerQuete(t, x); const ouvertes = formes(); for (const k of ['taureau', 'ours', 'lynx']) U.montrerAction(k, { image: visages[k], nom: FICHES[k].nom, actif: J.forme === k, cache: !ouvertes.includes(k) || ouvertes.length === 1 });
   U.montrerAction('attaque', { image: U.icone(f.attaque.icone), nom: f.attaque.nom }); f.sorts.forEach((s, i) => U.montrerAction('s' + i, { image: U.icone(s.icone), nom: s.nom, reste: J.rech[s.id] || 0, total: s.recharge, manque: J.jauge[J.forme] < s.cout, verrou: s.niveau > E.niveau })); U.montrerAction('baie', { image: U.icone('baie'), nom: 'Manger des baies', reste: J.rech.baie || 0, total: 9, manque: !E.baies, nombre: String(E.baies) });
   U.montrerAgir(proche && !bloque() ? proche.verbe() : ''); const boss = betes.find(a => a.d.boss && !a.mort && !['repos', 'retour'].includes(a.etat)); U.montrerBoss(boss); reglerTension(J.combat > 0 ? 1 : 0);
-  const signes = gens.filter(g => (g.id === 'bruyere' && (E.etape === 0 || E.etape === 2)) || (g.id === 'tisane' && (E.tisane === 0 || E.tisane === 1 && E.fleurs >= 5)) || (g.id === 'silex' && (E.silex === 0 || E.silex === 1 && E.crocs >= 6)) || (g.id === 'ajonc' && (E.ajonc === 0 || E.ajonc === 2)) || (g.id === 'genet' && E.ajonc < 2)).filter(g => Math.hypot(g.x - J.x, g.z - J.z) < 34).map(g => ({ x: g.x, y: M.sol(g.x, g.z) + g.m.haut + 0.7, z: g.z, t: '!' }));
+  const signes = gens.filter(g => (g.id === 'bruyere' && (E.etape === 0 || E.etape === 2 || E.etape === 6 && !E.aveu)) || (g.id === 'tisane' && (E.tisane === 0 || E.tisane === 1 && E.fleurs >= 5)) || (g.id === 'silex' && (E.silex === 0 || E.silex === 1 && E.crocs >= 6)) || (g.id === 'ajonc' && (E.ajonc === 0 || E.ajonc === 2)) || (g.id === 'genet' && E.ajonc < 2)).filter(g => Math.hypot(g.x - J.x, g.z - J.z) < 34).map(g => ({ x: g.x, y: M.sol(g.x, g.z) + g.m.haut + 0.7, z: g.z, t: '!' }));
   U.flotter(dt, betes.filter(a => !a.mort && !a.d.boss && (a.vu > 0 || a.etat !== 'repos') && dist(a, J) < 22), bloque() ? [] : signes);
   U.montrerCap(b && !boss && !bloque() ? [b[0], M.sol(...b) + 2.5, b[1]] : null, b ? Math.hypot(b[0] - J.x, b[1] - J.z) : 0);
   if ((mini -= dt) < 0) { mini = 0.08; U.dessinerMini(J, b, [...betes.filter(a => !a.mort && a.etat !== 'repos' || a.d?.boss && !a.mort).map(a => ({ x: a.x, z: a.z, c: '#cf3f35' })), ...gens.map(g => ({ x: g.x, z: g.z, c: '#7ff0d0' })), ...pierres.filter((_, i) => !E.enigmes[i]).map(([x, z]) => ({ x, z, c: '#f1e7cd', r: 3 }))]); }
 }
 export const malade = () => commun.uZones.value.some(z => { const d = Math.hypot(J.x - z.x, J.z - z.y); return d < z.z - 4 && d > z.w; });
+// ---------- Prologue : la vallée rêvée, en couleurs, qui s'éteint ----------
+let reve = null;
+const teindre = k => commun.uZones.value.forEach(z => { z.w = (z.z + 12) * k; });
+function ouvrirReve() {
+  reve = { i: 0, t: 0, k: 1 }; teindre(1); mur.forEach(({ m }) => { m.visible = false; }); $('accueil').hidden = true; $('hud').hidden = true; $('recit').hidden = false; montrerReve();
+}
+function montrerReve() { const [t, o] = PROLOGUE[reve.i]; $('r-ohram').textContent = o ? `« ${o} »` : ''; $('r-texte').textContent = t; $('r-suite').textContent = o ? 'Se réveiller' : 'Suite'; $('r-suite').focus({ focusVisible: false }); if (o) { son('ombre'); mur.forEach(({ m }) => { m.visible = true; }); } else son('page'); }
+function suiteReve() { if (!reve || reve.fini) return; if (reve.i < PROLOGUE.length - 1) { reve.i++; montrerReve(); } else finirReve(); }
+export function finirReve() {
+  if (!reve || reve.fini) return; reve.fini = true; $('recit').hidden = true; mur.forEach(({ m }) => { m.visible = true; }); $('voile').classList.add('la');
+  setTimeout(async () => { reve = null; teindre(0); entrer(false); $('voile').classList.remove('la'); await dire('brindille', 'Debout, debout ! L\'arbre est devenu tout gris cette nuit ! Et toi, tu parlais en dormant. Tu disais « nar ma ». C\'est quoi, nar ma ?', ['Je ne sais pas']); await dire('brindille', 'Demande à Bruyère, elle sait tout. Elle est près du feu.', ['J\'y vais']); }, 650);
+}
+$('r-suite').onclick = suiteReve; $('r-passer').onclick = finirReve;
+
 let avant = 0; export const horloge = { arret: false };
 function boucle(t) {
   if (!horloge.arret) requestAnimationFrame(boucle); const dt = Math.min(0.05, (t - avant) / 1000 || 0.016); avant = t; image(dt);
 }
 export function image(dt) {
-  if (enJeu) { if (!U.enDialogue() && !U.carnetOuvert()) maj(dt); afficher(dt); musique(); V.placerCamera(J, dt, malade()); }
+  if (reve) { E.temps += dt; reve.t += dt; if (PROLOGUE[reve.i][1] && reve.k > 0) { reve.k = Math.max(0, reve.k - dt / 3.5); teindre(reve.k); } V.vue.angle = 0.35 - reve.t * 0.012; V.vue.pente = 0.16; V.vue.dist = innerWidth < innerHeight ? 50 : 42; V.placerCamera({ x: 80, y: innerWidth < innerHeight ? 9 : 8, z: 80 }, dt, reve.k < 0.6); if (Math.random() < dt * 9) V.eclats(80 + alea(-9, 9), 25, 80 + alea(-4, 12), reve.k > 0.5 ? FEUILLES : ['#8d8a92', '#6f6d78'], 1, { force: 1, haut: -0.4, grav: 0.5, vie: 6, taille: 0.3 }); }
+  else if (enJeu) { if (!U.enDialogue() && !U.carnetOuvert()) maj(dt); afficher(dt); musique(); V.placerCamera(J, dt, malade()); }
   else { E.temps += dt; const a = E.temps * 0.05 + 0.5; V.vue.angle = Math.sin(a) * 0.5; V.vue.pente = 0.12; V.vue.dist = innerWidth < innerHeight ? 46 : 38; V.placerCamera({ x: 80, y: 15, z: 80 }, 1, false); }
   V.dessiner(dt, E.temps);
 }
@@ -446,8 +481,11 @@ export function image(dt) {
 export function commencerPartie(p) {
   E = p || neuve(); peupler(); installer(); J.x = E.x; J.z = E.z; J.y = M.sol(J.x, J.z); if (M.estEau(J.x, J.z) || J.y > 14) { J.x = 80; J.z = 128.5; } J.dir = Math.PI; J.pv = pvMax(); E.sources.forEach((s, i) => s && guerir(i, true)); if (E.etape >= 7) guerir(3, true);
   if (E.etape === 6 && E.vaincus.includes('mere')) { E.vaincus = E.vaincus.filter(v => v !== 'mere'); creerBete('mere', 80, 82, 9, { source: 3 }); }
-  habiller(); refaireVisage(); definirPages(); V.vue.angle = 0; V.vue.pente = 0.54; V.vue.dist = innerWidth < innerHeight ? 19 : 17; V.recaler(); $('accueil').hidden = true; $('hud').hidden = false; enJeu = true; son('quete');
-  U.annoncer(p ? 'La vallée des Grandcornes' : 'Grandcorne', p ? '' : 'Vous êtes druide du peuple des hautes landes. Ce matin, l\'Arbre-cœur a perdu ses couleurs.', p ? 2200 : 5200); sauver();
+  habiller(); refaireVisage(); definirPages(); V.recaler(); if (p) entrer(true); else ouvrirReve();
+}
+function entrer(p) {
+  V.vue.angle = 0; V.vue.pente = 0.54; V.vue.dist = innerWidth < innerHeight ? 19 : 17; V.recaler(); $('accueil').hidden = true; $('hud').hidden = false; enJeu = true; son('quete');
+  U.annoncer(p ? 'La vallée des Grandcornes' : 'Grandcorne', p ? '' : 'Vallée de Rouhsou, au village. Ce matin, l\'Arbre-cœur a perdu ses couleurs.', p ? 2200 : 5200); sauver();
 }
 function demarrer() {
   V.vue.qualite = options.qualite; reglerMuet(options.muet); V.demarrerRendu($('scene')); V.construireTerrain();
@@ -458,5 +496,5 @@ function demarrer() {
   if (p) { $('continuer').hidden = false; $('continuer').textContent = `Continuer au niveau ${p.niveau}`; $('continuer').onclick = () => commencerPartie(p); }
   let sur = !p; $('nouvelle').onclick = () => { if (!sur) { sur = true; $('nouvelle').textContent = 'Effacer et recommencer'; return; } commencerPartie(null); }; requestAnimationFrame(boucle);
 }
-window.jeu = { get E() { return E; }, J, M, V, U, betes, pilote, horloge, maj, image, changer, lancer, attaquer, manger, agir, commencerPartie, but, objets, rochers, pontsFaits, zones, tirs, get proche() { return proche; }, FICHES };
+window.jeu = { get E() { return E; }, J, M, V, U, betes, pilote, horloge, maj, image, changer, finirReve, lancer, attaquer, manger, agir, commencerPartie, but, objets, rochers, pontsFaits, zones, tirs, get proche() { return proche; }, FICHES };
 setTimeout(() => { try { demarrer(); } catch (e) { console.error(e); $('attente').textContent = 'La 3D ne démarre pas sur ce navigateur. Essayez avec une version récente de Chrome, Firefox ou Safari.'; } }, 30);

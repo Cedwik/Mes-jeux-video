@@ -71,6 +71,11 @@ kbd { font: 700 13px/20px Mukta, sans-serif; min-width: 20px; padding: 0 5px; te
 .tactile #avis { bottom: auto; top: 196px; }
 #voile { position: fixed; inset: 0; z-index: 5; background: var(--encre); opacity: 0; pointer-events: none; transition: opacity .6s; } #voile.la { opacity: 1; }
 
+#recit { opacity: .99; /* un panneau opaque décale la 3D dans Chromium */ position: fixed; z-index: 4; left: 0; right: 0; bottom: 0; padding: 22px 20px max(4vh, 20px); background: var(--ardoise); display: grid; justify-items: center; gap: 12px; text-align: center; }
+#recit p { margin: 0; max-width: 34em; font-size: clamp(18px, 2.4vw, 22px); min-height: 4.2em; display: grid; place-items: center; } #recit b { font: 700 clamp(40px, 7vw, 62px)/1 'Grenze Gotisch', serif; color: var(--miel); } #recit b:empty { display: none; }
+#recit div { display: flex; gap: 12px; } #r-passer { min-height: 56px; min-width: 110px; font-weight: 700; font-size: 17px; color: var(--os2); } #r-suite { min-width: 170px; }
+.ligne .mot { font: 700 26px/1 'Grenze Gotisch', serif; color: var(--miel); min-width: 92px; }
+
 #dialogue { position: fixed; z-index: 6; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(720px, calc(100vw - 24px)); max-height: calc(100vh - 32px); overflow-y: auto; background: var(--ardoise); clip-path: var(--taille); padding: 18px 20px 18px; display: flex; gap: 16px; align-items: flex-start; }
 #dialogue > div { flex: 1; } #d-visage { width: 104px; height: 104px; flex: none; background: var(--ardoise3); clip-path: var(--taille); } #d-visage[src=""] { display: none; } #d-nom { font-size: 28px; line-height: 1; color: var(--miel); } #d-texte { margin: 6px 0 14px; font-size: 18px; white-space: pre-line; }
 #d-choix { display: grid; gap: 8px; } #d-choix button { min-height: 48px; padding: 6px 16px; text-align: left; background: var(--ardoise3); clip-path: var(--cran); font-weight: 700; font-size: 17px; } #d-choix button:first-child:last-child, #d-choix button:hover { background: var(--rouille); }
