@@ -192,6 +192,41 @@ function pierreux(id, taille, gros) {
   e.piece('queue', 0, 0, -4, s => s.poser(0, 0, 0, p), t, id + 'queue'); e.arme = 'baton'; e.genre = 'bipede'; e.haut = 27 * taille; return e;
 }
 BETES.eclat = () => pierreux('eclat', 0.062, false); BETES.veilleur = () => pierreux('veilleur', 0.17, true);
+// ----- Nouvelles bêtes des landes -----
+BETES.corneille = () => {
+  const e = new Etre(0.075), p = mele('#3a3d45', '#2c2f37', '#4a4d57');
+  const t = e.piece('torse', 0, 0, 0, s => { s.boule(0, 0, 0, 3, 3, 5, p).boule(0, -1, 2, 2.4, 2.2, 3, '#8d8f94').boite(-2, 0, -9, 2, 0, -5, (x, y, z) => Math.abs(x) + z < -9 ? null : '#24262d'); epines(s, [[0, 2, -1, 2]]); for (const c of [-1, 1]) s.boite(c, -4, 0, c, -3, 0, C.corneS); }, null, 'corneille');
+  e.piece('tete', 0, 2, 4, s => { s.boule(0, 1, 1, 2.2, 2.2, 2.2, p).boite(0, 0, 3, 0, 1, 6, C.corneS).poser(0, 1, 4, C.corne); for (const c of [-1, 1]) s.poser(c * 2, 2, 2, C.rouge); }, t, 'corneilleTete');
+  for (const [n, c] of [['aileG', 1], ['aileD', -1]]) e.piece(n, c * 2, 1, 0, s => { for (let k = 0; k <= 11; k++) for (let z = -3; z <= 3; z++) if (z > -4 + (k > 7 ? k - 7 : 0) - (k % 3 === 0 ? 1 : 0) && z < 4 - k * 0.22) s.poser(c * k, 0, z, k > 7 ? '#24262d' : p(k, 0, z)); }, t, 'corneille' + n);
+  e.genre = 'vol'; e.vol = 1.5; e.haut = 2.2; return e;
+};
+BETES.follet = () => {
+  const e = new Etre(0.085), f = (x, y, z) => { const d = Math.hypot(x, z) + Math.abs(y) * 0.4; return d < 1.8 ? '#ffffff' : d < 3 ? '#bdf5ff' : hasard(x, y, z) < 0.6 ? '#6cc7e8' : '#3f8fc4'; };
+  const t = e.piece('torse', 0, 0, 0, s => { s.boule(0, 0, 0, 3.4, 3.4, 3.4, f).trait([[0, 2, 0, 2.4], [1, 6, 0, 1.4], [0, 9, 0, 0.5]], f); for (const c of [-1, 1]) s.boite(c * 2, 0, 3, c * 2, 1, 4, C.nuit); s.boite(-1, -2, 3, 1, -2, 4, C.nuit); }, null, 'follet');
+  e.piece('tete', 0, 0, 0, s => { for (let k = 0; k < 5; k++) { const a = k * 1.257; s.poser(Math.round(Math.cos(a) * 7), Math.round(Math.sin(k * 2) * 3), Math.round(Math.sin(a) * 7), '#8fe4ff'); } }, t, 'folletBraises');
+  e.genre = 'vol'; e.vol = 1.1; e.haut = 2.1; return e;
+};
+BETES.tisseuse = () => {
+  const e = new Etre(0.085), p = mele('#6b4a5e', '#573c4e', '#7d5a70');
+  const t = e.piece('torse', 0, 6, 0, s => { s.boule(0, 0, 2, 3.4, 2.8, 3.6, p).boule(0, 2, -6, 5.4, 4.8, 5.4, (x, y, z) => y > 4 && hasard(x, y, z) < 0.6 ? mele('#c86fa8', '#e58fc4', C.mousseC)(x, y, z) : p(x, y, z)); s.poser(0, 2, -12, C.creme); }, null, 'tisseuse');
+  e.piece('tete', 0, 0, 5, s => { s.boule(0, 0, 1, 2.4, 2.2, 2, '#573c4e'); for (const c of [-1, 1]) s.poser(c, 1, 3, C.feuilleJ).poser(c * 2, 1, 2, C.feuilleJ).poser(c, 0, 3, C.rouge).trait([[c, -1, 3, 0.5], [c, -3, 4, 0.4]], C.corne); }, t, 'tisseuseTete');
+  for (let k = 0; k < 8; k++) { const c = k % 2 ? -1 : 1, z = 3.4 - (k >> 1) * 2; e.piece('p' + k, c * 2.6, 0, z, s => s.trait([[0, 0, 0, 0.8], [c * 5, 5, (z - 0.4) * 0.7, 0.6], [c * 9, -5, (z - 0.4) * 1.5, 0.4]], (x, y) => y < -3 ? C.nuit : '#573c4e'), t, 'tisseusePatte' + k); }
+  e.genre = 'araignee'; e.haut = 15 * 0.085; return e;
+};
+BETES.epouvantail = () => {
+  const e = new Etre(0.085), paille = mele('#d8b45a', '#c49a42', '#e6c878'), toile = mele('#7a5a3e', '#6a4c34', '#8a6a4c');
+  const t = e.piece('torse', 0, 11, 0, s => { s.boite(0, -11, 0, 0, 10, 0, C.boisS).boule(0, 6, 0, 4.4, 5.4, 3.2, toile).boite(-4, 0, -2, 4, 2, 2, (x, y, z) => hasard(x, y, z) < 0.4 ? null : paille(x, y, z)).boite(-3, 4, 3, -1, 6, 3, C.feuilleR).boite(1, 7, 3, 2, 8, 3, '#1f6a6b'); }, null, 'epouvantail');
+  e.piece('tete', 0, 12, 0, s => { s.boule(0, 3, 0, 3.6, 3.8, 3.4, mele('#c9b48a', '#b9a276')).boite(-6, 6, -5, 6, 6, 5, (x, y, z) => Math.hypot(x, z) > 6 ? null : '#5a4632').boule(0, 8, 0, 3, 3, 3, '#6a5238').boite(-3, 7, 3, 3, 7, 3, C.feuilleR); for (const c of [-1, 1]) s.boite(Math.min(c, c * 2), 3, 3, Math.max(c, c * 2), 4, 4, C.feuille); for (let x = -2; x <= 2; x++) s.poser(x, 1 - (x & 1), 3, C.nuit); }, t, 'epouvantailTete');
+  for (const [n, c] of [['brasG', 1], ['brasD', -1]]) e.piece(n, c * 4.5, 9, 0, s => { s.boule(c, -1, 0, 1.8, 2, 1.8, toile).boite(0, -7, -1, c, -2, 1, toile).trait([[0, -8, 0, 1], [0, -11, 0, 0.4]], paille).trait([[0, -8, 0, 0.6], [c * 2, -11, 1, 0.4]], paille); }, t, 'epouvantail' + n);
+  for (const n of ['jambeG', 'jambeD']) e.piece(n, 0, 2, 0, s => s.boite(-1, -2, -1, 1, -1, 1, n === 'jambeG' ? C.boisS : C.bois), null, 'epouvantail' + n);
+  e.piece('queue', 0, 1, -2, s => s.trait([[0, 0, 0, 0.8], [0, -4, -1, 0.5]], paille), t, 'epouvantailQueue'); e.arme = 'baton'; e.genre = 'bipede'; e.haut = 32 * 0.085; return e;
+};
+BETES.escargot = () => {
+  const e = new Etre(0.1), p = mele('#a8a07c', '#968e6c', '#b9b28e');
+  const t = e.piece('torse', 0, 0, 0, s => { s.boule(0, 1, 0, 4, 2.4, 11, p).boule(0, 3, 8, 3, 3.4, 3, p); s.boule(0, 9, -2, 6.4, 8, 6.4, (x, y, z) => y > 14 ? mele(C.mousse, C.mousseC)(x, y, z) : mele(C.pierre, C.pierreS, '#9a9d96')(x, y, z)); for (let k = 0; k < 26; k++) { const a = k * 0.42, r = 0.6 + k * 0.19; for (const c of [-1, 1]) s.poser(c * 6, Math.round(9 + Math.sin(a) * r), Math.round(-2 + Math.cos(a) * r), C.seve); } }, null, 'escargot');
+  e.piece('tete', 0, 5, 9, s => { s.boule(0, 1, 1, 2.4, 2.2, 2.2, p).boite(-1, -1, 3, 1, -1, 3, C.nuit); for (const c of [-1, 1]) s.trait([[c, 2, 1, 0.6], [c * 2.5, 7, 2, 0.4]], '#968e6c').boite(c * 3, 7, 2, c * 3, 8, 3, C.nuit).poser(c * 3, 8, 3, C.feuilleJ); }, t, 'escargotTete');
+  e.genre = 'escargot'; e.haut = 1.9; return e;
+};
 export const bete = nom => BETES[nom]();
 
 /** Anime un être selon sa vitesse (cubes par seconde) et ses états : prep (0 à 1), coup, saut, mort. */
@@ -216,6 +251,13 @@ export function animer(e, dt, { vitesse = 0, prep = 0, mort = 0, temps = 0, lanc
     p.torse.position.y = p.torse.base.y + Math.abs(sin(f)) * 0.12 * pas + resp * 0.015; p.torse.rotation.x = sin(f) * 0.05 * pas + prep * 0.22 - c * 0.2;
     if (p.tete) p.tete.rotation.set(-c * 0.5 + prep * 0.35 + resp * 0.04 + garde, sin(temps * 0.8 + e.phase * 0.02) * 0.15 * (1 - pas), 0);
     if (p.queue) p.queue.rotation.set(pas * 0.3, sin(temps * 3) * 0.3, 0);
+  } else if (e.genre === 'vol') { // toujours en l'air ; plonge en attaquant
+    const plane = vitesse > 9, b = sin(temps * (6 + vitesse) + e.phase); e.corps.position.y = e.vol + sin(temps * 2.2 + e.phase * 0.1) * 0.18 + prep * 0.5 - (plane ? 0.8 : 0) - c * 0.4; p.torse.rotation.x = plane ? 0.35 : -prep * 0.5 + pas * 0.12;
+    if (p.aileG) { p.aileG.rotation.z = plane ? 0.25 : b * 0.7 + 0.15; p.aileD.rotation.z = -p.aileG.rotation.z; p.tete.rotation.x = garde; } else { p.tete.rotation.y = temps * 2.4; p.torse.scale.setScalar(1 + sin(temps * 9 + e.phase) * 0.06 + prep * 0.35); }
+  } else if (e.genre === 'araignee') {
+    for (let k = 0; k < 8; k++) { const q = sin(f * 1.6 + (k % 2 ? 0 : Math.PI) + (k >> 1) * 1.6) * pas; p['p' + k].rotation.set(0, q * 0.35, (k % 2 ? -1 : 1) * (Math.max(0, q) * 0.35 + (k < 2 ? prep * 0.8 + c * 0.6 : 0))); } p.torse.rotation.x = -prep * 0.3 + c * 0.3; p.torse.position.y = p.torse.base.y + resp * 0.03; p.tete.rotation.x = garde;
+  } else if (e.genre === 'escargot') {
+    p.torse.scale.set(1, 1 + resp * 0.015 - prep * 0.12, 1 + sin(f * 2) * 0.05 * pas); p.tete.rotation.set(garde - prep * 0.5 + c * 0.8, sin(temps * 0.6) * 0.2, 0);
   } else if (e.genre === 'crapaud') {
     const s = 1 + resp * 0.03 - prep * 0.25; p.torse.scale.set(2 - s, s, 2 - s); p.torse.rotation.x = -vitesse * 0.03;
     for (const n of ['avG', 'avD', 'arG', 'arD']) p[n].rotation.x = vitesse * 0.12;
@@ -268,6 +310,8 @@ export const DECOR = {
   moulin: () => { const s = new Sculpture(); for (let y = 0; y < 26; y++) { const r = 9 - y * 0.13; s.boule(0, y, 0, r, 0.9, r, (x, yy, z) => Math.hypot(x, z) < r - 1.7 ? null : yy < 4 ? mele(C.pierre, C.pierreS)(x, yy, z) : (yy - 4) % 9 === 0 ? C.bois : mele('#d8c9a2', '#cbbb92')(x, yy, z)); } s.boite(-2, 0, 6, 2, 6, 9, (x, y) => Math.abs(x) === 2 || y === 6 ? C.bois : C.nuit).boite(-1, 14, 6, 1, 16, 8, C.feuilleJ); for (let k = 0; k < 8; k++) s.boule(0, 26 + k, 0, 8 - k, 0.9, 8 - k, mele('#8f4722', '#7c3d1e', '#a4532a')); s.boite(-1, 23, 6, 1, 25, 10, C.boisS); return s.geometrie(0.36, 0.16); },
   ailes: () => { const s = new Sculpture(); for (const [a, b] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) for (let k = 0; k < 19; k++) { s.poser(a * k, b * k, 0, C.boisS); if (k > 4) for (let q = 1; q < 5; q++) s.poser(a * k - b * q, b * k + a * q, 0, k % 4 === 0 || q === 4 ? C.bois : C.creme); } s.boite(-1, -1, 0, 1, 1, 1, C.bois); return s.geometrie(0.36, 0.12); },
   porte: () => { const s = new Sculpture(), p = mele('#59626e', '#4b535e', '#6a7480'); s.boule(0, 0, -9, 23, 19, 12, (x, y, z) => y < 0 || Math.abs(x) < 6 && y < 14 && z > -6 ? null : y > 14 || hasard(x, y, z) < 0.12 ? mele(C.mousse, C.mousseC)(x, y, z) : p(x, y, z)); s.boite(-9, 0, -1, -6, 15, 4, p).boite(6, 0, -1, 9, 15, 4, p).boite(-11, 16, -2, 11, 20, 5, p).boite(-5, 0, -2, 5, 15, -2, C.nuit).boite(-5, 0, 0, 5, 0, 5, C.pierreS); [[0, 18], [-1, 19], [1, 19], [-2, 18], [2, 18], [0, 17], [-7, 9], [-7, 8], [7, 9], [7, 8], [-7, 5], [7, 5]].forEach(([x, y]) => s.poser(x, y, Math.abs(x) > 5 ? 5 : 6, '#c39bff')); return s.geometrie(0.3, 0.18); },
+  bourse: () => { const s = new Sculpture(); s.boule(0, 3, 0, 4.4, 3.8, 4.4, mele('#8a5c38', '#7a4f30')).boite(-1, 6, -1, 1, 8, 1, '#8a5c38').boite(-2, 6, -2, 2, 6, 2, C.or).boule(3, 1, 4, 1.4, 1.4, 1.4, '#c98a3a').boule(-3, 1, 4, 1.4, 1.4, 1.4, '#c98a3a').poser(3, 2, 4, C.boisS).poser(-3, 2, 4, C.boisS); return s.geometrie(0.085, 0.06); },
+  ballot: () => { const s = new Sculpture(); s.boite(-6, 0, -4, 6, 6, 4, (x, y, z) => (Math.abs(x) === 6) + (y === 6 || y === 0) + (Math.abs(z) === 4) > 1 ? null : Math.abs(x) === 3 || z === 0 && y === 6 ? C.cuir : mele('#c9b48a', '#b9a276')(x, y, z)).boite(-1, 7, -1, 1, 8, 1, C.or); return s.geometrie(0.085, 0.06); },
   // ----- Embuscades -----
   roue: () => { const s = new Sculpture(); for (let x = -6; x <= 6; x++) for (let z = -6; z <= 6; z++) { const d = Math.hypot(x, z); if (d < 6.5 && (d > 4.8 || d < 1.6 || x === 0 || z === 0)) s.poser(x, Math.round(x * 0.18 + 1), z, d > 5.6 ? '#5a5d60' : d < 1.6 ? C.boisS : C.bois); } return s.geometrie(0.17, 0.12); },
   chariot: () => { // penché : la roue avant droite manque

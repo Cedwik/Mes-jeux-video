@@ -1,4 +1,6 @@
 // Règles et textes du jeu : formes, sorts, bêtes, objets, talents, énigmes.
+import { fabriquer } from './butin.js';
+export const NIVEAU_MAX = 20;
 export const FICHES = {
   taureau: { nom: 'Druide', jauge: 'Sève', vitesse: 5.6, attaque: { nom: 'Fronde de graines', icone: 'graine', portee: 11, recharge: 0.62, force: 1, son: 'fronde' }, // de près, l'arme portée prend le relais
     sorts: [
@@ -25,19 +27,25 @@ export const ARMES = {
 };
 // attaque : genre, portée, préparation (s), repos (s), force ; rayon ou longueur selon le genre
 export const BETES = {
-  sanglier: { nom: 'Sanglier ronceux', pv: 34, force: 10, vitesse: 3.6, vue: 8, xp: 16, r: 0.6, attaques: [{ g: 'charge', portee: 6, prep: 0.8, repos: 2.4, long: 7, large: 1.5, f: 1 }] },
-  loup: { nom: 'Loup de ronce', pv: 34, force: 10, vitesse: 6, vue: 10, xp: 18, r: 0.5, attaques: [{ g: 'morsure', portee: 1.9, prep: 0.45, repos: 1.4, f: 1 }] },
-  roncier: { nom: 'Roncier marcheur', pv: 40, force: 11, vitesse: 2.6, vue: 11, xp: 20, r: 0.6, attaques: [{ g: 'crachat', portee: 9, prep: 0.6, repos: 2, n: 1, f: 1 }] },
-  crapaud: { nom: 'Crapaud des vases', pv: 52, force: 15, vitesse: 2.4, vue: 9, xp: 24, r: 0.7, attaques: [{ g: 'saut', portee: 7, prep: 0.9, repos: 2.2, rayon: 2, f: 1 }] },
+  sanglier: { nom: 'Sanglier ronceux', pv: 34, force: 10, vitesse: 3.6, vue: 8, xp: 16, r: 0.6, attaques: [{ g: 'charge', portee: 6, prep: 0.8, repos: 2.4, long: 7, large: 1.5, f: 1, e: ['essouffle', 1] }], aieul: 'Groin-de-Fer' },
+  loup: { nom: 'Loup de ronce', pv: 34, force: 10, vitesse: 6, vue: 10, xp: 18, r: 0.5, attaques: [{ g: 'morsure', portee: 1.9, prep: 0.45, repos: 1.4, f: 1, e: ['saignement', 0.35] }], aieul: 'Vieille-Dent' },
+  roncier: { nom: 'Roncier marcheur', pv: 40, force: 11, vitesse: 2.6, vue: 11, xp: 20, r: 0.6, attaques: [{ g: 'crachat', portee: 9, prep: 0.6, repos: 2, n: 1, f: 1, e: ['sevenoire', 0.5] }], aieul: 'Mille-Épines' },
+  crapaud: { nom: 'Crapaud des vases', pv: 52, force: 15, vitesse: 2.4, vue: 9, xp: 24, r: 0.7, attaques: [{ g: 'saut', portee: 7, prep: 0.9, repos: 2.2, rayon: 2, f: 1, e: ['embourbe', 1] }], aieul: 'Grand-Vase' },
   tentacule: { nom: 'Bras de ronce', pv: 40, force: 12, vitesse: 0, vue: 30, xp: 4, r: 0.5, attaques: [{ g: 'fouet', portee: 4.4, prep: 0.8, repos: 1.6, long: 4.6, large: 1.6, f: 1 }] },
-  eclat: { nom: 'Éclat de pierre', pv: 46, force: 13, vitesse: 3.2, vue: 8, xp: 26, r: 0.55, attaques: [{ g: 'morsure', portee: 2, prep: 0.6, repos: 1.5, f: 1 }] },
+  eclat: { nom: 'Éclat de pierre', pv: 46, force: 13, vitesse: 3.2, vue: 8, xp: 26, r: 0.55, attaques: [{ g: 'morsure', portee: 2, prep: 0.6, repos: 1.5, f: 1 }], aieul: 'Cœur-de-Schiste' },
+  // dur : part des dégâts qui passe tant que la bête n'est pas assommée ; varie : alterne ses attaques
+  corneille: { nom: 'Corneille de cendre', pv: 24, force: 8, vitesse: 6.4, vue: 11, xp: 16, r: 0.5, attaques: [{ g: 'charge', portee: 6, prep: 0.55, repos: 1.9, long: 7, large: 1.2, f: 1, e: ['decouvert', 1] }], aieul: 'Plume-de-Suie' },
+  follet: { nom: 'Follet des tourbes', pv: 30, force: 9, vitesse: 3, vue: 11, xp: 22, r: 0.45, attaques: [{ g: 'crachat', portee: 9, prep: 0.7, repos: 2.2, n: 3, f: 0.75, e: ['feufroid', 1] }], aieul: 'Mèche-Longue' },
+  tisseuse: { nom: 'Tisse-bruyère', pv: 46, force: 11, vitesse: 4.2, vue: 10, xp: 26, r: 0.7, varie: true, attaques: [{ g: 'crachat', portee: 8, prep: 0.6, repos: 1.1, n: 1, f: 0.4, e: ['empetre', 1], toile: true }, { g: 'morsure', portee: 2.2, prep: 0.45, repos: 1.4, f: 1, e: ['sevenoire', 1] }], aieul: 'Dame-aux-Fils' },
+  epouvantail: { nom: 'Épouvantail creux', pv: 64, force: 12, vitesse: 2, vue: 11, xp: 34, r: 0.6, varie: true, attaques: [{ g: 'galvanise', portee: 14, prep: 1.1, repos: 2, f: 0 }, { g: 'onde', portee: 3.4, prep: 0.9, repos: 1.6, rayon: 3.6, f: 1, e: ['frayeur', 1] }], aieul: 'Sans-Visage' },
+  escargot: { nom: 'Porte-menhir', pv: 72, force: 13, vitesse: 1.5, vue: 8, xp: 32, r: 0.9, dur: 0.45, attaques: [{ g: 'onde', portee: 3, prep: 0.9, repos: 1.7, rayon: 3.2, f: 1, e: ['embourbe', 1] }], aieul: 'Dos-de-Colline' },
   veilleur: { nom: 'Le Veilleur de Tholnar', boss: true, pv: 1000, force: 28, vitesse: 2.7, vue: 11, xp: 260, r: 1.5, attaques: [{ g: 'onde', portee: 5.5, prep: 1.1, repos: 1.5, rayon: 5.6, f: 1.1 }, { g: 'charge', portee: 14, prep: 1, repos: 1.6, long: 13, large: 3, f: 1.1 }, { g: 'grele', portee: 24, prep: 1.1, repos: 1.4, n: 4, rayon: 2.2, f: 0.9 }, { g: 'appel', portee: 24, prep: 1.1, repos: 1.6, qui: 'eclat', n: 1, max: 2 }] },
   broyeur: { nom: 'Broyeur, gardien du bois', modele: 'sanglier', taille: 2.3, boss: true, pv: 520, force: 22, vitesse: 3.4, vue: 9, xp: 130, r: 1.4, attaques: [{ g: 'charge', portee: 12, prep: 1, repos: 1.7, long: 12, large: 3, f: 1.2 }, { g: 'onde', portee: 5, prep: 1.1, repos: 1.8, rayon: 4.6, f: 1 }] },
   griselune: { nom: 'Griselune, louve des falaises', modele: 'loup', taille: 2.1, boss: true, pv: 950, force: 31, vitesse: 5.4, vue: 8, xp: 190, r: 1.1, attaques: [{ g: 'morsure', portee: 3.2, prep: 0.55, repos: 1.1, f: 1 }, { g: 'saut', portee: 10, prep: 0.9, repos: 1.5, rayon: 3, f: 1.2 }, { g: 'appel', portee: 20, prep: 1.2, repos: 1.6, qui: 'loup', n: 2, max: 3 }] },
   goitre: { nom: 'Vieux-Goître, roi des vases', modele: 'crapaud', taille: 2.6, boss: true, pv: 1400, force: 39, vitesse: 2.6, vue: 8, xp: 260, r: 1.6, attaques: [{ g: 'saut', portee: 13, prep: 1, repos: 1.3, rayon: 4, f: 1.2 }, { g: 'crachat', portee: 14, prep: 0.7, repos: 1.3, n: 7, f: 0.8 }, { g: 'onde', portee: 5, prep: 0.9, repos: 1.4, rayon: 5.2, f: 1 }] },
   mere: { nom: 'La Mère des ronces', modele: 'mere', taille: 1, boss: true, pv: 3000, force: 47, vitesse: 0, vue: 13, xp: 400, r: 1.9, attaques: [{ g: 'grele', portee: 30, prep: 1.2, repos: 1.5, n: 6, rayon: 2.1, f: 1 }, { g: 'crachat', portee: 30, prep: 0.7, repos: 1.3, n: 9, f: 0.75 }, { g: 'onde', portee: 6.5, prep: 1.1, repos: 1.3, rayon: 6.4, f: 1.2 }, { g: 'appel', portee: 30, prep: 1, repos: 1.4, qui: 'tentacule', n: 2, max: 4 }] },
 };
-export const OBJETS = {
+const FAITS = {
   baton1: { nom: 'Branche d\'apprenti', place: 'baton', arme: 'baton', force: 0, texte: 'Bâton : coups rapides et larges. Cueilli le jour de votre première mue.' },
   baton2: { nom: 'Crosse ferrée', place: 'baton', arme: 'baton', force: 5, modele: 2, texte: 'Bâton, force +5. Forgé par Silex avec des crocs de loup.' },
   baton3: { nom: 'Crosse du Vieux-Goître', place: 'baton', arme: 'baton', force: 9, vie: 20, modele: 3, texte: 'Bâton, force +9, vie +20. Il sent encore la vase.' },
@@ -57,10 +65,12 @@ export const OBJETS = {
   talisman2: { nom: 'Défense de Broyeur', place: 'talisman', force: 4, vie: 15, texte: 'Force +4, vie +15.' },
   talisman3: { nom: 'Goutte de sève ancienne', place: 'talisman', soin: 0.3, regen: 0.35, texte: 'Soins +30 %, jauges remplies 35 % plus vite. Offerte par Tisane.' },
 };
+/** Objets de l'histoire par leur nom, objets trouvés par leur code. */
+export const OBJETS = new Proxy(FAITS, { get: (o, k) => o[k] ?? (typeof k === 'string' && k[0] === '~' ? fabriquer(k) : undefined) });
 export const TALENTS = [
-  { branche: 'Sève', l: [{ id: 'seve1', nom: 'Sève vive', texte: 'La sève remonte 25 % plus vite', max: 2 }, { id: 'seve2', nom: 'Racines profondes', texte: 'Les racines tiennent 1 s de plus et blessent', max: 2 }, { id: 'seve3', nom: 'Double graine', texte: 'La fronde lance une seconde graine', max: 1 }] },
-  { branche: 'Écorce', l: [{ id: 'ecorce1', nom: 'Cuir épais', texte: 'Dégâts subis réduits de 8 %', max: 2 }, { id: 'ecorce2', nom: 'Grand cœur', texte: 'Vie maximale +12 %', max: 2 }, { id: 'ecorce3', nom: 'Rage nourricière', texte: 'Les coups de patte rendent 3 % de vie', max: 1 }] },
-  { branche: 'Griffe', l: [{ id: 'griffe1', nom: 'Griffes affûtées', texte: 'Coups critiques +8 %', max: 2 }, { id: 'griffe2', nom: 'Pas de velours', texte: 'Lynx 8 % plus rapide, l\'ombre revient plus tôt', max: 2 }, { id: 'griffe3', nom: 'Bond meurtrier', texte: 'Le bond fait double dégât', max: 1 }] },
+  { branche: 'Sève', l: [{ id: 'seve1', nom: 'Sève vive', texte: 'La sève remonte 25 % plus vite', max: 2 }, { id: 'seve2', nom: 'Racines profondes', texte: 'Les racines tiennent 1 s de plus et blessent', max: 2 }, { id: 'seve3', nom: 'Double graine', texte: 'La fronde lance une seconde graine', max: 1 }, { id: 'seve4', nom: 'Spores', texte: 'Les graines posent des spores, qui rongent la bête puis sautent sur sa voisine', max: 2 }, { id: 'seve5', nom: 'Manteau de mousse', texte: 'Floraison retire un mauvais effet et absorbe 12 % de votre vie en dégâts', max: 2 }, { id: 'seve6', nom: 'Pluie nourricière', texte: 'La pluie de feuilles engourdit les bêtes et vous soigne', max: 1 }] },
+  { branche: 'Écorce', l: [{ id: 'ecorce1', nom: 'Cuir épais', texte: 'Dégâts subis réduits de 8 %', max: 2 }, { id: 'ecorce2', nom: 'Grand cœur', texte: 'Vie maximale +12 %', max: 2 }, { id: 'ecorce3', nom: 'Rage nourricière', texte: 'Les coups de patte rendent 3 % de vie', max: 1 }, { id: 'ecorce4', nom: 'Vieille colère', texte: 'Chaque coup reçu donne 3 % de force, jusqu\'à cinq fois', max: 2 }, { id: 'ecorce5', nom: 'Pas lourd', texte: 'La secousse et la masse abattue au sol intimident les bêtes', max: 1 }, { id: 'ecorce6', nom: 'Vieille souche', texte: 'Au bord de la mort, vous tenez bon : soin de 20 % et 4 s presque sans dégâts, une fois par minute', max: 1 }] },
+  { branche: 'Griffe', l: [{ id: 'griffe1', nom: 'Griffes affûtées', texte: 'Coups critiques +8 %', max: 2 }, { id: 'griffe2', nom: 'Pas de velours', texte: 'Lynx 8 % plus rapide, l\'ombre revient plus tôt', max: 2 }, { id: 'griffe3', nom: 'Bond meurtrier', texte: 'Le bond fait double dégât', max: 1 }, { id: 'griffe4', nom: 'Plaies ouvertes', texte: 'Un coup critique ouvre une entaille, sous toutes les formes', max: 2 }, { id: 'griffe5', nom: 'Flair du sang', texte: 'Dégâts +10 % sur une bête entaillée', max: 2 }, { id: 'griffe6', nom: 'Élan du chasseur', texte: 'Une bête vaincue vous met le vent dans le dos et rend l\'ombre disponible', max: 1 }] },
 ];
 export const ENIGMES = [
   { q: 'Je tombe sans me blesser, je me couche sans dormir, et la terre m\'avale avant le printemps.', r: ['Une feuille morte', 'La pluie', 'La nuit'], indice: 'Regardez ce que le vent fait des arbres, ici.' },

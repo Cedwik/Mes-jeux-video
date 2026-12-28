@@ -62,6 +62,8 @@ Tout est sculpté en code, sans fichier d'image ni de son. Les personnages, les 
 
 Les grandes landes (bouton de l'accueil) : une carte de 9 600 cases de côté, 30 minutes à pied d'ouest en est, avec deux villages (Drudar et Halrouh) et un donjon (Tholnar). Leurs emplacements sont dans `SITES` (`landes.js`), leurs bâtiments, habitants et répliques dans `sites.js`, le plan du donjon dans `donjon.js`, les bêtes sauvages dans `faune.js` (jamais à moins de 48 cases d'une route), les cinq embuscades de bord de route dans `EMBUSCADES` (`landes.js`) et `sites.js` ; `sites-vue.js` affiche le tout. Le druide garde son niveau et son sac entre la vallée et les landes. `landes.js` calcule le pays (le tracé du lac, du ruisseau et des routes est en tête de fichier), `landes-vue.js` l'affiche par morceaux, `carte-landes.webp` est la carte vue du ciel, à refaire après tout changement de tracé : `node outils/grandcorne/carte-landes.mjs carte.ppm 1600`, puis `python3 -c "from PIL import Image; Image.open('carte.ppm').save('grandcorne/carte-landes.webp', quality=82)"`.
 
+Butin, effets et talents : `butin.js` (qualités, noms, valeurs ; un objet trouvé tient dans un code qui commence par `~`), `effets.js` (tous les bons et mauvais effets), `BETES` et `TALENTS` dans `donnees.js` (une attaque pose un effet avec `e: [effet, chance]`).
+
 Essais, dans `outils/grandcorne/` :
 
 - `node traversee.mjs` : marche par chaque route des grandes landes et donne la durée.
@@ -73,6 +75,7 @@ Essais, dans `outils/grandcorne/` :
 ```
 node acces.mjs --carte      # chaque lieu s'ouvre au bon moment, aucun piège
 node embuscades.cjs 4       # joue chaque embuscade et vérifie que les routes sont sûres (niveau du héros)
+- `effets.cjs [niveau]` : butin, effets, talents, un duel contre chaque bête des landes, marchands et sauvegarde.
 node donjon.cjs 0.6 4       # joue la quête de Tholnar (adresse, niveau du héros)
 node partie.cjs 0.6 0       # joue toute l'histoire (adresse de 0 à 1, étape de départ 0 ou 3 à 6)
 ```

@@ -28,6 +28,22 @@ const DESSINS = {
   grande: 'vvvvvvvv...|gggbggbgg..|gGgbgGbgg..|ggsbsgbsg..|gGgbggbGg..|gggbggbgg..|....bb.....|.....bb....|......bb...|.......bb..|........jj.',
   cape: '...jjjjj...|..vvvvvvv..|..vGvvvGv..|.vvGvvvGvv.|.vvGvvvGvv.|.vvGvvvGvv.|vvvGvvvGvvv|vvvGvvvGvvv|vvvGvvvGvvv|v.vv.v.vv.v|...........',
   talisman: '..b.....b..|..b.....b..|...b...b...|....b.b....|.....j.....|...jjjjj...|..jssssjj..|..jswssjj..|..jssssjj..|...jjjjj...|.....j.....',
+  sang: '.....r.....|.....r.....|....rrr....|....rrr....|...rrrrr...|..rrrrrrr..|..rwrrrrr..|..rwrrrrr..|..rrwrrrr..|...rrrrr...|...........',
+  poison: '.....V.....|....V.V....|.....V.....|....nnn....|...nnnnn...|..nnVnnnn..|.nnnnnnVnn.|.nnVnnnnnn.|.nnnnnVnnn.|..nnnnnnn..|...nnnnn...',
+  boue: '...........|...BB......|..BbbB.....|...BB...BB.|......BbbB.|..b...BB...|.bbb.......|bbBbbb.bbb.|bBbbbbbbBbb|bbbbBbbbbbb|.bbbbbbbbb.',
+  toile: 'w....w....w|.w...w...w.|..w..w..w..|...wwwww...|...w.w.w...|wwwwwwwwwww|...w.w.w...|...wwwww...|..w..w..w..|.w...w...w.|w....w....w',
+  flamme: '.....s.....|....ss.....|....sss....|.s..ssss...|.ss.sssss..|.sssswsss..|sssswwwsss.|ssswwwwsss.|.sswwwwss..|..sswwss...|...ssss....',
+  peur: '...........|...wwwww...|..wwwwwww..|.wwnnwnnww.|.wwnnwnnww.|.wwwwwwwww.|.wwwnnnwww.|..wwnnnww..|..wwnnnww..|...wwwww...|...........',
+  plume: '........gg.|......gggg.|.....gGggg.|....gGggg..|...gGgggg..|...Gggg....|..Ggggg....|..Ggg......|.G.........|.G.........|w..........',
+  poing: '...........|..oo.oo....|.ooooooooo.|.ooooooooo.|.oBooBooBo.|.ooooooooo.|ooooooooooo|ooooooooooo|.ooooooooo.|..ooooooo..|...bbbbb...',
+  souche: '...........|..v........|.vVv.......|..v........|..bjjjjjb..|.bjbbbbbjb.|.bjbjjjbjb.|.bjbbbbbjb.|.bbjjjjjbb.|.bBbbBbbBb.|bb.bb.bb.bb',
+  vent: '...........|.....www...|....w...w..|........w..|wwwwwwww...|...........|wwwwwwwww..|.........w.|.www..w..w.|......ww...|...........',
+  tasse: '....w.w....|...w.w.....|....w.w....|...........|.ooooooo...|.ojjjjjooo.|.ooooooo.o.|.ooooooo.o.|.oooooooo..|..ooooo....|.wwwwwww...',
+  spore: '.....V.....|..V.....V..|....vvv....|...vVVVv...|V.vVwwVVv.V|..vVwVVVv..|..vVVVVVv..|...vVVVv..V|.V..vvv....|......V....|...V.......',
+  givre: '.....s.....|..s..s..s..|...s.s.s...|....sss....|.s..sws..s.|sssswwwssss|.s..sws..s.|....sss....|...s.s.s...|..s..s..s..|.....s.....',
+  gland: '.....B.....|.....B.....|...BBBBB...|..BbBbBbB..|.BbBbBbBbB.|..ooooooo..|..ojooooo..|..ojooooo..|...ooooo...|....ooo....|.....b.....',
+  cornes: 'w.........w|w.........w|ww.......ww|.w.......w.|.ww.....ww.|.jjw...wjj.|..www.www..|...wwwww...|..bbbbbbb..|..bnbbbnb..|...bbbbb...',
+  sabots: '..bb...bb..|..bb...bb..|..bb...bb..|.jjjj.jjjj.|.bbbb.bbbb.|.bbbb.bbbb.|.jjjj.jjjj.|.nnnn.nnnn.|nnnnn.nnnnn|nn.nn.nn.nn|...........',
   main: '....w......|....w.w....|..w.w.w.w..|..w.w.w.w..|..wwwwwww..|w.wwwwwww..|wwwwwwwww..|.wwwwwwww..|..wwwwwww..|...wwwww...|...........',
 };
 const cache = {};
@@ -67,13 +83,20 @@ export function montrerEtat({ nom, visage, forme, pv, pvMax, jauge, nomJauge, xp
   texte('nom', nom); if ($('visage').src !== visage) $('visage').src = visage; $('hud').dataset.forme = forme;
   barre('b-vie', pv / pvMax); texte('t-vie', `${Math.ceil(pv)} / ${pvMax}`); barre('b-jauge', jauge / 100); texte('t-jauge', `${nomJauge} ${Math.floor(jauge)}`); barre('b-xp', xp); $('pastille').hidden = !points;
 }
+/** Effets en cours : [{ id, icone, nom, texte, bon, reste, n }]. */
+const pastilles = new Map();
+export function montrerEffets(l) {
+  for (const [id, p] of pastilles) if (!l.some(e => e.id === id)) { p.remove(); pastilles.delete(id); }
+  for (const e of l) { let p = pastilles.get(e.id); if (!p) { p = el('div', 'effet ' + (e.bon ? 'bon' : e.neutre ? '' : 'mauvais')); const i = el('img'); i.src = icone(e.icone); i.alt = e.nom; p.title = `${e.nom}. ${e.texte}`; p.append(i, el('b'), el('span')); pastilles.set(e.id, p); $('effets')[e.bon ? 'prepend' : 'append'](p); }
+    const s = e.reste >= 60 ? `${Math.ceil(e.reste / 60)} min` : `${Math.ceil(e.reste)} s`, n = e.n > 1 ? String(e.n) : ''; if (p.lastChild.textContent !== s) p.lastChild.textContent = s; if (p.children[1].textContent !== n) p.children[1].textContent = n; p.classList.toggle('fin', e.reste < 2); }
+}
 export function montrerQuete(titre, t) { texte('q-titre', titre); texte('q-texte', t); }
 export function montrerBoss(b) { $('boss').hidden = !b; if (b) { texte('boss-nom', b.nom); barre('boss-vie', b.pv / b.pvMax); } }
 export function montrerAgir(t) { const b = $('agir'); b.hidden = !t; if (t) { b.lastElementChild.textContent = t; b.firstElementChild.textContent = lettres.KeyF; } }
 
 let minuteur;
 export function annoncer(titre, sous = '', duree = 3200) { const a = $('annonce'); a.children[0].textContent = titre; a.children[1].textContent = sous; a.classList.add('la'); clearTimeout(minuteur); minuteur = setTimeout(() => a.classList.remove('la'), duree); }
-export function avis(t, bon = false) { const p = el('p', bon ? 'bon' : '', t); $('avis').append(p); while ($('avis').children.length > 3) $('avis').firstChild.remove(); setTimeout(() => p.remove(), 3200); }
+export function avis(t, bon = false, couleur = '') { const p = el('p', bon ? 'bon' : '', t); p.style.color = couleur; $('avis').append(p); while ($('avis').children.length > 3) $('avis').firstChild.remove(); setTimeout(() => p.remove(), 3200); }
 
 // ---------- Textes au-dessus du monde ----------
 const F = $('flottants'), coups = [];
@@ -83,7 +106,7 @@ const reserve = (l, i, faire) => l[i] ||= (() => { const e = faire(); F.append(e
 export function flotter(dt, betes, signes) {
   for (let i = coups.length - 1; i >= 0; i--) { const c = coups[i]; c.t += dt; if (c.t > 0.9) { c.e.remove(); coups.splice(i, 1); continue; } const [x, y] = ecran(c.x, c.y + c.t * 1.6, c.z); c.e.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%) scale(${c.t < 0.1 ? 0.6 + c.t * 5 : 1})`; c.e.style.opacity = c.t > 0.6 ? (0.9 - c.t) / 0.3 : 1; }
   let i = 0;
-  for (const b of betes) { if (i > 11) break; const [x, y, ok] = ecran(b.x, b.y + b.haut + 0.45, b.z); if (!ok) continue; const e = reserve(barres, i++, () => { const d = el('div', 'pv'); d.append(el('span'), el('div')); d.lastChild.append(el('i')); return d; }); e.hidden = false; e.style.transform = `translate(${x - 30}px,${y - 22}px)`; const t = `${b.nom} ${b.niveau}`; if (e.firstChild.textContent !== t) e.firstChild.textContent = t; e.lastChild.firstChild.style.transform = `scaleX(${Math.max(0, b.pv / b.pvMax)})`; }
+  for (const b of betes) { if (i > 11) break; const [x, y, ok] = ecran(b.x, b.y + b.haut + 0.45, b.z); if (!ok) continue; const e = reserve(barres, i++, () => { const d = el('div', 'pv'); d.append(el('span'), el('div')); d.lastChild.append(el('i')); d.append(el('p')); return d; }); e.hidden = false; e.style.transform = `translate(${x - 30}px,${y - 22}px)`; const t = `${b.nom} ${b.niveau}`; if (e.firstChild.textContent !== t) e.firstChild.textContent = t; e.children[1].firstChild.style.transform = `scaleX(${Math.max(0, b.pv / b.pvMax)})`; e.classList.toggle('aieul', !!b.aieul); const f = b.icones || ''; if (e.cle !== f) { e.cle = f; e.lastChild.replaceChildren(...f.split(' ').filter(Boolean).slice(0, 5).map(k => { const i = el('img'); i.src = icone(k); i.alt = ''; return i; })); } }
   for (; i < barres.length; i++) barres[i].hidden = true;
   let j = 0; for (const s of signes) { const [x, y, ok] = ecran(s.x, s.y, s.z); if (!ok) continue; const e = reserve(marqueurs, j++, () => el('div', 'marqueur')); e.hidden = false; if (e.textContent !== s.t) e.textContent = s.t; e.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`; }
   for (; j < marqueurs.length; j++) marqueurs[j].hidden = true;
