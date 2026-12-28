@@ -22,9 +22,9 @@ export class Sons {
     const A = window.AudioContext || window.webkitAudioContext; if (A) { this.monter(new A()); this.regler(this.mode); }
   }
   // 'tout', 'effets' (sans musique) ou 'muet' (plus rien n'est calculé)
-  regler(mode) { this.mode = mode; const c = this.ctx; if (!c) return; this.musique.gain.setTargetAtTime(mode === 'tout' ? 0.85 : 0, c.currentTime, 0.05); if (mode === 'muet') c.suspend(); else if (!this.pauseVoulue) c.resume(); }
+  regler(mode) { this.mode = mode; const c = this.ctx; if (!c) return; this.sortie.gain.cancelScheduledValues(0); this.sortie.gain.value = mode === 'muet' ? 0 : 0.8; this.musique.gain.setTargetAtTime(mode === 'tout' ? 0.85 : 0, c.currentTime, 0.05); if (mode === 'muet') c.suspend(); else if (!this.pauseVoulue) c.resume(); }
   pause(p) { this.pauseVoulue = p; if (this.ctx) p || this.mode === 'muet' ? this.ctx.suspend() : this.ctx.resume(); }
-  jouerMorceau(k) { const m = MORCEAUX[k]; if (m === this.morceau) return; this.morceau = m; if (this.ctx) { this.musique.gain.cancelScheduledValues(this.ctx.currentTime); this.caler(this.ctx.currentTime + 0.1); } }
+  jouerMorceau(k) { const m = MORCEAUX[k]; if (m === this.morceau) return; this.morceau = m; if (this.ctx) { this.caler(this.ctx.currentTime + 0.1); } }
   avancer(dt) {
     this.energie += (this.vise - this.energie) * Math.min(1, dt * 1.5); const c = this.ctx, noire = 60 / this.morceau.tempo, d = noire / 4;
     if (c && c.state === 'running') {

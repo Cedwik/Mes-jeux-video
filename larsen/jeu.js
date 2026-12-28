@@ -24,7 +24,7 @@ const enLigne = () => salon.ouvert, invite = () => salon.ouvert && !salon.hote, 
 // --- Accueil ---
 const OPTIONS = {
   mode: [['seul', 'Seul'], ['ensemble', 'À deux,<br>ensemble'], ['face', 'À deux,<br>face à face'], ['ligne', 'En ligne']],
-  salle: Object.entries(NIVEAUX).map(([k, n]) => [k, n.nom]), buts: [['3', '3'], ['5', '5'], ['9', '9']], bonus: [['oui', 'Avec'], ['non', 'Sans']], son: [['tout', 'Tout'], ['effets', 'Sans musique'], ['muet', 'Coupé']],
+  salle: Object.entries(NIVEAUX).map(([k, n]) => [k, n.nom]), buts: [['3', '3'], ['5', '5'], ['9', '9']], bonus: [['oui', 'Avec'], ['non', 'Sans']], son: [['tout', 'Tous les sons'], ['effets', 'Sans musique'], ['muet', 'Aucun son']],
 };
 function accueil() {
   for (const d of document.querySelectorAll('.rangee')) { const n = d.dataset.nom; d.innerHTML = OPTIONS[n].map(([v, t]) => `<label><input type="radio" name="${n}" value="${v}" ${reglages[n] === v ? 'checked' : ''}><span>${t}${n === 'salle' ? `<small>${reglages.gagnes[v] ? 'déjà gagné' : { garage: 'facile', club: 'corsé', stade: 'féroce' }[v]}</small>` : ''}</span></label>`).join(''); }
@@ -41,7 +41,7 @@ function choisir(k) {
 const aide = m => m === 'ligne' ? aide('seul') : tactile
   ? { seul: 'Glissez un pouce n’importe où pour bouger. Touchez l’écran d’un autre doigt pour l’élan, qui frappe plus fort.', ensemble: 'Joueur 1 sur la moitié gauche de l’écran, joueur 2 sur la droite. Glissez pour bouger, un second doigt pour l’élan.', face: 'Téléphone debout, chacun de son côté de l’écran. Glissez pour bouger, un second doigt pour l’élan.' }[m]
   : { seul: 'Le disque suit la souris, un clic donne l’élan. Au clavier : ZQSD ou les flèches, et Espace. Une manette marche aussi.', ensemble: 'Joueur 1 : ZQSD et Espace. Joueur 2 : flèches et Entrée. Ou une manette chacun.', face: 'Joueur 1 : ZQSD et Espace. Joueur 2 : flèches et Entrée. Ou une manette chacun.' }[m];
-$('#choix').addEventListener('change', e => { const { name, value } = e.target; if (name === 'perso') return choisir(value); if (!(name in OPTIONS)) return; reglages[name] = value; if (name === 'mode') { tourChoix = 0; $('#etat-ligne').hidden = true; dessinerPersos(); dessinerSalon(); } if (name === 'son') changerSon(value); if (enLigne() && salon.hote) majReglages(); garder(); });
+$('#choix').addEventListener('change', e => { const { name, value } = e.target; if (name === 'perso') return choisir(value); if (!(name in OPTIONS)) return; reglages[name] = value; if (name === 'mode') { tourChoix = 0; $('#etat-ligne').hidden = true; dessinerPersos(); dessinerSalon(); } if (name === 'son') { changerSon(value); sons.reveiller(); } if (enLigne() && salon.hote) majReglages(); garder(); });
 $('#choix').addEventListener('click', e => { if (e.target.type === 'button' && e.target.name === 'perso') choisir(e.target.value); });
 $('#choix').addEventListener('submit', e => { e.preventDefault(); sons.reveiller(); if (reglages.mode === 'ligne' && !(enLigne() && salon.hote)) return; jouer(); });
 
@@ -116,7 +116,7 @@ function pause() {
 $('#c-oui').addEventListener('click', () => etat === 'pause' ? pause() : (sons.pause(false), jouer())); $('#c-non').addEventListener('click', () => { if (invite() && etat !== 'fini') salon.fermer(); menu(); });
 $('#b-pause').addEventListener('click', pause); cmd.surPause = pause; addEventListener('keydown', e => { if (e.code === 'Escape' || e.code === 'KeyP') pause(); });
 function changerSon(m) {
-  reglages.son = m; if (m !== 'muet') sonAvant = m; sons.regler(m); garder(); const b = $('#b-son'); b.textContent = m === 'muet' ? 'Son : non' : 'Son : oui'; const q = document.querySelector(`[name=son][value=${m}]`); if (q) q.checked = true;
+  reglages.son = m; if (m !== 'muet') sonAvant = m; sons.regler(m); garder(); const b = $('#b-son'); b.textContent = m === 'muet' ? 'Remettre le son' : 'Couper le son'; const q = document.querySelector(`[name=son][value=${m}]`); if (q) q.checked = true;
 }
 const basculerSon = () => { changerSon(reglages.son === 'muet' ? sonAvant : 'muet'); sons.reveiller(); };
 $('#b-son').addEventListener('click', e => { basculerSon(); e.currentTarget.blur(); }); addEventListener('keydown', e => { if (e.key?.toLowerCase() === 'm' && !e.repeat && !e.target.matches?.('input[type=text]')) basculerSon(); });

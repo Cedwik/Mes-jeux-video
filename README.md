@@ -69,5 +69,6 @@ node commandes.cjs          # clavier, souris, doigts, pause, deux joueurs
 node distance.mjs           # match à distance simulé, avec retard et pertes
 node captures.cjs /tmp      # captures ordinateur et téléphone
 node ecoute.cjs /tmp        # écrit chaque morceau en WAV et mesure les niveaux
+node silence.cjs            # mesure le son émis dans chaque réglage
 node enligne.cjs /tmp       # partie entre trois navigateurs (demande un serveur du paquet npm « peer », voir le fichier) ; ajouter « claude » pour imiter le canal de claude.ai
 ```
