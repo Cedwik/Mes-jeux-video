@@ -10,7 +10,7 @@ import { FORMES, grandcorne, bete, animer, frapper } from './modeles.js';
 import { FICHES, ARMES, BETES, OBJETS, TALENTS, ENIGMES, LEXIQUE, PROLOGUE, xpPour } from './donnees.js';
 import { son, musique, reglerMuet, reglerTension } from './sons.js';
 
-const { $ } = U, VERSION = '0.3', CLE = 'grandcorne';
+const { $ } = U, VERSION = '0.4', CLE = 'grandcorne';
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), alea = (a, b) => a + Math.random() * (b - a);
 const ecart = (a, b) => { let d = (b - a) % 6.2832; if (d > Math.PI) d -= 6.2832; if (d < -Math.PI) d += 6.2832; return d; };
 const FEUILLES = ['#e0702a', '#f0ad3a', '#b93a26', '#93ad4c'], SEVE = ['#7ff0d0', '#bff7e6', '#2f9c84'], RONCE = ['#3b2f38', '#574553', '#d63a2f'], TERRE = ['#b08a58', '#77543a', '#8f918b'];
@@ -93,15 +93,16 @@ function gagnerXp(n) {
   while (E.niveau < 12 && E.xp >= xpPour(E.niveau)) { E.xp -= xpPour(E.niveau); E.niveau++; E.points++; J.pv = pvMax(); son('niveau'); U.annoncer(`Niveau ${E.niveau}`, E.niveau === 4 ? 'Un point de talent, et un troisième sort pour chaque forme.' : 'Un point de talent à placer dans le carnet.'); V.eclats(J.x, J.y + 1, J.z, SEVE, 50, { force: 3, haut: 7, vie: 1.3, grav: 4 }); sauver(); }
 }
 export function subir(n, de) {
+  if (de && J.air && J.y - M.sol(J.x, J.z) > 0.9) { U.chiffre(J.x, J.y + J.haut, J.z, 'Esquivé', 'info'); return; } // un saut passe au-dessus des coups au sol
   if (J.mort || J.repit > 0 || J.saut) return; n *= (1 - tal('ecorce1') * 0.08) * (J.forme === 'ours' ? 0.72 : 1) * (J.ecorce > 0 ? 0.4 : 1); n = Math.max(1, Math.round(n * alea(0.9, 1.1)));
-  J.pv -= n; J.combat = 6; J.ombre = 0; J.eclair = 0.14; J.repit = 0.25; if (J.forme === 'ours') J.jauge.ours = Math.min(100, J.jauge.ours + 9); son('mal'); V.vue.secousse = Math.min(1, V.vue.secousse + 0.4); U.chiffre(J.x, J.y + J.haut, J.z, n, 'recu'); void de; if (J.pv <= 0) mourir();
+  J.pv -= n; J.combat = 6; J.ombre = 0; J.eclair = 0.14; J.repit = 0.25; if (J.forme === 'ours') J.jauge.ours = Math.min(100, J.jauge.ours + 9); son('mal'); V.vue.secousse = Math.min(1, V.vue.secousse + 0.4); U.chiffre(J.x, J.y + J.haut, J.z, n, 'recu'); if (J.pv <= 0) mourir();
 }
 function soigner(n) { const p = Math.min(pvMax() - J.pv, n * (1 + bonus('soin'))); J.pv += Math.max(0, p); return p; }
 function mourir() {
   J.pv = 0; J.mort = 0.001; J.elan = null; son('defaite'); U.annoncer('La Ronce vous étouffe', 'Le vieil arbre vous ramène à lui.', 2600);
   apres.push([2.2, () => $('voile').classList.add('la')], [3, () => { const l = [...E.sources.map((s, i) => s && [M.LIEUX.bois, M.LIEUX.falaises, M.LIEUX.marais][i]).filter(Boolean).map(([x, z]) => [x, z + 4.5]), [80, 128.5]].sort((a, b) => Math.hypot(a[0] - J.x, a[1] - J.z) - Math.hypot(b[0] - J.x, b[1] - J.z))[0]; revenir(l); }]);
 }
-function revenir([x, z]) { Object.assign(J, { x, z, mort: 0, pv: pvMax(), combat: 0, elan: null, saut: null, repit: 1.5, ombre: 0 }); J.jauge.taureau = J.jauge.lynx = 100; J.forme = 'taureau'; montrerForme(); for (const b of betes) if (!b.mort) apaiser(b, true); tirs.splice(0).forEach(t => t.m.removeFromParent()); zones.splice(0).forEach(z => z.marque.fin()); V.recaler(); $('voile').classList.remove('la'); sauver(); }
+function revenir([x, z]) { Object.assign(J, { x, z, air: null, mort: 0, pv: pvMax(), combat: 0, elan: null, saut: null, repit: 1.5, ombre: 0 }); J.jauge.taureau = J.jauge.lynx = 100; J.forme = 'taureau'; montrerForme(); for (const b of betes) if (!b.mort) apaiser(b, true); tirs.splice(0).forEach(t => t.m.removeFromParent()); zones.splice(0).forEach(z => z.marque.fin()); V.recaler(); $('voile').classList.remove('la'); sauver(); }
 function apaiser(b, tout) { b.marque?.fin(); b.marque = null; b.elan = null; b.prep = 0; b.etat = tout ? 'repos' : 'retour'; if (tout) { b.x = b.x0; b.z = b.z0; b.pv = b.pvMax; } if (b.d.boss) for (const a of betes) if (a.enfant && !a.mort) a.mort = 3; }
 
 // ---------- Attaque et sorts ----------
@@ -130,6 +131,15 @@ export function attaquer() {
     if (touche && J.forme === 'ours') { J.jauge.ours = Math.min(100, J.jauge.ours + 13 + touche * 3); J.combat = 6; if (tal('ecorce3')) soigner(pvMax() * 0.03); if (touche) V.vue.secousse = Math.max(V.vue.secousse, 0.25); }
   }]);
 }
+// ---------- Saut : deux cubes de haut, trois à quatre pas de long ----------
+const PESANTEUR = 38, ELAN_SAUT = 12.7;
+export function sauter() { J.veutSauter = 0.14; }
+function decoller() { J.veutSauter = 0; J.air = { v: ELAN_SAUT }; J.sec = [J.x, J.z]; son('saut'); V.eclats(J.x, J.y + 0.1, J.z, TERRE, 7, { force: 2, haut: 1.6 }); }
+function atterrir(h) {
+  J.air = null; J.reposSaut = 0.1;
+  if (M.estEau(J.x, J.z)) { V.eclats(J.x, 1.7, J.z, ['#6fc0bd', '#f1f1ea', '#2f8583'], 30, { force: 3, haut: 7 }); son('plouf'); [J.x, J.z] = J.sec; J.y = M.sol(J.x, J.z); J.repit = 0.6; V.eclats(J.x, J.y + 0.8, J.z, ['#6fc0bd'], 12); return; } // trempé, on ressort d'où l'on vient
+  J.y = h; son('pas'); V.eclats(J.x, J.y + 0.1, J.z, TERRE, 8, { force: 2.4, haut: 1.4 });
+}
 const SORTS = {
   racines() { const c = viser(12) || { x: J.x + Math.sin(J.dir) * 4, z: J.z + Math.cos(J.dir) * 4 }, p = { x: c.x, z: c.z }, t = 3 + tal('seve2'); J.lancer = 0.5; for (const b of betes) if (!b.mort && dist(b, p) < 4 + b.r) { b.cloue = b.d.boss ? t * 0.5 : t; if (b.elan) b.elan = null; blesser(b, force() * (0.7 + tal('seve2') * 0.5)); } for (let k = 0; k < 12; k++) { const a = k * 0.52, x = p.x + Math.cos(a) * 3, z = p.z + Math.sin(a) * 3; V.eclats(x, M.sol(x, z) + 0.2, z, ['#6d4a30', '#93ad4c', '#4c3323'], 5, { haut: 5, force: 1, vie: 0.9 }); } fugaces('racines', p, t); },
   floraison() { J.lancer = 0.5; J.soin = 4; },
@@ -142,7 +152,7 @@ const SORTS = {
   lacerer() { const b = viser(3.4); if (!b) return 'Aucune bête à portée'; J.dir = Math.atan2(b.x - J.x, b.z - J.z); modele.coup = 1; const k = J.ombre > 0 ? 3 : 1; J.ombre = 0; b.plaie = 4; blesser(b, force() * 2 * k); },
 };
 export function lancer(i) {
-  const f = FICHES[J.forme], s = f.sorts[i]; if (!s || J.mort || J.elan || J.saut) return;
+  const f = FICHES[J.forme], s = f.sorts[i]; if (!s || J.mort || J.elan || J.saut || J.air) return;
   const non = m => { son('refus'); U.avis(m); };
   if (s.niveau > E.niveau) return non(`${s.nom} s'apprend au niveau ${s.niveau}`); if (J.rech[s.id] > 0) return; if (J.jauge[J.forme] < s.cout) return non(`Pas assez de ${f.jauge.toLowerCase()}`);
   const refus = SORTS[s.id](); if (refus) return non(refus);
@@ -218,7 +228,7 @@ const HAB = {
 const gens = []; const images = {};
 const objets = []; // tout ce avec quoi on peut agir
 const pierres = [[93, 90], [100, 38], [58, 126]], COFFRES = [[14, 100], [128, 34], [60, 108], [104, 134], [118, 111]], FLEURS = [[46, 101], [30, 100], [40, 114], [48, 80], [22, 86], [18, 108], [44, 132], [35, 78]], BUISSONS = [[87, 108], [72, 100], [94, 122], [42, 90], [96, 78], [110, 42], [104, 112], [24, 98], [120, 48]];
-const souches = [[104.4, 107.2], [120.4, 109.6]];
+const souches = [[104.4, 107.2], [120.2, 110.4]];
 function installer() {
   for (const [id, g] of Object.entries(HAB)) {
     if (id === 'genet' && E.ajonc >= 2) { g.x = 75.5; g.z = 133; g.dir = 1; }
@@ -348,7 +358,7 @@ async function fin() {
 const { h } = U, REPERES = { Village: '#f0ad3a', Donjon: '#cf3f35', Autre: '#7ff0d0' }, imageLandes = new Image();
 let choisi = null, loupe = { x: W.L / 2, z: W.L / 2, k: 1 };
 function voyager(x, z) {
-  $('voile').classList.add('la'); setTimeout(() => { [J.x, J.z] = W.pied(x, z); J.y = M.sol(J.x, J.z); Object.assign(J, { elan: null, saut: null, vitesse: 0 }); VL.suivre(J.x, J.z, true); V.recaler(); sauver(); $('voile').classList.remove('la'); U.annoncer(W.lieu(J.x, J.z), '', 2600); }, 620);
+  $('voile').classList.add('la'); setTimeout(() => { [J.x, J.z] = W.pied(x, z); J.y = M.sol(J.x, J.z); Object.assign(J, { elan: null, saut: null, air: null, vitesse: 0 }); VL.suivre(J.x, J.z, true); V.recaler(); sauver(); $('voile').classList.remove('la'); U.annoncer(W.lieu(J.x, J.z), '', 2600); }, 620);
 }
 function carteLandes() {
   const liste = landes.reperes, texte = liste.map(r => `${r.nom} : case ${r.x}, ${r.z} (${W.lieu(r.x, r.z)})`).join('\n'), b = (t, onclick, calme) => h('button', { type: 'button', className: 'petit' + (calme ? ' calme' : ''), onclick }, t);
@@ -384,7 +394,7 @@ function definirPages() {
     h('h3', {}, 'Besace'), ...[['baie', `Baies : ${E.baies}`, 'Rendent 35 % de votre vie.'], ['fleur', `Fleurs de sève : ${E.fleurs}`, 'Tisane sait quoi en faire.'], ['griffe', `Crocs de loup : ${E.crocs}`, 'Silex les fond avec le fer.']].map(([i, a, b]) => h('div', { className: 'ligne' }, h('img', { src: U.icone(i), alt: '' }), h('div', {}, h('b', {}, a), h('span', {}, b))))]; }
   const carte = () => [U.grandeCarte(J, but()[2], [['Village', 80, 119], ['Arbre-cœur', 80, 74], ['Bois roux', 30, 94], ['Falaises', 118, 26], ['Marais', 136, 100]])];
   const langue = () => [h('h2', {}, 'L\'ohram, la langue des aînés'), h('p', {}, `${E.mots.length} mots appris sur ${Object.keys(LEXIQUE).length}. L'action vient d'abord : « oum ma tou », entends moi toi, je t'entends.`), !E.mots.includes('nar') && h('div', { className: 'ligne' }, h('span', { className: 'mot' }, 'Nar ma'), h('div', {}, h('b', {}, 'Entendu en rêve'), h('span', {}, 'Personne ne veut dire ce que cela signifie.'))), ...Object.keys(LEXIQUE).filter(m => E.mots.includes(m)).map(m => h('div', { className: 'ligne' }, h('span', { className: 'mot' }, m), h('div', {}, LEXIQUE[m]))), E.mots.length < 20 && h('p', { style: 'margin-top:14px' }, 'Les habitants, les pierres levées et les gardiens délivrés connaissent d\'autres mots.')].filter(Boolean);
-  function aide() { const L = U.lettres, tac = document.body.classList.contains('tactile'); return [h('h2', {}, 'Commandes'), ...(tac ? [['Se déplacer', 'Posez le pouce gauche sur l\'écran et glissez.'], ['Tourner la vue', 'Glissez un doigt sur la moitié droite.'], ['Attaquer', 'Gardez le grand bouton appuyé. De près, l\'arme frappe ; de loin, la fronde. L\'arme se choisit dans le Sac.'], ['Changer de forme', 'Touchez un portrait. Touchez-le encore pour redevenir druide.']] : [['Se déplacer', `${L.KeyW} ${L.KeyA} ${L.KeyS} ${L.KeyD} ou les flèches.`], ['Attaquer', 'Espace ou clic gauche, gardé appuyé. De près, l\'arme frappe ; de loin, la fronde. L\'arme se choisit dans le Sac.'], ['Sorts et baies', '1, 2, 3 et 4.'], ['Formes', `${L.KeyQ} pour l'ours, ${L.KeyE} pour le lynx. Encore une fois pour redevenir druide.`], ['Agir', `${L.KeyF} ou Entrée.`], ['Tourner la vue', 'Clic droit et glisser. Molette pour s\'approcher.'], ['Carnet', `${L.KeyC} ou Échap.`]]).map(([a, b]) => h('div', { className: 'ligne' }, h('div', {}, h('b', {}, a), h('span', {}, b)))),
+  function aide() { const L = U.lettres, tac = document.body.classList.contains('tactile'); return [h('h2', {}, 'Commandes'), ...(tac ? [['Se déplacer', 'Posez le pouce gauche sur l\'écran et glissez.'], ['Tourner la vue', 'Glissez un doigt sur la moitié droite.'], ['Sauter', 'Le bouton à la flèche. Deux cubes de haut, et par-dessus les coups au sol.'], ['Attaquer', 'Gardez le grand bouton appuyé. De près, l\'arme frappe ; de loin, la fronde. L\'arme se choisit dans le Sac.'], ['Changer de forme', 'Touchez un portrait. Touchez-le encore pour redevenir druide.']] : [['Se déplacer', `${L.KeyW} ${L.KeyA} ${L.KeyS} ${L.KeyD} ou les flèches.`], ['Sauter', 'Espace. Deux cubes de haut, et par-dessus les coups au sol.'], ['Attaquer', 'Clic gauche ou R, gardé appuyé. De près, l\'arme frappe ; de loin, la fronde. L\'arme se choisit dans le Sac.'], ['Sorts et baies', '1, 2, 3 et 4.'], ['Formes', `${L.KeyQ} pour l'ours, ${L.KeyE} pour le lynx. Encore une fois pour redevenir druide.`], ['Agir', `${L.KeyF} ou Entrée.`], ['Tourner la vue', 'Clic droit et glisser. Molette pour s\'approcher.'], ['Carnet', `${L.KeyC} ou Échap.`]]).map(([a, b]) => h('div', { className: 'ligne' }, h('div', {}, h('b', {}, a), h('span', {}, b)))),
     h('h3', {}, 'Réglages'), h('div', { className: 'ligne' }, h('div', {}, h('b', {}, 'Son et musique')), h('button', { type: 'button', className: 'petit', onclick: () => { options.muet = !options.muet; reglerMuet(options.muet); garderOptions(); U.rafraichir(); } }, options.muet ? 'Coupés' : 'Activés')),
     h('div', { className: 'ligne' }, h('div', {}, h('b', {}, 'Finesse de l\'image'), h('span', {}, 'Baissez-la si le jeu saccade.')), h('button', { type: 'button', className: 'petit', onclick: () => { options.qualite = (options.qualite + 2) % 3; V.reglerQualite(options.qualite); if (landes) VL.ouvrir(); garderOptions(); U.rafraichir(); } }, ['Légère', 'Moyenne', 'Haute'][options.qualite])),
     h('div', { className: 'ligne' }, h('div', {}, h('b', {}, landes ? 'Revenir au départ' : 'Revenir au village'), h('span', {}, landes ? 'Au bout ouest de la grand-route.' : 'Si vous êtes bloqué. Rien n\'est perdu.')), h('button', { type: 'button', className: 'petit calme', disabled: J.combat > 0 || !!J.mort, onclick: () => { U.fermerCarnet(); if (landes) voyager(...W.DEPART); else revenir([80, 128.5]); } }, 'Rentrer')),
@@ -401,14 +411,15 @@ const tactile = v => { if (document.body.classList.toggle('tactile', v)) $('manc
 function brancher() {
   U.creerActions([
     ...['taureau', 'ours', 'lynx'].map(f => ({ id: f, classe: 'forme', touche: f === 'ours' ? U.lettres.KeyQ : f === 'lynx' ? U.lettres.KeyE : '', debut: () => !bloque() && (f === 'taureau' && J.forme === f || changer(f)) })),
-    { id: 'attaque', classe: 'attaque sep', touche: 'Espace', debut: () => { tape = true; }, fin: () => { tape = false; } },
+    { id: 'attaque', classe: 'attaque sep', touche: 'Clic', debut: () => { tape = true; }, fin: () => { tape = false; } },
+    { id: 'saut', classe: 'saut', touche: 'Espace', debut: () => !bloque() && sauter() },
     ...[0, 1, 2].map(i => ({ id: 's' + i, touche: String(i + 1), debut: () => !bloque() && lancer(i) })), { id: 'baie', classe: 'baie', touche: '4', debut: () => !bloque() && manger() },
   ]);
   $('agir').onclick = agir; $('ouvrir').onclick = () => enJeu && U.ouvrirCarnet(E.points ? 1 : 0); $('quete').onclick = () => enJeu && U.ouvrirCarnet(0); $('mini').style.pointerEvents = 'auto'; $('mini').onclick = () => enJeu && U.ouvrirCarnet(landes ? 0 : 3);
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return; const c = e.code; if (U.enDialogue()) { const n = +c.replace('Digit', '') - 1, b = $('d-choix').children[n]; if (b && !e.repeat) b.click(); return; }
     if (c === 'Escape' || c === 'KeyC') { if (e.repeat || !enJeu) return; if (U.carnetOuvert()) U.fermerCarnet(); else U.ouvrirCarnet(E.points ? 1 : 0); return; }
-    if (bloque()) return; if (e.pointerType !== 'touch') tactile(false); touches.add(c); if (/^Arrow|Space/.test(c)) e.preventDefault(); if (e.repeat) return;
+    if (bloque()) return; if (e.pointerType !== 'touch') tactile(false); touches.add(c); if (/^Arrow|Space/.test(c)) e.preventDefault(); if (e.repeat) return; if (c === 'Space') sauter();
     if (/^Digit[123]$/.test(c)) lancer(+c[5] - 1); if (c === 'Digit4') manger(); if (c === 'KeyQ') changer('ours'); if (c === 'KeyE') changer('lynx'); if (c === 'KeyF' || c === 'Enter') { e.preventDefault(); agir(); }
   });
   addEventListener('keyup', e => touches.delete(e.code)); addEventListener('blur', () => { touches.clear(); tape = false; lacherManche(); });
@@ -432,7 +443,7 @@ function lacherManche() { Object.assign(manche, { id: null, x: 0, y: 0 }); $('ma
 export const pilote = { x: 0, z: 0, tape: false, actif: false }; // commandes des essais automatiques, en repère du monde
 export function maj(dt) {
   E.temps += dt; J.temps += dt; for (let i = apres.length - 1; i >= 0; i--) { apres[i][0] -= dt; if (apres[i][0] <= 0) apres.splice(i, 1)[0][1](); }
-  const f = FICHES[J.forme]; for (const k in J.rech) J.rech[k] = Math.max(0, J.rech[k] - dt); for (const k of ['rep', 'frappe', 'lancer', 'ecorce', 'ombre', 'combat', 'repit', 'eclair']) J[k] = Math.max(0, (J[k] || 0) - dt);
+  const f = FICHES[J.forme]; for (const k in J.rech) J.rech[k] = Math.max(0, J.rech[k] - dt); for (const k of ['rep', 'frappe', 'lancer', 'ecorce', 'ombre', 'combat', 'repit', 'eclair', 'veutSauter', 'reposSaut']) J[k] = Math.max(0, (J[k] || 0) - dt);
   const v = 1 + bonus('regen'); J.jauge.taureau = Math.min(100, J.jauge.taureau + dt * 7 * v * (1 + tal('seve1') * 0.25)); J.jauge.lynx = Math.min(100, J.jauge.lynx + dt * 15 * v); if (!J.combat) J.jauge.ours = Math.max(J.forme === 'ours' ? 20 : 0, J.jauge.ours - dt * 4);
   if (J.soin > 0 && !J.mort) { const a = Math.ceil(J.soin); J.soin -= dt; soigner(pvMax() * 0.1 * dt); if (Math.ceil(J.soin) < a) { U.chiffre(J.x, J.y + J.haut, J.z, `+${Math.round(pvMax() * 0.1 * (1 + bonus('soin')))}`, 'soin'); V.eclats(J.x, J.y + 1, J.z, ['#a6f0a0', '#dd92bd', '#7ff0d0'], 8, { grav: -1, haut: 2, force: 1, large: 1.4 }); } }
   if (J.mort) J.mort += dt; else if (!J.combat) J.pv = Math.min(pvMax(), J.pv + pvMax() * 0.045 * dt);
@@ -440,8 +451,9 @@ export function maj(dt) {
   let mx = 0, mz = 0;
   if (!J.mort && !bloque()) {
     if (pilote.actif) { mx = pilote.x; mz = pilote.z; } else { const t = (...c) => c.some(k => touches.has(k)) ? 1 : 0, x = manche.x || t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft'), y = manche.y || t('KeyS', 'ArrowDown') - t('KeyW', 'ArrowUp'), a = V.vue.angle; mx = x * Math.cos(a) + y * Math.sin(a); mz = -x * Math.sin(a) + y * Math.cos(a); }
-    if (tape || touches.has('Space') || pilote.tape) attaquer();
+    if (tape || touches.has('KeyR') || pilote.tape) attaquer();
   }
+  if (J.veutSauter > 0 && !J.air && !J.reposSaut && !J.mort && !J.elan && !J.saut && !bloque()) decoller();
   let l = Math.hypot(mx, mz); if (l < 0.15) l = 0; else { mx /= l; mz /= l; l = Math.min(1, l); }
   if (J.elan) {
     const e = J.elan; e.t -= dt; const bouge = M.bouger(J, Math.sin(e.dir) * e.v * dt, Math.cos(e.dir) * e.v * dt, J.r); J.vitesse = 14; V.eclats(J.x, J.y + 0.3, J.z, TERRE, 2, { force: 1.5, haut: 2.5 });
@@ -452,10 +464,11 @@ export function maj(dt) {
     if (k >= 1) { J.saut = null; J.y = y1; J.repit = 0.15; const m = (J.ombre > 0 ? 3 : 1) * (1 + tal('griffe3')); let t = 0; for (const b of visables(2.2)) { blesser(b, force() * 1.2 * m); t = 1; } if (t) J.ombre = 0; V.eclats(J.x, J.y + 0.1, J.z, FEUILLES, 10, { force: 4, haut: 2 }); }
   } else {
     const vit = f.vitesse * (1 + bonus('vitesse') + (J.forme === 'lynx' ? tal('griffe2') * 0.08 : 0)) * (J.lancer > 0 ? 0.35 : 1) * (J.frappe > 0 && genreArme() === 'deuxmains' ? 0.55 : 1) * (J.rep > 0 && J.forme !== 'lynx' ? 0.72 : 1) * l, ox = J.x, oz = J.z;
-    if (l) { if (J.frappe <= 0 && J.rep <= f.attaque.recharge * 0.5) J.dir += ecart(J.dir, Math.atan2(mx, mz)) * Math.min(1, dt * 13); M.bouger(J, mx * vit * dt, mz * vit * dt, J.r); }
-    J.vitesse = Math.hypot(J.x - ox, J.z - oz) / dt; for (const b of betes) if (!b.mort && !b.vol) { const d = dist(b, J), t = b.r * 0.85 + J.r; if (d < t && d > 0.01 && Math.abs(b.y - J.y) < 2) M.bouger(J, (J.x - b.x) / d * (t - d) * 0.5, (J.z - b.z) / d * (t - d) * 0.5, J.r); }
+    if (l) { if (J.frappe <= 0 && J.rep <= f.attaque.recharge * 0.5) J.dir += ecart(J.dir, Math.atan2(mx, mz)) * Math.min(1, dt * 13); if (J.air) M.voler(J, mx * vit * dt, mz * vit * dt, J.r, J.y, rochers.length ? M.creuxDuBois : undefined); else M.bouger(J, mx * vit * dt, mz * vit * dt, J.r); }
+    J.vitesse = Math.hypot(J.x - ox, J.z - oz) / dt; for (const b of betes) if (!b.mort && !b.vol) { const d = dist(b, J), t = b.r * 0.85 + J.r; if (!J.air && d < t && d > 0.01 && Math.abs(b.y - J.y) < 2) M.bouger(J, (J.x - b.x) / d * (t - d) * 0.5, (J.z - b.z) / d * (t - d) * 0.5, J.r); }
   }
-  if (!J.saut) J.y += (M.sol(J.x, J.z) - J.y) * Math.min(1, dt * 16);
+  if (J.air) { J.air.v -= PESANTEUR * dt; J.y += J.air.v * dt; const h = M.sol(J.x, J.z); if (J.air.v <= 0 && J.y <= h) atterrir(h); }
+  else if (!J.saut) J.y += (M.sol(J.x, J.z) - J.y) * Math.min(1, dt * 16);
   for (const b of [...betes]) majBete(b, dt);
   // projectiles
   for (let i = tirs.length - 1; i >= 0; i--) {
@@ -473,7 +486,7 @@ export function maj(dt) {
   for (const g of gens) { g.vise = Math.max(0, (g.vise || 0) - dt); const c = Math.hypot(g.x - J.x, g.z - J.z) < 5 ? Math.atan2(J.x - g.x, J.z - g.z) : g.dir; g.m.racine.rotation.y += ecart(g.m.racine.rotation.y, c) * Math.min(1, dt * 4); if (Math.hypot(g.x - J.x, g.z - J.z) < 40) animer(g.m, dt, { temps: E.temps + g.x }); }
   if (V.flamme) V.flamme.scale.set(1 + Math.sin(E.temps * 11) * 0.06, 1 + Math.sin(E.temps * 8.3) * 0.16, 1);
   const bout = 'taureau' === J.forme; modele.racine.position.set(J.x, J.y, J.z); modele.racine.rotation.y = J.dir; modele.mat.emissive.set(J.eclair > 0 ? '#ff5030' : J.ecorce > 0 ? '#4a3a10' : '#000'); modele.mat.transparent = J.ombre > 0; modele.mat.opacity = J.ombre > 0 ? 0.42 : 1;
-  animer(modele, dt, { vitesse: J.vitesse, temps: E.temps, lancer: bout ? Math.min(1, J.lancer * 3) : 0, mort: J.mort });
+  animer(modele, dt, { vitesse: J.vitesse, temps: E.temps, lancer: bout ? Math.min(1, J.lancer * 3) : 0, mort: J.mort, air: J.air ? Math.max(-1, Math.min(1, J.air.v / ELAN_SAUT)) || 0.01 : 0 });
   if (Math.random() < dt * 5) { const x = J.x + alea(-14, 14), z = J.z + alea(-14, 14); V.eclats(x, M.sol(x, z) + 7, z, FEUILLES, 1, { force: 1.4, haut: -0.4, grav: 0.5, vie: 5, taille: 0.17 }); }
   derniere += dt; if (derniere > 8) { derniere = 0; sauver(); }
 }
@@ -485,7 +498,7 @@ let mini = 0;
 function afficher(dt) {
   const f = FICHES[J.forme]; U.montrerEtat({ nom: `${f.nom}, niveau ${E.niveau}`, visage: visages[J.forme], forme: J.forme, pv: J.pv, pvMax: pvMax(), jauge: J.jauge[J.forme], nomJauge: f.jauge, xp: E.niveau >= 12 ? 1 : E.xp / xpPour(E.niveau), points: E.points });
   const [t, x, b] = but(); U.montrerQuete(t, x); const ouvertes = formes(); for (const k of ['taureau', 'ours', 'lynx']) U.montrerAction(k, { image: visages[k], nom: FICHES[k].nom, actif: J.forme === k, cache: !ouvertes.includes(k) || ouvertes.length === 1 });
-  const arme = J.forme === 'taureau' && (viser(3.4) || !viser(f.attaque.portee)) ? ARMES[genreArme()] : f.attaque; U.montrerAction('attaque', { image: U.icone(arme.icone), nom: arme.nom }); f.sorts.forEach((s, i) => U.montrerAction('s' + i, { image: U.icone(s.icone), nom: s.nom, reste: J.rech[s.id] || 0, total: s.recharge, manque: J.jauge[J.forme] < s.cout, verrou: s.niveau > E.niveau })); U.montrerAction('baie', { image: U.icone('baie'), nom: 'Manger des baies', reste: J.rech.baie || 0, total: 9, manque: !E.baies, nombre: String(E.baies) });
+  const arme = J.forme === 'taureau' && (viser(3.4) || !viser(f.attaque.portee)) ? ARMES[genreArme()] : f.attaque; U.montrerAction('saut', { image: U.icone('saut'), nom: 'Sauter' }); U.montrerAction('attaque', { image: U.icone(arme.icone), nom: arme.nom }); f.sorts.forEach((s, i) => U.montrerAction('s' + i, { image: U.icone(s.icone), nom: s.nom, reste: J.rech[s.id] || 0, total: s.recharge, manque: J.jauge[J.forme] < s.cout, verrou: s.niveau > E.niveau })); U.montrerAction('baie', { image: U.icone('baie'), nom: 'Manger des baies', reste: J.rech.baie || 0, total: 9, manque: !E.baies, nombre: String(E.baies) });
   U.montrerAgir(proche && !bloque() ? proche.verbe() : ''); const boss = betes.find(a => a.d.boss && !a.mort && !['repos', 'retour'].includes(a.etat)); U.montrerBoss(boss); reglerTension(J.combat > 0 ? 1 : 0);
   const signes = gens.filter(g => (g.id === 'bruyere' && (E.etape === 0 || E.etape === 2 || E.etape === 6 && !E.aveu)) || (g.id === 'tisane' && (E.tisane === 0 || E.tisane === 1 && E.fleurs >= 5)) || (g.id === 'silex' && (E.silex === 0 || E.silex === 1 && E.crocs >= 6)) || (g.id === 'ajonc' && (E.ajonc === 0 || E.ajonc === 2)) || (g.id === 'genet' && E.ajonc < 2)).filter(g => Math.hypot(g.x - J.x, g.z - J.z) < 34).map(g => ({ x: g.x, y: M.sol(g.x, g.z) + g.m.haut + 0.7, z: g.z, t: '!' }));
   U.flotter(dt, betes.filter(a => !a.mort && !a.d.boss && (a.vu > 0 || a.etat !== 'repos') && dist(a, J) < 22), bloque() ? [] : signes);
@@ -537,5 +550,5 @@ function demarrer() {
   if (p) { $('continuer').hidden = false; $('continuer').textContent = `Continuer au niveau ${p.niveau}`; $('continuer').onclick = () => commencerPartie(p); }
   $('landes').onclick = commencerLandes; let sur = !p; $('nouvelle').onclick = () => { if (!sur) { sur = true; $('nouvelle').textContent = 'Effacer et recommencer'; return; } commencerPartie(null); }; requestAnimationFrame(boucle);
 }
-window.jeu = { habiller, creer: creerBete, modele: () => modele, get E() { return E; }, J, M, V, U, W, VL, commencerLandes, voyager, betes, pilote, horloge, maj, image, changer, finirReve, lancer, attaquer, manger, agir, commencerPartie, but, objets, rochers, pontsFaits, zones, tirs, get proche() { return proche; }, FICHES };
+window.jeu = { habiller, creer: creerBete, modele: () => modele, get E() { return E; }, J, M, V, U, W, VL, commencerLandes, voyager, betes, pilote, horloge, maj, image, changer, finirReve, lancer, attaquer, sauter, manger, agir, commencerPartie, but, objets, rochers, pontsFaits, zones, tirs, get proche() { return proche; }, FICHES };
 setTimeout(() => { try { demarrer(); } catch (e) { console.error(e); $('attente').textContent = 'La 3D ne démarre pas sur ce navigateur. Essayez avec une version récente de Chrome, Firefox ou Safari.'; } }, 30);

@@ -124,6 +124,14 @@ export function bouger(e, dx, dz, r = 0.4) {
   }
   return Math.hypot(e.x - ox, e.z - oz) > 1e-4;
 }
+/** Comme bouger, mais en l'air à la hauteur y : on passe au-dessus de tout ce qui est plus bas, eau comprise. */
+export function voler(e, dx, dz, r, y, interdit = () => false) {
+  const libre = (x, z) => !interdit(x, z) && [[r, r], [-r, r], [r, -r], [-r, -r]].every(([a, b]) => sol(x + a, z + b) <= y + 0.2), ox = e.x, oz = e.z;
+  if (dx && libre(e.x + dx, e.z)) e.x += dx; if (dz && libre(e.x, e.z + dz)) e.z += dz;
+  for (const o of autour(e.x, e.z)) { const vx = e.x - o.x, vz = e.z - o.z, d = Math.hypot(vx, vz) || 0.01, m = o.r + r - d; if (m > 0) { const nx = e.x + vx / d * m, nz = e.z + vz / d * m; if (libre(nx, nz)) { e.x = nx; e.z = nz; } else { e.x = ox; e.z = oz; } } }
+}
+/** Creux de la source du bois : tant que les rochers fendus tiennent, on n'y saute pas du haut des parois. */
+export const creuxDuBois = (x, z) => !pays && (Math.hypot(x - 22, z - 64) < 12.5 || versSegment(x, z, [22, 64], [35, 73])[0] < 4.5);
 /** Point d'arrivée d'un bond : le plus loin possible sur `portee`, à quatre cubes de dénivelé au plus. */
 export function arriveeBond(x, z, dir, portee, interdit = () => false) {
   const h = sol(x, z);

@@ -65,6 +65,7 @@ Les grandes landes (bouton de l'accueil) : une carte de 9 600 cases de côté, 3
 Essais, dans `outils/grandcorne/` :
 
 - `node traversee.mjs` : marche par chaque route des grandes landes et donne la durée.
+- `node saut.mjs` : vérifie que le saut n'ouvre aucun lieu de la vallée avant son heure.
 - `node pieges.mjs` : parcourt toutes les cases des grandes landes et compte celles dont on ne revient pas.
 
 
