@@ -20,7 +20,7 @@ export class Commandes {
     const fin = e => { const d = this.doigts.get(e.pointerId); if (!d) return; if (e.type === 'pointerup' && d.manche && d.loin < 12 && performance.now() - d.t < 220) this.elan[d.j] = true; d.el?.remove(); this.doigts.delete(e.pointerId); };
     canvas.addEventListener('pointerup', fin); canvas.addEventListener('pointercancel', fin); canvas.addEventListener('contextmenu', e => e.preventDefault());
     addEventListener('keydown', e => {
-      if (!this.actif) return; const j = ELANS.findIndex(l => l.includes(e.code)), dir = TOUCHES.some(t => t[e.code]); if (j < 0 && !dir) return; e.preventDefault(); this.souris = null; if (j >= 0 && !e.repeat) this.elan[this.mode === 'seul' ? 0 : j] = true; this.enfoncees.add(e.code);
+      if (!this.actif || e.target.matches?.('input')) return; const j = ELANS.findIndex(l => l.includes(e.code)), dir = TOUCHES.some(t => t[e.code]); if (j < 0 && !dir) return; e.preventDefault(); this.souris = null; if (j >= 0 && !e.repeat) this.elan[this.mode === 'seul' ? 0 : j] = true; this.enfoncees.add(e.code);
     });
     addEventListener('keyup', e => this.enfoncees.delete(e.code)); addEventListener('blur', () => this.vider());
   }
@@ -33,7 +33,7 @@ export class Commandes {
     for (const d of this.doigts.values()) if (d.j === k && d.manche) { const a = (d.x - d.x0) / 42, b = (d.y - d.y0) / 42; if (Math.hypot(a, b) > 0.16) { x += a; y += b; } }
     const g = [...(navigator.getGamepads?.() || [])].filter(Boolean)[k];
     if (g) { if (Math.hypot(g.axes[0], g.axes[1]) > 0.2) { x += g.axes[0]; y += g.axes[1]; } const b = [0, 1, 2, 5, 7].some(i => g.buttons[i]?.pressed); if (b && !this.boutons[k].b) this.elan[k] = true; this.boutons[k].b = b; const s = g.buttons[9]?.pressed; if (s && !this.boutons[k].s) this.surPause?.(); this.boutons[k].s = s; }
-    if (this.salle.portrait) { o.mx = -y; o.mz = x; } else { o.mx = x; o.mz = y; }
+    if (this.salle.portrait) { const s = this.salle.cote ? -1 : 1; o.mx = -y * s; o.mz = x * s; } else { o.mx = x; o.mz = y; }
     if (this.souris && k === 0 && !x && !y) { const v = this.salle.viser(...this.souris), dx = v.x - j.x, dz = v.z - j.z, d = Math.hypot(dx, dz); if (d > 0.08) { const q = Math.min(1, d / 0.8) / d; o.mx = dx * q; o.mz = dz * q; } }
     if (this.elan[k]) {
       this.elan[k] = false; o.elan = true; const s = j.eq ? -1 : 1;

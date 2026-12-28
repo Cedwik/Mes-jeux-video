@@ -19,12 +19,12 @@ function boisTexture() {
 const BOIS = boisTexture(), cache = new Map();
 export const peint = (couleur, brillance = 22) => {
   const k = couleur + '/' + brillance;
-  if (!cache.has(k)) cache.set(k, new THREE.MeshPhongMaterial({ color: couleur, map: BOIS, shininess: brillance, specular: 0x4a4038 }));
+  if (!cache.has(k)) cache.set(k, new THREE.MeshStandardMaterial({ color: couleur, map: BOIS, roughness: brillance > 30 ? 0.3 : 0.44, envMapIntensity: 0.75 }));
   return cache.get(k);
 };
 // Réunit en un seul maillage les pièces peintes d'un groupe qui bougent ensemble (moins d'appels de dessin sur téléphone).
 // Une pièce animée à part porte userData.anime.
-const FONDU = new THREE.MeshPhongMaterial({ map: BOIS, vertexColors: true, shininess: 30, specular: 0x4a4038 });
+const FONDU = new THREE.MeshStandardMaterial({ map: BOIS, vertexColors: true, roughness: 0.38, envMapIntensity: 0.75 });
 export function fondre(groupe) {
   const l = groupe.children.filter(m => m.isMesh && !m.userData.anime && [...cache.values()].includes(m.material)); if (l.length < 2) return groupe;
   const P = [], N = [], U = [], C = [], I = []; let base = 0;
@@ -41,9 +41,10 @@ export const boule = (r, couleur, x = 0, y = 0, z = 0, e = [1, 1, 1]) => { const
 const cone = (r, h, couleur, x, y, z, rx = 0, rz = 0) => { const m = ombre(new THREE.Mesh(new THREE.ConeGeometry(r, h, 14), peint(couleur))); m.position.set(x, y, z); m.rotation.set(rx, 0, rz); return m; };
 const capsule = (r, l, couleur, x, y, z, rx = 0, rz = 0) => { const m = ombre(new THREE.Mesh(new THREE.CapsuleGeometry(r, l, 6, 14), peint(couleur))); m.position.set(x, y, z); m.rotation.set(rx, 0, rz); return m; };
 
-function yeux(tete, y, z, ecart, r = 0.075) {
+function yeux(tete, y, z, ecart, r = 0.075, sourcil = 0x3a2018, fache = 0.25) {
   for (const s of [-1, 1]) {
     tete.add(boule(r * 1.55, 0xfff6e4, s * ecart, y, z - 0.02, [1, 1.15, 0.6]), boule(r, 0x1a1116, s * ecart * 0.92, y, z + 0.055, [1, 1.1, 0.7]), boule(r * 0.32, 0xffffff, s * ecart * 0.92 + 0.025, y + 0.035, z + 0.11));
+    const q = capsule(r * 0.32, r * 1.5, sourcil, s * ecart, y + r * 2.05, z + 0.03, 0, Math.PI / 2 + s * fache); tete.add(q);
   }
 }
 // Chaque musicien regarde vers +z. Renvoie le groupe et les morceaux à animer.
@@ -70,7 +71,7 @@ const FAIRE = {
     corps.add(tour([[0, 0], [0.29, 0], [0.34, 0.06], [0.33, 0.44], [0.38, 0.6]], 0x274b63), tour([[0.38, 0.6], [0.36, 0.76], [0.18, 0.96], [0, 0.98]], 0xd9cdbd), boule(0.14, 0xfffaf0, 0, 0.36, -0.36));
     tete.add(boule(0.34, 0xd9cdbd, 0, 0.18, 0, [1, 1.05, 1]), boule(0.055, 0xd9707a, 0, 0.17, 0.36), boule(0.13, 0xfffaf0, 0, 0.07, 0.27, [1.3, 0.8, 0.8]));
     for (const s of [-1, 1]) tete.add(capsule(0.1, 0.5, 0xd9cdbd, s * 0.17, 0.76, -0.04, -0.1, -s * 0.2), capsule(0.05, 0.4, 0xe0929a, s * 0.17, 0.77, 0.05, -0.1, -s * 0.2));
-    yeux(tete, 0.27, 0.27, 0.14);
+    yeux(tete, 0.27, 0.27, 0.14, 0.075, 0x8a7a6c, -0.2);
     return { corps, tete, bras: [0.38, 0.68, 0xd9cdbd, 0.1] };
   },
   igor(eq) {
@@ -79,10 +80,20 @@ const FAIRE = {
     tete.add(boule(0.38, 0xe9cfa4, 0, 0.2, 0.02, [1.02, 1, 1]), cone(0.17, 0.34, 0xe9cfa4, 0, 0.13, 0.42, Math.PI / 2), boule(0.075, 0x241510, 0, 0.13, 0.6));
     for (let a = 0; a < 7; a++) { const t = -0.55 + a * 0.42; tete.add(cone(0.1, 0.42, a % 2 ? 0xd13f7a : 0x5b3a2c, 0, 0.24 + Math.cos(t) * 0.47, -Math.sin(t) * 0.47, -t)); }
     for (const s of [-1, 1]) for (let a = 0; a < 5; a++) { const t = 0.35 + a * 0.42; tete.add(cone(0.09, 0.34, 0x5b3a2c, s * 0.22, 0.22 + Math.cos(t) * 0.42, -Math.sin(t) * 0.42, -t, -s * 0.4)); }
-    yeux(tete, 0.29, 0.31, 0.16);
+    yeux(tete, 0.29, 0.31, 0.16, 0.075, 0x2a1410, 0.5);
     return { corps, tete, bras: [0.5, 0.7, 0x2b2430, 0.12] };
   },
 };
+
+// Une guitare en deux tours de main : caisse chantournée, manche, chevilles.
+function guitare(caisseC, plaque, long = 1) {
+  const f = new THREE.Shape(); f.moveTo(0, -0.34); f.bezierCurveTo(0.42, -0.36, 0.34, 0, 0.17, 0.02); f.bezierCurveTo(0.2, 0.1, 0.38, 0.12, 0.27, 0.36); f.bezierCurveTo(0.16, 0.26, 0.1, 0.22, 0, 0.24); f.bezierCurveTo(-0.1, 0.22, -0.16, 0.26, -0.27, 0.4); f.bezierCurveTo(-0.38, 0.12, -0.2, 0.1, -0.17, 0.02); f.bezierCurveTo(-0.34, 0, -0.42, -0.36, 0, -0.34);
+  const g = new THREE.Group(), piece = (geo, c, x, y, z) => { const m = ombre(new THREE.Mesh(geo, peint(c, 40))); m.position.set(x, y, z); g.add(m); return m; };
+  piece(new THREE.ExtrudeGeometry(f, { depth: 0.07, bevelSize: 0.025, bevelThickness: 0.025, bevelSegments: 2, curveSegments: 10 }), caisseC, 0, 0, 0); piece(new THREE.CircleGeometry(0.13, 20), plaque, 0.03, -0.08, 0.1); piece(new THREE.BoxGeometry(0.075, 0.75 * long, 0.05), 0x8a5a34, 0, 0.18 + 0.375 * long, 0.09); piece(new THREE.BoxGeometry(0.15, 0.2, 0.05), 0x2a1a1c, 0, 0.26 + 0.75 * long, 0.08);
+  for (const s of [-1, 1]) for (const k of [0, 1]) piece(new THREE.SphereGeometry(0.03, 8, 6), 0xf3e2c0, s * 0.09, 0.22 + 0.75 * long + k * 0.09, 0.08); return fondre(g);
+}
+const micro = () => { const g = new THREE.Group(); g.add(capsule(0.045, 0.24, 0x2a1a1c, 0, 0, 0), boule(0.1, 0xd8d2c6, 0, 0.2, 0)); return fondre(g); };
+const baguette = () => { const g = new THREE.Group(); g.add(capsule(0.03, 0.62, 0xe8c98e, 0, 0.2, 0), boule(0.05, 0xe8c98e, 0, 0.55, 0)); return fondre(g); };
 
 export function musicien(perso, eq) {
   const g = new THREE.Group(), { corps, tete, bras: [bx, by, bc, br] } = FAIRE[perso](eq); corps.add(tete); g.add(corps);
@@ -90,7 +101,10 @@ export function musicien(perso, eq) {
   const f = ombre(new THREE.Mesh(new THREE.TorusGeometry(perso === 'berthe' ? 0.33 : 0.25, 0.1, 10, 24), peint(COULEURS.equipes[eq], 30)));
   f.rotation.x = Math.PI / 2; f.position.y = tete.position.y - 0.06; corps.add(f);
   const bras = [-1, 1].map(s => { const b = new THREE.Group(); b.position.set(s * bx * 0.9, by, 0); b.add(capsule(br, 0.24, bc, s * 0.06, -0.17, 0), boule(br * 1.25, bc, s * 0.09, -0.36, 0.02)); b.rotation.z = s * 0.45; corps.add(b); return b; });
-  [corps, tete, ...bras].forEach(fondre); return { groupe: g, corps, tete, bras };
+  [corps, tete, ...bras].forEach(fondre);
+  if (perso === 'gaspard') { const m = micro(); m.position.set(0.14, -0.4, 0.13); m.rotation.x = 0.7; bras[1].add(m); }
+  if (perso === 'berthe') bras.forEach((b, i) => { const m = baguette(); m.position.set((i ? 1 : -1) * 0.12, -0.42, 0.12); m.rotation.set(1.05, 0, i ? 0.35 : -0.35); b.add(m); });
+  if (perso === 'lupin' || perso === 'igor') { const l = perso === 'lupin', m = guitare(l ? 0xc02f3c : 0x2fa39a, l ? 0xf3e2c0 : 0x1c1220, l ? 0.85 : 1.1); m.scale.setScalar(l ? 0.85 : 0.95); m.position.set(0.04, l ? 0.5 : 0.52, l ? 0.36 : 0.56); m.rotation.set(-0.12, 0, l ? 1.05 : 1.1); corps.add(m); } return { groupe: g, corps, tete, bras };
 }
 
 // Le disque : une peau de tambour cerclée de lumière.
@@ -100,7 +114,7 @@ export function tambour(eq) {
   for (let k = 0; k < 12; k++) for (const [a, b] of [[34, 66], [73, 106]]) { g.save(); g.rotate(k * Math.PI / 6); g.beginPath(); g.arc(0, 0, b, 0.05, Math.PI / 6 - 0.05); g.arc(0, 0, a, Math.PI / 6 - 0.08, 0.08, true); g.closePath(); g.globalAlpha = b > 80 ? 0.95 : 0.75; g.fill(); g.restore(); }
   g.globalAlpha = 1; g.strokeStyle = col[0]; g.lineWidth = 14; g.beginPath(); g.arc(0, 0, 118, 0, 7); g.stroke();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  const o = new THREE.Group(), dessus = new THREE.Mesh(new THREE.CircleGeometry(1, 40), new THREE.MeshBasicMaterial({ map: t })); dessus.rotation.x = -Math.PI / 2; dessus.position.y = 0.27;
+  const o = new THREE.Group(), dessus = new THREE.Mesh(new THREE.CircleGeometry(1, 40), new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(1.12, 1.12, 1.12) })); dessus.rotation.x = -Math.PI / 2; dessus.position.y = 0.27;
   const bord = ombre(tour([[0.94, 0], [1, 0.04], [1, 0.12], [0.95, 0.15], [0.95, 0.19], [1, 0.21], [1, 0.26], [0.97, 0.275]], COULEURS.equipes[eq], 40));
-  bord.material = new THREE.MeshPhongMaterial({ color: COULEURS.equipes[eq], emissive: COULEURS.equipes[eq], emissiveIntensity: 0.55 }); o.add(bord, dessus); o.dessus = dessus; o.bord = bord; return o;
+  bord.material = new THREE.MeshStandardMaterial({ color: COULEURS.equipes[eq], emissive: COULEURS.equipes[eq], emissiveIntensity: 1.5, roughness: 0.4 }); o.add(bord, dessus); o.dessus = dessus; o.bord = bord; return o;
 }

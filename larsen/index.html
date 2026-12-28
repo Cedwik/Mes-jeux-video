@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Larsen, air hockey de concert</title>
-<meta name="claude:search" content="Jeu de air hockey en 3D dans une salle de concert, jouable dans le navigateur sur téléphone et ordinateur. Deux équipes de deux animaux musiciens en bois peint glissent sur des disques lumineux et envoient le palet dans le mur d'amplis adverse. Seul contre l'ordinateur ou à deux sur le même écran, avec bonus, commentateurs et un poulpe DJ. Genre : party game, air hockey, arcade.">
+<meta name="claude:search" content="Jeu de air hockey en 3D dans une salle de concert, jouable dans le navigateur sur téléphone et ordinateur. Deux équipes de deux animaux musiciens en bois peint glissent sur des disques lumineux et envoient le palet dans le mur d'amplis adverse. Seul contre l'ordinateur, à deux sur le même écran ou en ligne jusqu'à quatre avec un code de salle, avec bonus, commentateurs et un poulpe DJ. Genre : party game, air hockey, arcade.">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shrikhand&family=Familjen+Grotesk:wght@500;700&display=swap">
@@ -22,7 +22,7 @@
 <div id="manches"></div>
 <nav id="outils">
   <button id="b-pause" type="button">Pause</button>
-  <button id="b-son" type="button" aria-pressed="true">Son</button>
+  <button id="b-son" type="button">Son</button>
   <button id="b-plein" type="button">Plein écran</button>
 </nav>
 
@@ -33,15 +33,22 @@
   </header>
   <form id="choix">
     <fieldset id="f-perso"><legend>Votre musicien</legend><div class="persos"></div></fieldset>
-    <fieldset><legend>Joueurs</legend><div class="rangee" data-nom="mode"></div></fieldset>
+    <fieldset id="f-mode"><legend>Joueurs</legend><div class="rangee" data-nom="mode" id="r-mode"></div></fieldset>
+    <fieldset id="f-ligne" hidden><legend>Salle en ligne</legend>
+      <label class="champ">Votre nom <input id="nom" type="text" maxlength="12" autocomplete="nickname" spellcheck="false"></label>
+      <div class="entree"><button id="b-creer" type="button">Créer une salle</button><label class="champ">ou code <input id="code" type="text" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="abcde"></label><button id="b-rejoindre" type="button">Rejoindre</button></div>
+    </fieldset>
+    <section id="salon" hidden><p>Code de la salle <strong id="s-code"></strong> <button id="b-copier" type="button">Copier</button></p><div id="s-places"></div><div class="entree"><button id="b-camp" type="button">Changer d'équipe</button><button id="b-quitter" type="button">Quitter la salle</button></div></section>
+    <p id="etat-ligne" role="status" hidden></p>
     <fieldset id="f-salle"><legend>Adversaires</legend><div class="rangee" data-nom="salle"></div></fieldset>
-    <div class="duo">
+    <div class="duo" id="f-duo">
       <fieldset><legend>Buts pour gagner</legend><div class="rangee" data-nom="buts"></div></fieldset>
       <fieldset><legend>Bonus</legend><div class="rangee" data-nom="bonus"></div></fieldset>
     </div>
+    <fieldset><legend>Son</legend><div class="rangee" data-nom="son"></div></fieldset>
     <button class="jouer" type="submit" id="b-jouer">Monter sur scène</button>
     <p id="aide"></p>
-    <p class="version">Version 0.1, 28 décembre 2026</p>
+    <p class="version">Version 0.2, 28 décembre 2026</p>
   </form>
 </main>
 

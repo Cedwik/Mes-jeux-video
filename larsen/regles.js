@@ -26,6 +26,7 @@ export class Match {
     this.score = [0, 0]; this.temps = 0; this.evenements = [];
     this.rideau = [0, 0]; this.geant = [0, 0]; this.bemol = [0, 0];
     this.bonus = null; this.prochainBonus = 7;
+    this.invite = false; // vrai chez un joueur à distance : copie d'un match calculé par l'hôte, elle ne décide rien
     this.palets = []; this.echange = 0; this.reste = 0; this.noPalet = 0;
     this.stats = { tirs: [0, 0], vitesse: 0, echange: 0 };
     this.joueurs = equipes.flatMap((e, eq) => e.map((perso, rang) => ({
@@ -58,11 +59,11 @@ export class Match {
     const [a, b, c, d] = this.joueurs; this.ecarter(a, b); this.ecarter(c, d);
     if (this.phase === 'engagement') {
       this.attente -= dt;
-      if (this.attente <= 0) { this.phase = 'jeu'; this.lancer(this.palets[0], this.vers); this.dire('engagement', { vers: this.vers }); }
+      if (this.attente <= 0 && !this.invite) { this.phase = 'jeu'; this.lancer(this.palets[0], this.vers); this.dire('engagement', { vers: this.vers }); }
       return;
     }
     if (this.phase === 'but') {
-      this.attente -= dt; if (this.attente <= 0) { this.placer(); this.engager(this.vers); } return;
+      this.attente -= dt; if (this.attente <= 0 && !this.invite) { this.placer(); this.engager(this.vers); } return;
     }
     for (const t of ['geant', 'bemol']) for (const e of [0, 1]) this[t][e] = Math.max(0, this[t][e] - dt);
     this.gererBonus(dt);
@@ -108,11 +109,11 @@ export class Match {
     // Règle des sept secondes : un palet gardé trop longtemps repart chez l'adversaire.
     const cote = Math.abs(p.x) < BANDE ? 0 : Math.sign(p.x);
     if (cote !== p.cote) { p.cote = cote; p.sejour = 0; } else if (cote) p.sejour += dt;
-    if (p.sejour > 7) { p.z *= 0.8; this.lancer(p, cote < 0 ? 1 : 0, 9); p.dernier = null; this.dire('larsen', { p }); }
+    if (p.sejour > 7 && !this.invite) { p.z *= 0.8; this.lancer(p, cote < 0 ? 1 : 0, 9); p.dernier = null; this.dire('larsen', { p }); }
     this.murs(p);
     if (this.phase !== 'jeu') return;
     for (const j of this.joueurs) this.toucher(j, p);
-    if (this.bonus && Math.hypot(p.x - this.bonus.x, p.z - this.bonus.z) < R_PALET + 0.62 && p.dernier) this.prendre(p);
+    if (this.bonus && !this.invite && Math.hypot(p.x - this.bonus.x, p.z - this.bonus.z) < R_PALET + 0.62 && p.dernier) this.prendre(p);
   }
   murs(p) {
     const lz = W - R_PALET;
@@ -130,9 +131,9 @@ export class Match {
     if (Math.abs(p.z) > BUT - R_PALET * 0.4 && ax < L + 0.2) {
       p.x = s * lx; if (p.vx * s > 0) { this.cogner(p, Math.abs(p.vx)); p.vx *= -0.94; }
     } else if (this.rideau[eq] && p.vx * s > 0) {
-      this.rideau[eq] = 0; p.x = s * lx; p.vx *= -1; this.dire('parade', { eq, p });
+      if (!this.invite) this.rideau[eq] = 0; p.x = s * lx; p.vx *= -1; this.dire('parade', { eq, p });
     } else {
-      p.z = borne(p.z, -BUT + R_PALET, BUT - R_PALET); if (ax > L + 0.7) this.marquer(eq ? 0 : 1, p);
+      p.z = borne(p.z, -BUT + R_PALET, BUT - R_PALET); if (ax > L + 0.7) if (this.invite) { p.x = s * (L + 0.7); p.vx = 0; } else this.marquer(eq ? 0 : 1, p);
     }
   }
   cogner(p, v) { if (v > 1.5 && !p.bruit) { p.bruit = 0.09; this.dire('mur', { p, v }); } }
@@ -145,6 +146,7 @@ export class Match {
       if (p.dernier && p.dernier.eq !== j.eq && p.vx * (j.eq ? 1 : -1) > 4) p.tir = { j: p.dernier, t: 1.3 };
       p.vx -= 1.9 * vn * nx; p.vz -= 1.9 * vn * nz;
       if (j.elan > 0) { p.vx += nx * j.frappe; p.vz += nz * j.frappe; }
+      p.touche = this.temps;
       if (p.dernier !== j) { if (p.dernier && p.dernier.eq !== j.eq) this.echange++; p.dernier = j; }
       this.stats.echange = Math.max(this.stats.echange, this.echange);
       const v = Math.hypot(p.vx, p.vz), neuf = !p.bruit;
@@ -169,7 +171,7 @@ export class Match {
     this.palets = [];
   }
   gererBonus(dt) {
-    if (!this.avecBonus || this.bonus) return;
+    if (!this.avecBonus || this.bonus || this.invite) return;
     if ((this.prochainBonus -= dt) > 0) return;
     const types = Object.keys(BONUS).filter(t => t !== 'rappel' || this.palets.length < 2);
     this.bonus = { type: types[Math.floor(this.hasard() * types.length)], x: 0, z: (this.hasard() * 2 - 1) * (W - 1.4) };

@@ -28,7 +28,6 @@ h1, h2, #annonce { font-family: Shrikhand, Georgia, serif; font-weight: 400; lin
 @keyframes annonce { 0% { opacity: 0; transform: scale(1.7) rotate(-5deg); } 14% { opacity: 1; transform: scale(.96) rotate(-3deg); } 22%, 78% { opacity: 1; transform: rotate(-3deg); } 100% { opacity: 0; transform: rotate(-3deg) translateY(-14px); } }
 #outils { position: fixed; top: 8px; right: 8px; display: flex; gap: 6px; }
 #outils button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 8px; background: rgba(24, 14, 30, .78); color: var(--papier); }
-#b-son[aria-pressed=false] { text-decoration: line-through; opacity: .75; }
 #manches i { position: fixed; width: 108px; height: 108px; margin: -54px; border-radius: 50%; border: 3px solid rgba(255, 246, 224, .5); pointer-events: none; }
 #manches i::after { content: ''; position: absolute; inset: 29px; border-radius: 50%; background: rgba(255, 246, 224, .65); transform: translate(var(--x, 0), var(--y, 0)); }
 
@@ -47,12 +46,21 @@ fieldset { border: 0; padding: 0; margin: 0 0 12px; } legend { padding: 0; font-
 .rangee span { display: grid; place-items: center; height: 100%; min-height: 44px; padding: 3px 6px; text-align: center; line-height: 1.15; background: #e3cda2; border-radius: 6px; }
 .rangee small { font-size: 13px; display: block; }
 .persos span { display: block; height: 100%; text-align: center; background: #e3cda2; border-radius: 6px 6px 16px 16px; padding: 0 3px 8px; line-height: 1.15; border: 3px solid transparent; }
+#r-mode span { padding: 3px 2px; }
+.champ { display: flex; align-items: center; gap: 8px; white-space: nowrap; } #choix .champ input { position: static; opacity: 1; width: 100%; height: 44px; padding: 0 12px; border: 2px solid var(--encre); border-radius: 6px; background: #fff8e6; color: var(--encre); font: inherit; cursor: text; }
+#choix #code { text-transform: uppercase; letter-spacing: .12em; } #code::placeholder { color: #8d7a60; }
+.entree { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } .entree .champ { flex: 1 1 150px; } .entree button, #b-copier { min-height: 44px; padding: 4px 16px; border: 2px solid var(--encre); border-radius: 8px; background: none; font-weight: 700; } .entree button { flex: 1 1 auto; } .entree button:disabled { opacity: .5; cursor: wait; }
+#salon { margin-bottom: 12px; } #salon p { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; } #s-code { flex: 1; font: 400 32px/1 Shrikhand, Georgia, serif; color: var(--rouge); text-transform: uppercase; user-select: all; -webkit-user-select: all; }
+#s-places { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } #s-places h3 { margin: 0; font-size: 15px; } #s-places div { padding: 7px 10px; background: #e3cda2; border-radius: 6px; border-bottom: 5px solid var(--bleu); } #s-places div + div { border-color: var(--orange); }
+#s-places span { display: flex; align-items: center; gap: 6px; min-height: 40px; overflow-wrap: anywhere; line-height: 1.15; } #s-places img { width: 40px; height: 40px; } #s-places .vide { color: #6a5546; }
+#etat-ligne { margin: 0 0 12px; padding: 8px 12px; background: var(--encre); color: #fff4da; border-radius: 6px; }
 .persos img { width: 100%; max-width: 96px; aspect-ratio: 1; display: block; margin: 0 auto -2px; } .persos small { display: block; font-size: 13px; }
 .persos em { position: absolute; top: 5px; left: 5px; padding: 1px 7px; font-style: normal; font-weight: 700; font-size: 14px; background: var(--encre); color: #fff; border-radius: 4px; }
 :checked + span { background: var(--encre); color: #fff4da; } .persos .pris span { border-color: var(--encre); background: #fff3d6; }
 input:focus-visible + span { outline: 3px solid var(--rouge); outline-offset: 2px; }
 .duo { display: grid; grid-template-columns: 3fr 2fr; gap: 14px; }
 .jouer { width: 100%; min-height: 58px; border: 0; border-radius: 8px 8px 20px 8px; background: var(--rouge); color: #fff6e2; font: 400 27px/1.1 Shrikhand, Georgia, serif; box-shadow: 0 5px 0 #7d1824; padding: 4px 14px 7px; }
+.jouer:disabled { background: #7a6a66; box-shadow: 0 5px 0 #51433f; font-size: 21px; cursor: default; }
 .jouer:active { transform: translateY(4px); box-shadow: 0 1px 0 #7d1824; }
 #aide { margin: 14px 0 0; font-size: 15px; } .version { margin: 8px 0 0; font-size: 13px; color: #6a5546; }
 
