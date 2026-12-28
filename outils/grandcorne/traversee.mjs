@@ -1,5 +1,6 @@
 // Marche d'un bord à l'autre des grandes landes par chaque route, au pas du druide, avec les vraies règles de passage.
 import './lancement.mjs';
+await import('../../grandcorne/sites.js'); // maisons, murs et chariots compris
 const M = await import('../../grandcorne/monde.js'), W = await import('../../grandcorne/landes.js'), { FICHES } = await import('../../grandcorne/donnees.js');
 M.changerDePays(W.terrain); const v = FICHES.taureau.vitesse, dt = 1 / 30; let faux = 0;
 for (const r of W.routes) {

@@ -6,14 +6,15 @@ import * as V from './scene.js';
 import * as U from './interface.js';
 import * as W from './landes.js';
 import * as VL from './landes-vue.js';
-import { GENS, DITS, PORTE } from './sites.js';
+import { GENS, DITS, PORTE, BATIS, BUTINS } from './sites.js';
+import { harde, place, CARRE } from './faune.js';
 import * as D from './donjon.js';
 import * as VS from './sites-vue.js';
 import { FORMES, grandcorne, bete, animer, frapper } from './modeles.js';
 import { FICHES, ARMES, BETES, OBJETS, TALENTS, ENIGMES, LEXIQUE, PROLOGUE, xpPour } from './donnees.js';
 import { son, musique, reglerMuet, reglerTension } from './sons.js';
 
-const { $ } = U, VERSION = '0.5', CLE = 'grandcorne';
+const { $ } = U, VERSION = '0.6', CLE = 'grandcorne';
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), alea = (a, b) => a + Math.random() * (b - a);
 const ecart = (a, b) => { let d = (b - a) % 6.2832; if (d > Math.PI) d -= 6.2832; if (d < -Math.PI) d += 6.2832; return d; };
 const FEUILLES = ['#e0702a', '#f0ad3a', '#b93a26', '#93ad4c'], SEVE = ['#7ff0d0', '#bff7e6', '#2f9c84'], RONCE = ['#3b2f38', '#574553', '#d63a2f'], TERRE = ['#b08a58', '#77543a', '#8f918b'];
@@ -104,7 +105,7 @@ export function subir(n, de) {
 }
 function soigner(n) { const p = Math.min(pvMax() - J.pv, n * (1 + bonus('soin'))); J.pv += Math.max(0, p); return p; }
 function mourir() {
-  if (landes) { J.pv = 0; J.mort = 0.001; J.elan = null; son('defaite'); U.annoncer('La pierre vous avale', 'Vous vous réveillez à l\'entrée.', 2600); apres.push([2.2, () => $('voile').classList.add('la')], [3, () => { revenir(sousTerre ? D.ENTREE : W.pied(W.SITES.drudar.x, W.SITES.drudar.z)); }]); return; }
+  if (landes) { J.pv = 0; J.mort = 0.001; J.elan = null; son('defaite'); U.annoncer(...(sousTerre ? ['La pierre vous avale', 'Vous vous réveillez à l\'entrée.'] : ['La lande vous couche', 'Des passants vous ramènent à Drudar.']), 2600); apres.push([2.2, () => $('voile').classList.add('la')], [3, () => { revenir(sousTerre ? D.ENTREE : W.pied(W.SITES.drudar.x, W.SITES.drudar.z)); }]); return; }
   J.pv = 0; J.mort = 0.001; J.elan = null; son('defaite'); U.annoncer('La Ronce vous étouffe', 'Le vieil arbre vous ramène à lui.', 2600);
   apres.push([2.2, () => $('voile').classList.add('la')], [3, () => { const l = [...E.sources.map((s, i) => s && [M.LIEUX.bois, M.LIEUX.falaises, M.LIEUX.marais][i]).filter(Boolean).map(([x, z]) => [x, z + 4.5]), [80, 128.5]].sort((a, b) => Math.hypot(a[0] - J.x, a[1] - J.z) - Math.hypot(b[0] - J.x, b[1] - J.z))[0]; revenir(l); }]);
 }
@@ -370,6 +371,7 @@ function peuplerLandes() {
     const m = grandcorne({ id, ...g.o }); m.racine.position.set(g.x, g.y, g.z); m.racine.rotation.y = g.dir; V.scene.add(m.racine); gens.push({ id, ...g, m }); W.fixes.push({ x: g.x, z: g.z, r: 0.45 });
     objets.push({ x: () => g.x, z: () => g.z, r: 2.4, verbe: () => `Parler à ${g.nom.split(',')[0]}`, agir: () => bavarder(id), quand: () => !sousTerre });
   }
+  for (const e of W.EMBUSCADES) if (BUTINS[e.id]) { const [verbe, dit, n] = BUTINS[e.id], c = BATIS.find(b => b.site === e.id && b.n === 'caisse'); objets.push({ x: () => c.x, z: () => c.z, r: 2.6, verbe: () => verbe, quand: () => !sousTerre && landes.libres.includes(e.id) && !landes.butins.includes(e.id), agir: () => { landes.butins.push(e.id); E.baies += n; son('objet'); U.avis(`${dit} : ${n} poignées de baies`, true); sauver(); } }); }
   objets.push({ x: () => PORTE.x, z: () => PORTE.z, r: 3, verbe: () => 'Descendre à Tholnar', agir: () => passer(true), quand: () => !sousTerre });
   objets.push({ x: () => D.SORTIE[0], z: () => D.SORTIE[1], r: 2.4, verbe: () => 'Remonter au jour', agir: () => passer(false), quand: () => sousTerre });
   D.PIERRES.forEach((p, i) => objets.push({ x: () => p.x, z: () => p.z, r: 2.4, verbe: () => 'Donner à boire à la pierre', quand: () => sousTerre && !landes.donjon.pierres[i], agir: () => {
@@ -378,6 +380,25 @@ function peuplerLandes() {
   } }));
   objets.push({ x: () => D.COFFRE.x, z: () => D.COFFRE.z, r: 2.6, verbe: () => 'Ouvrir le coffre', quand: () => sousTerre && !landes.donjon.coffre, agir: () => { landes.donjon.coffre = true; E.baies += 5; V.eclats(D.COFFRE.x, 5, D.COFFRE.z, ['#f0ad3a', '#c39bff'], 40, { haut: 6 }); gagnerObjet({ baton: 'baton4', masse: 'masse4', deuxmains: 'grande4' }[genreArme()]); sauver(); } });
 }
+// ---------- Bêtes sauvages et embuscades ----------
+// une bête marquée « enfant » ne revient pas
+const hardes = new Map(), abattues = new Map(); let guet = 0, piege = null; // hardes présentes par carré ; moment où une harde a été abattue ; embuscade en cours
+const retirer = b => { b.m.oublier(); b.marque?.fin(); const i = betes.indexOf(b); if (i >= 0) betes.splice(i, 1); };
+function veillerLandes(dt) {
+  if ((guet -= dt) > 0) return; guet = 0.4;
+  const I = Math.floor(J.x / CARRE), K = Math.floor(J.z / CARRE);
+  for (const [k, h] of hardes) { if (!h.fini && h.l.every(b => b.mort)) { h.fini = true; for (const b of h.l) b.enfant = true; abattues.set(k, E.temps); } if (Math.hypot(h.x - J.x, h.z - J.z) > 125) { h.l.forEach(retirer); hardes.delete(k); } }
+  for (let i = I - 2; i <= I + 2; i++) for (let j = K - 2; j <= K + 2; j++) { const k = i * 1000 + j; if (i < 0 || j < 0 || hardes.has(k) || E.temps - (abattues.get(k) ?? -1e9) < 300) continue; const l = harde(i, j); if (!l.length) continue; const [, x, z] = l[0], d = Math.hypot(x - J.x, z - J.z); if (d > 85) continue; const mont = z < 2000 ? 1 : 0;
+    hardes.set(k, { x, z, l: l.map(([t, a, c], q) => creerBete(t, a, c, Math.max(2, E.niveau - 1 + mont + (q ? 0 : 1)))) }); return; } // une harde à la fois, pour ne pas saccader
+  if (piege) {
+    if (Math.hypot(piege.x - J.x, piege.z - J.z) > 70) { piege.l.forEach(retirer); piege = null; }
+    else if (piege.l.every(b => b.mort)) { landes.libres.push(piege.id); for (const b of piege.l) b.enfant = true; piege = null; J.combat = Math.min(J.combat, 1); gagnerXp(40 * E.niveau); son('quete'); U.annoncer('La route est libre', '', 2600); sauver(); }
+  } else if (!J.mort) for (const e of W.EMBUSCADES) if (!landes.libres.includes(e.id) && Math.hypot(e.x - J.x, e.z - J.z) < 7.5) {
+    piege = { ...e, l: [] }; e.betes.forEach((t, q) => { const a = e.cap + (q % 2 ? -1 : 1) * Math.PI / 2 + (q - 1) * 0.35, p = place(e.x + Math.sin(a) * 11, e.z + Math.cos(a) * 11, q + 5, 8); if (!p) return; const b = creerBete(t, ...p, E.niveau, { etat: 'chasse', rep: 0.9 + q * 0.5 }); piege.l.push(b); V.eclats(b.x, b.y + 1, b.z, FEUILLES, 24, { haut: 5, force: 4 }); });
+    if (piege.l.length) { son('racines'); V.vue.secousse = 0.4; U.annoncer('Embuscade !', '', 1800); } else piege = null; break;
+  }
+}
+function oublierBetes() { hardes.clear(); piege = null; }
 async function bavarder(id) {
   gens.find(g => g.id === id).vise = 4; const l = landes;
   if (id === 'sorbier') {
@@ -386,7 +407,10 @@ async function bavarder(id) {
     else if (l.quete === 2) { await dire(id, 'Un veilleur de pierre… Il ne gardait pas un trésor, alors. Il gardait la soif des autres. Ce matin, le puits est remonté de deux mains. Prends ceci, au nom de Drudar.', ['Merci, Sorbier']); l.quete = 3; E.baies += 6; E.points++; gagnerXp(220); son('quete'); U.avis('Un point de talent et six poignées de baies', true); }
     else await dire(id, 'Écoute le puits. On l\'entend chanter depuis la place, maintenant.');
   } else if (id === 'galet') {
-    if (E.crocs >= 2) { const c = await dire(id, `Des crocs de loup ! J'en prends deux contre trois poignées de baies. Tu en as ${E.crocs}.`, ['D\'accord', 'Une autre fois']); if (c === 0) { E.crocs -= 2; E.baies += 3; son('objet'); } } else await dire(id, 'Je troque des baies contre des crocs de loup, deux par deux. Ici, on n\'en trouve pas. Dans ta vallée, peut-être.');
+    if (E.crocs >= 2) { const c = await dire(id, `Des crocs de loup ! J'en prends deux contre trois poignées de baies. Tu en as ${E.crocs}.`, ['D\'accord', 'Une autre fois']); if (c === 0) { E.crocs -= 2; E.baies += 3; son('objet'); } } else await dire(id, 'Je troque des baies contre des crocs de loup, deux par deux. Il y a des loups dans la lande et dans le bois, loin des routes.');
+  } else if (id === 'chardon') {
+    if (!l.butins.includes('chariot')) { await dire(id, 'Ils sont partis ? Tous ? J\'ai perdu une roue, puis mon calme. Les loups savent reconnaître un chariot qui ne roule plus.', ['C\'est fini']); await dire(id, 'Prends ce panier, tu l\'as gagné. Et si tu vois une charrette arrêtée au bord d\'une route, méfie-toi : c\'est là qu\'ils attendent. Ailleurs, la route est sûre.'); l.butins.push('chariot'); E.baies += 6; son('objet'); U.avis('Six poignées de baies', true); }
+    else await dire(id, 'La roue tient avec de la ficelle et de l\'espoir. Je repars dès que l\'un des deux sèche.');
   } else if (id === 'nenuphar') { await dire(id, 'Assieds-toi. L\'eau du Haldar remet les os en place.', ['Boire']); J.pv = pvMax(); J.jauge.taureau = J.jauge.lynx = 100; son('soin'); V.eclats(J.x, J.y + 1, J.z, SEVE, 24); }
   else { const d = DITS[id]; l.dits = (l.dits || 0) + 1; await dire(id, d[l.dits % d.length]); }
   sauver();
@@ -396,7 +420,7 @@ const reglerDonjon = () => D.regler(landes.donjon.pierres.every(Boolean), landes
 function viderBetes() { for (const b of betes.splice(0)) { b.m.oublier(); b.marque?.fin(); } tirs.splice(0).forEach(t => t.m.removeFromParent()); zones.splice(0).forEach(z => z.marque.fin()); }
 /** Change de monde tout de suite, derrière le voile. */
 function basculer(v) {
-  sousTerre = v; V.vue.sousTerre = v; viderBetes(); Object.assign(J, { elan: null, saut: null, air: null, vitesse: 0, combat: 0 }); VL.montrer(!v); for (const g of gens) g.m.racine.visible = !v;
+  sousTerre = v; V.vue.sousTerre = v; viderBetes(); oublierBetes(); Object.assign(J, { elan: null, saut: null, air: null, vitesse: 0, combat: 0 }); VL.montrer(!v); for (const g of gens) g.m.racine.visible = !v;
   if (v) {
     VS.creuser(); reglerDonjon(); M.changerDePays(D.terrain); V.horizon(16, 52); [J.x, J.z] = D.ENTREE; J.dir = Math.PI; Object.assign(V.vue, { angle: 0, pente: 0.98, dist: innerWidth < innerHeight ? 19 : 16 });
     const n = Math.max(2, E.niveau - 2); for (const [t, x, z] of D.BETES_ICI) creerBete(t, x, z, n); if (!landes.donjon.vaincu) { const b = creerBete('veilleur', ...D.VEILLEUR, E.niveau); b.pv = b.pvMax = 480 + 130 * E.niveau; b.force = 13 + 3 * E.niveau; b.niveau = E.niveau; }
@@ -422,7 +446,7 @@ export function commencerLandes() {
   let g = null; try { g = JSON.parse(localStorage.getItem(CLE + '-landes') || 'null'); } catch { /* stockage indisponible */ }
   const vallee = lire(), rang = q => q ? q.niveau * 1e5 + q.xp : -1, h0 = rang(g?.heros) > rang(vallee) ? g.heros : vallee || { niveau: 4, points: 3 }; // le druide le plus avancé
   E = { ...neuve(), mots: vallee?.mots || [], ...extraire({ ...neuve(), ...h0 }), etape: 5, silex: 2, ajonc: 3 }; if (E.niveau < 4) { E.points += 4 - E.niveau; E.niveau = 4; E.xp = 0; }
-  E.sac = [...new Set([...E.sac, ...(vallee?.sac || []), ...(g?.heros?.sac || [])])]; landes = { reperes: [], vers: null, quete: 0, ...g, donjon: { pierres: [false, false, false], vaincu: false, coffre: false, ...g?.donjon } };
+  E.sac = [...new Set([...E.sac, ...(vallee?.sac || []), ...(g?.heros?.sac || [])])]; landes = { reperes: [], vers: null, quete: 0, libres: [], butins: [], ...g, donjon: { pierres: [false, false, false], vaincu: false, coffre: false, ...g?.donjon } };
   gens.length = objets.length = rochers.length = 0; // ceux de la vallée ont leurs propres cases
   imageLandes.src = 'carte-landes.webp'; M.changerDePays(W.terrain); V.vallee.visible = false; [J.x, J.z] = g?.x ? W.pied(g.x, g.z) : W.DEPART; J.y = M.sol(J.x, J.z); J.dir = Math.PI / 2; J.pv = pvMax(); VL.ouvrir(); VL.suivre(J.x, J.z, true); VS.batir(); peuplerLandes(); habiller(); refaireVisage(); definirPages();
   Object.assign(V.vue, { angle: -Math.PI / 2, pente: 0.3, dist: innerWidth < innerHeight ? 20 : 17 }); V.recaler(); $('accueil').hidden = true; $('hud').hidden = false; enJeu = true; son('quete'); U.annoncer('Rouhdar, les grandes landes', 'La grand-route mène à l\'autre bout en 30 minutes de marche.', 5200); sauver();
@@ -534,6 +558,7 @@ export function maj(dt) {
   for (let i = passagers.length - 1; i >= 0; i--) if ((passagers[i].t -= dt) <= 0) { passagers[i].m.removeFromParent(); passagers.splice(i, 1); }
   for (let i = pousses.length - 1; i >= 0; i--) { const p = pousses[i], a = p.maillage.count; p.k += dt / 1.8; p.maillage.count = Math.min(p.total, Math.floor(p.k * p.total)); const c = p.cases[Math.min(p.cases.length - 1, Math.floor(p.maillage.count / 3))]; if (a !== p.maillage.count) V.eclats(c[0] + 0.5, 3, c[1] + 0.5, ['#6d4a30', '#93ad4c'], 2); if (p.k >= 1) pousses.splice(i, 1); }
   ondes.forEach((o, i) => { if (o == null) return; const z = commun.uZones.value[i]; z.w += dt * 11; if (z.w > z.z + 12) ondes[i] = null; });
+  if (landes && !sousTerre) veillerLandes(dt);
   proche = null; let s = 1e9; if (!J.mort && !J.combat) for (const o of objets) { if (o.attente > 0) { o.attente -= dt; if (o.attente <= 0) { o.m.visible = true; o.m.scale.setScalar(1); } } const d = Math.hypot(o.x() - J.x, o.z() - J.z); if (d < o.r && d < s && o.quand()) { s = d; proche = o; } }
   for (const g of gens) { g.vise = Math.max(0, (g.vise || 0) - dt); const c = Math.hypot(g.x - J.x, g.z - J.z) < 5 ? Math.atan2(J.x - g.x, J.z - g.z) : g.dir; g.m.racine.rotation.y += ecart(g.m.racine.rotation.y, c) * Math.min(1, dt * 4); if (Math.hypot(g.x - J.x, g.z - J.z) < 40) animer(g.m, dt, { temps: E.temps + g.x }); }
   if (V.flamme) V.flamme.scale.set(1 + Math.sin(E.temps * 11) * 0.06, 1 + Math.sin(E.temps * 8.3) * 0.16, 1);
@@ -555,7 +580,7 @@ function afficher(dt) {
   const signes = gens.filter(g => (g.id === 'bruyere' && (E.etape === 0 || E.etape === 2 || E.etape === 6 && !E.aveu)) || (g.id === 'tisane' && (E.tisane === 0 || E.tisane === 1 && E.fleurs >= 5)) || (g.id === 'silex' && (E.silex === 0 || E.silex === 1 && E.crocs >= 6)) || (g.id === 'ajonc' && (E.ajonc === 0 || E.ajonc === 2)) || (g.id === 'genet' && E.ajonc < 2) || (g.id === 'sorbier' && landes && (!landes.quete || landes.quete === 2))).filter(() => !sousTerre).filter(g => Math.hypot(g.x - J.x, g.z - J.z) < 34).map(g => ({ x: g.x, y: M.sol(g.x, g.z) + g.m.haut + 0.7, z: g.z, t: '!' }));
   U.flotter(dt, betes.filter(a => !a.mort && !a.d.boss && (a.vu > 0 || a.etat !== 'repos') && dist(a, J) < 22), bloque() ? [] : signes);
   U.montrerCap(b && !boss && !bloque() ? [b[0], M.sol(...b) + 2.5, b[1]] : null, b ? Math.hypot(b[0] - J.x, b[1] - J.z) : 0);
-  if ((mini -= dt) < 0) { mini = 0.08; if (sousTerre) U.dessinerMini(J, b, betes.filter(a => !a.mort && a.etat !== 'repos').map(a => ({ x: a.x, z: a.z, c: '#cf3f35' })).concat(D.PIERRES.map((p, i) => ({ ...p, c: landes.donjon.pierres[i] ? '#c39bff' : '#f0ad3a' }))), (g, k) => g.drawImage(VS.plan, -J.x * k, -J.z * k, D.N * k, D.N * k)); else if (landes) U.dessinerMini(J, b, [...landes.reperes, ...gens.map(q => ({ x: q.x, z: q.z, c: '#7ff0d0' }))], (g, k) => { for (const o of VL.images()) g.drawImage(o.image, (o.cx * W.P - J.x) * k, (o.cz * W.P - J.z) * k, W.P * k + 0.4, W.P * k + 0.4); }); else U.dessinerMini(J, b, [...betes.filter(a => !a.mort && a.etat !== 'repos' || a.d?.boss && !a.mort).map(a => ({ x: a.x, z: a.z, c: '#cf3f35' })), ...gens.map(g => ({ x: g.x, z: g.z, c: '#7ff0d0' })), ...pierres.filter((_, i) => !E.enigmes[i]).map(([x, z]) => ({ x, z, c: '#f1e7cd', r: 3 }))]); }
+  if ((mini -= dt) < 0) { mini = 0.08; if (sousTerre) U.dessinerMini(J, b, betes.filter(a => !a.mort && a.etat !== 'repos').map(a => ({ x: a.x, z: a.z, c: '#cf3f35' })).concat(D.PIERRES.map((p, i) => ({ ...p, c: landes.donjon.pierres[i] ? '#c39bff' : '#f0ad3a' }))), (g, k) => g.drawImage(VS.plan, -J.x * k, -J.z * k, D.N * k, D.N * k)); else if (landes) U.dessinerMini(J, b, [...landes.reperes, ...gens.map(q => ({ x: q.x, z: q.z, c: '#7ff0d0' })), ...betes.filter(a => !a.mort && a.etat !== 'repos').map(a => ({ x: a.x, z: a.z, c: '#cf3f35' }))], (g, k) => { for (const o of VL.images()) g.drawImage(o.image, (o.cx * W.P - J.x) * k, (o.cz * W.P - J.z) * k, W.P * k + 0.4, W.P * k + 0.4); }); else U.dessinerMini(J, b, [...betes.filter(a => !a.mort && a.etat !== 'repos' || a.d?.boss && !a.mort).map(a => ({ x: a.x, z: a.z, c: '#cf3f35' })), ...gens.map(g => ({ x: g.x, z: g.z, c: '#7ff0d0' })), ...pierres.filter((_, i) => !E.enigmes[i]).map(([x, z]) => ({ x, z, c: '#f1e7cd', r: 3 }))]); }
 }
 export const malade = () => commun.uZones.value.some(z => { const d = Math.hypot(J.x - z.x, J.z - z.y); return d < z.z - 4 && d > z.w; });
 // ---------- Prologue : la vallée rêvée, en couleurs, qui s'éteint ----------
@@ -602,5 +627,5 @@ function demarrer() {
   if (p) { $('continuer').hidden = false; $('continuer').textContent = `Continuer au niveau ${p.niveau}`; $('continuer').onclick = () => commencerPartie(p); }
   $('landes').onclick = commencerLandes; let sur = !p; $('nouvelle').onclick = () => { if (!sur) { sur = true; $('nouvelle').textContent = 'Effacer et recommencer'; return; } commencerPartie(null); }; requestAnimationFrame(boucle);
 }
-window.jeu = { basculer, get landes() { return landes; }, D, habiller, creer: creerBete, modele: () => modele, get E() { return E; }, J, M, V, U, W, VL, commencerLandes, voyager, betes, pilote, horloge, maj, image, changer, finirReve, lancer, attaquer, sauter, manger, agir, commencerPartie, but, objets, rochers, pontsFaits, zones, tirs, get proche() { return proche; }, FICHES };
+window.jeu = { get piege() { return piege; }, hardes, basculer, get landes() { return landes; }, D, habiller, creer: creerBete, modele: () => modele, get E() { return E; }, J, M, V, U, W, VL, commencerLandes, voyager, betes, pilote, horloge, maj, image, changer, finirReve, lancer, attaquer, sauter, manger, agir, commencerPartie, but, objets, rochers, pontsFaits, zones, tirs, get proche() { return proche; }, FICHES };
 setTimeout(() => { try { demarrer(); } catch (e) { console.error(e); $('attente').textContent = 'La 3D ne démarre pas sur ce navigateur. Essayez avec une version récente de Chrome, Firefox ou Safari.'; } }, 30);

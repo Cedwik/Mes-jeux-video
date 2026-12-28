@@ -54,6 +54,15 @@ function courbe(p, ampleur, g) {
 export const ruisseau = [courbe(RUISSEAU_HAUT, 55, 31), courbe(RUISSEAU_BAS, 60, 32)];
 export const routes = ROUTES.map((r, i) => ({ ...r, l: courbe(r.p, r.large > 3 ? 34 : 30, 40 + i) }));
 
+/** Les rares embuscades. route : numéro dans ROUTES, part : où sur la route (0 à 1), cote : de quel bord. */
+export const EMBUSCADES = [
+  { id: 'chariot', route: 0, part: 0.235, cote: 1, betes: ['loup', 'loup', 'loup'] },
+  { id: 'pommes', route: 0, part: 0.83, cote: -1, betes: ['sanglier', 'sanglier', 'sanglier'] },
+  { id: 'tronc', route: 1, part: 0.52, cote: 1, betes: ['roncier', 'roncier', 'loup'] },
+  { id: 'campement', route: 8, part: 0.45, cote: -1, betes: ['loup', 'loup', 'sanglier'] },
+  { id: 'enlisee', route: 10, part: 0.6, cote: 1, betes: ['crapaud', 'crapaud'] },
+].map(e => { const l = routes[e.route].l, i = Math.round(e.part * (l.length - 1)), [x, z] = l[i], dx = l[i + 1][0] - l[i - 1][0], dz = l[i + 1][1] - l[i - 1][1]; return { ...e, x, z, large: routes[e.route].large, cap: Math.atan2(dx, dz) }; }); // cap : sens de la route
+
 // Segments rangés par carrés de 40 cases, pour ne mesurer que les plus proches.
 const C = 40, NC = L / C;
 function ranger(lignes, marge) {
@@ -118,6 +127,7 @@ export function cellule(x, z, o = {}) {
     const dx = Math.abs(x - l.x), dz = Math.abs(z - l.z); if (dx > l.r + l.bord || dz > l.r + l.bord) continue; const d = Math.hypot(dx, dz) + (n1 - 0.5) * 8; if (d > l.r + l.bord) continue;
     h = mel(l.h, h, doux(l.r, l.r + l.bord, d)); if (p) p = Math.round(h); if (d < l.r + 3) { a = 0; if (s !== S.CHEMIN) s = d < l.r * 0.24 + rug * 5 || rug > 0.74 ? S.CHEMIN : l.h > 20 ? S.ROCHE : S.HERBE; }
   }
+  for (const l of EMBUSCADES) if (Math.abs(l.x - x) < 7 && Math.abs(l.z - z) < 7) a = 0;
   o.h = Math.max(0, Math.round(h)); o.s = s; o.p = p; o.a = a; o.e = e; o.m = m; return o;
 }
 
@@ -144,7 +154,7 @@ export const terrain = {
   sol: (x, z) => dedans(x, z) ? lire(x, z, 'PONT') || lire(x, z, 'H') : 120,
   estEau: (x, z) => dedans(x, z) && !lire(x, z, 'PONT') && lire(x, z, 'H') < EAU,
   autour(x, z) { const l = [], x0 = (x - 2) / P | 0, x1 = (x + 2) / P | 0, z0 = (z - 2) / P | 0, z1 = (z + 2) / P | 0; for (let i = x0; i <= x1; i++) for (let j = z0; j <= z1; j++) if (i >= 0 && j >= 0 && i < L / P && j < L / P) for (const a of morceau(i, j).arbres) if (Math.abs(a.x - x) < 2 && Math.abs(a.z - z) < 2) l.push(a);
-    if (lesSites.some(s => Math.abs(s.x - x) < s.r + 8 && Math.abs(s.z - z) < s.r + 8)) for (const f of fixes) if (Math.abs(f.x - x) < f.r + 1.2 && Math.abs(f.z - z) < f.r + 1.2) l.push(f); return l; },
+    if (lesSites.some(s => Math.abs(s.x - x) < s.r + 8 && Math.abs(s.z - z) < s.r + 8) || EMBUSCADES.some(s => Math.abs(s.x - x) < 14 && Math.abs(s.z - z) < 14)) for (const f of fixes) if (Math.abs(f.x - x) < f.r + 1.2 && Math.abs(f.z - z) < f.r + 1.2) l.push(f); return l; },
 };
 /** Maisons, murs et personnes : obstacles posés une fois pour toutes par sites.js. */
 export const fixes = [];

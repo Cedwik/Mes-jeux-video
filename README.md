@@ -60,19 +60,21 @@ Tout est sculpté en code, sans fichier d'image ni de son. Les personnages, les 
 - `donnees.js` : sorts, bêtes, objets, talents, énigmes, prologue et lexique de l'ohram (la langue du jeu). C'est ici que se règle la difficulté.
 - `jeu.js` : héros, combats, quêtes, commandes, sauvegarde. `interface.js` : tout l'affichage à plat. `sons.js` : sons et musique synthétisés.
 
-Les grandes landes (bouton de l'accueil) : une carte de 9 600 cases de côté, 30 minutes à pied d'ouest en est, avec deux villages (Drudar et Halrouh) et un donjon (Tholnar). Leurs emplacements sont dans `SITES` (`landes.js`), leurs bâtiments, habitants et répliques dans `sites.js`, le plan du donjon dans `donjon.js` ; `sites-vue.js` affiche le tout. Le druide garde son niveau et son sac entre la vallée et les landes. `landes.js` calcule le pays (le tracé du lac, du ruisseau et des routes est en tête de fichier), `landes-vue.js` l'affiche par morceaux, `carte-landes.webp` est la carte vue du ciel, à refaire après tout changement de tracé : `node outils/grandcorne/carte-landes.mjs carte.ppm 1600`, puis `python3 -c "from PIL import Image; Image.open('carte.ppm').save('grandcorne/carte-landes.webp', quality=82)"`.
+Les grandes landes (bouton de l'accueil) : une carte de 9 600 cases de côté, 30 minutes à pied d'ouest en est, avec deux villages (Drudar et Halrouh) et un donjon (Tholnar). Leurs emplacements sont dans `SITES` (`landes.js`), leurs bâtiments, habitants et répliques dans `sites.js`, le plan du donjon dans `donjon.js`, les bêtes sauvages dans `faune.js` (jamais à moins de 48 cases d'une route), les cinq embuscades de bord de route dans `EMBUSCADES` (`landes.js`) et `sites.js` ; `sites-vue.js` affiche le tout. Le druide garde son niveau et son sac entre la vallée et les landes. `landes.js` calcule le pays (le tracé du lac, du ruisseau et des routes est en tête de fichier), `landes-vue.js` l'affiche par morceaux, `carte-landes.webp` est la carte vue du ciel, à refaire après tout changement de tracé : `node outils/grandcorne/carte-landes.mjs carte.ppm 1600`, puis `python3 -c "from PIL import Image; Image.open('carte.ppm').save('grandcorne/carte-landes.webp', quality=82)"`.
 
 Essais, dans `outils/grandcorne/` :
 
 - `node traversee.mjs` : marche par chaque route des grandes landes et donne la durée.
 - `node saut.mjs` : vérifie que le saut n'ouvre aucun lieu de la vallée avant son heure.
+- `node faune.mjs` : vérifie qu'aucune bête sauvage ne vit près d'une route ou d'un village.
 - `node pieges.mjs` : parcourt toutes les cases des grandes landes et compte celles dont on ne revient pas.
 
 
 ```
 node acces.mjs --carte      # chaque lieu s'ouvre au bon moment, aucun piège
+node embuscades.cjs 4       # joue chaque embuscade et vérifie que les routes sont sûres (niveau du héros)
 node donjon.cjs 0.6 4       # joue la quête de Tholnar (adresse, niveau du héros)
 node partie.cjs 0.6 0       # joue toute l'histoire (adresse de 0 à 1, étape de départ 0 ou 3 à 6)
 ```
 
-`galerie.html` montre toutes les sculptures (`?decor` pour les plantes et les bâtisses). `partie.cjs` et `donjon.cjs` demandent Playwright et le serveur lancé à la racine.
+`galerie.html` montre toutes les sculptures (`?decor` pour les plantes et les bâtisses). `partie.cjs`, `donjon.cjs` et `embuscades.cjs` demandent Playwright et le serveur lancé à la racine.

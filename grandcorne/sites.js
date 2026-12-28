@@ -1,5 +1,5 @@
 // Villages et entrée du donjon des grandes landes : où sont les bâtiments, qui y vit, ce qu'on s'y dit. Aucun affichage.
-import { SITES, fixes, terrain, versRoute } from './landes.js';
+import { SITES, EMBUSCADES, fixes, terrain, versRoute } from './landes.js';
 import { hasard } from './voxels.js';
 
 /** Chaque élément : modèle n, position, orientation, variante v, taille t, rayon r qui arrête le héros. */
@@ -30,6 +30,19 @@ export const PORTE = { x: D.x, z: D.z + 3.4 };
 poser('tholnar', 'porte', D.x, D.z, 0, 0); for (const x of [-3.4, -1.2, 1.2, 3.4]) fixes.push({ x: D.x + x, z: D.z - 0.6, r: 1.7 });
 for (const x of [-6, 6]) poser('tholnar', 'menhir', D.x + x, D.z + 4, x > 0 ? -0.4 : 0.4, 0.8); for (const x of [-3.6, 3.6]) poser('tholnar', 'lanterne', D.x + x, D.z + 6.5, 0, 0.3);
 
+// Embuscades : chaque scène laisse toujours un passage au milieu de la route. l : écart vers le bord, a : avance le long de la route
+const scene = (id, n, l, a, rot, r, o) => { const e = EMBUSCADES.find(q => q.id === id), c = Math.cos(e.cap), s = Math.sin(e.cap); l *= e.cote; return poser(id, n, e.x + c * l + s * a, e.z - s * l + c * a, e.cap + rot, r, o); };
+scene('chariot', 'chariot', 2.9, 0, 0.35, 1.7); scene('chariot', 'roue', 1.9, 4.2, 0.8, 0); scene('chariot', 'caisse', 4.4, -3, 0.5, 0.6); scene('chariot', 'caisse', 3.2, -4, 1.2, 0.6, { t: 0.8 }); scene('chariot', 'pommes', 2.4, -2.6, 0, 0);
+scene('pommes', 'caisse', 2.4, 0, 0.6, 0.6); scene('pommes', 'caisse', 3.4, 1.4, 1.1, 0.6, { t: 0.85 }); scene('pommes', 'pommes', 1.7, 1.2, 0, 0); scene('pommes', 'pommes', 3, -1.8, 2, 0); scene('pommes', 'pommes', -1.6, -2.4, 4, 0); scene('pommes', 'roue', -3.4, 1, 0.4, 0);
+scene('tronc', 'tronc', 4.6, 0, 1.45, 0); for (const l of [2.2, 3.6, 5, 6.4]) { const b = scene('tronc', 'caillou', l, 0, 0, 0.8); b.t = 0.4; } scene('tronc', 'caisse', 2.4, 2.4, 0.3, 0.6);
+scene('campement', 'tente', 5.4, 0.5, -1.2, 1.7); scene('campement', 'foyer', 3, -1.2, 0, 0.5); scene('campement', 'caisse', 4.4, 3.2, 0.7, 0.6); scene('campement', 'caisse', 3.4, 4, 0.2, 0.6, { t: 0.8 }); scene('campement', 'pommes', 3.6, 1.6, 0, 0);
+scene('enlisee', 'chariot', 3, 0, -0.5, 1.7); scene('enlisee', 'roue', 2, 3.8, 0.3, 0); scene('enlisee', 'caisse', 3, -3.6, 0.9, 0.6);
+/** Ce qu'on trouve une fois la place libre. */
+export const BUTINS = {
+  pommes: ['Ramasser les pommes', 'Des pommes, à peine mâchées', 5], tronc: ['Fouiller la caisse', 'Un colis pour Drudar, resté là tout l\'automne', 4],
+  campement: ['Fouiller le campement', 'Les campeurs sont partis vite, et sans leurs provisions', 5], enlisee: ['Fouiller la charrette', 'La vase a tout pris, sauf le panier du dessus', 4],
+};
+
 const F = { roux: { poil: '#b5622d', poilS: '#8f4722', frange: '#d88b4a' }, noir: { poil: '#2b2626', poilS: '#1f1b1c', frange: '#443a38' }, blond: { poil: '#d8a860', poilS: '#b88a48', frange: '#f0cf90' }, clair: { poil: '#d9d0ba', poilS: '#b9ae94', frange: '#f4eedd' }, brun: { poil: '#6b4a35', poilS: '#523726', frange: '#8f6a4c' } };
 // quand(l) choisit la réplique selon l : l.quete 0 rien, 1 acceptée, 2 gardien vaincu, 3 récompensée
 export const GENS = {
@@ -40,6 +53,7 @@ export const GENS = {
   roseau: { nom: 'Roseau, pêcheur', site: 'halrouh', x: B.x - 6.5, z: B.z + 9, dir: 2.4, o: { ...F.noir, habit: '#2f5a7a', habitC: '#4a7fa3', cornes: 12, cape: false } },
   nenuphar: { nom: 'Nénuphar, guérisseuse', site: 'halrouh', x: B.x + 6.8, z: B.z + 5, dir: -2.4, o: { ...F.clair, habit: '#4a7f6a', habitC: '#6fa88e', cornes: 10 } },
   joncille: { nom: 'Joncille', site: 'halrouh', x: B.x - 12, z: B.z + 4.5, dir: 1.6, o: { ...F.blond, habit: '#c25a2a', habitC: '#e08a4a', cornes: 6, cape: false, taille: 0.056 } },
+  chardon: (() => { const e = EMBUSCADES[0], l = 4.9 * e.cote, x = e.x + Math.cos(e.cap) * l, z = e.z - Math.sin(e.cap) * l; return { nom: 'Chardon, charretier', site: 'chariot', x, z, dir: Math.atan2(e.x - x, e.z - z), o: { ...F.brun, habit: '#8a5c38', habitC: '#b9803f', cornes: 9, cape: false } }; })(),
 };
 for (const [id, g] of Object.entries(GENS)) { // personne au milieu d'une maison ni dans un mur
   for (let r = 0; r < 12 && fixes.some(f => Math.hypot(f.x - g.x, f.z - g.z) < f.r + 0.6); r += 0.4) for (let k = 0; k < 12; k++) { const x = GENS[id].x + Math.cos(k * 0.524) * r, z = GENS[id].z + Math.sin(k * 0.524) * r; if (fixes.every(f => Math.hypot(f.x - x, f.z - z) >= f.r + 0.6)) { g.x = x; g.z = z; break; } }
