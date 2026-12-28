@@ -46,3 +46,25 @@ node formats.cjs            # captures dans /tmp
 ```
 
 Le serveur ci-dessus doit tourner depuis la racine du dépôt.
+
+# Grandcorne
+
+Exemple de jeu de rôle solo en voxels : un druide du peuple des Grandcornes, qui se change en ours et en lynx. Dossier `grandcorne/`, sans étape de construction. En local : http://localhost:8123/grandcorne/.
+
+Tout est sculpté en code, sans fichier d'image ni de son. Les personnages, les noms et l'univers sont originaux.
+
+- `voxels.js` : l'atelier (cubes vers maillage) et la matière commune, dont l'onde de couleur des sources libérées.
+- `modeles.js` : les sculptures et leurs animations.
+- `monde.js` : relief, chemins, règles de passage. Aucun affichage.
+- `scene.js` : terrain affiché, plantes, lumière, caméra, particules, marques au sol.
+- `donnees.js` : sorts, bêtes, objets, talents, énigmes. C'est ici que se règle la difficulté.
+- `jeu.js` : héros, combats, quêtes, commandes, sauvegarde. `interface.js` : tout l'affichage à plat. `sons.js` : sons et musique synthétisés.
+
+Essais, dans `outils/grandcorne/` :
+
+```
+node acces.mjs --carte      # chaque lieu s'ouvre au bon moment, aucun piège
+node partie.cjs 0.6 0       # joue toute l'histoire (adresse de 0 à 1, étape de départ 0 ou 3 à 6)
+```
+
+`galerie.html` montre toutes les sculptures (`?decor` pour les plantes et les bâtisses). `partie.cjs` demande Playwright et le serveur lancé à la racine.

@@ -1,0 +1,139 @@
+// Affichage à plat : jauges, boutons, dialogues, carnet, petite carte. Ne décide d'aucune règle.
+import { N, EAU, H, SOL, S, PONT } from './monde.js';
+import { ecran, vue } from './scene.js';
+import { son } from './sons.js';
+
+export const $ = id => document.getElementById(id);
+const el = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; };
+
+// ---------- Icônes : dessins de onze carreaux ----------
+const TEINTES = { w: '#f1e7cd', o: '#e0702a', j: '#f0ad3a', r: '#cf3f35', v: '#6f8f3a', V: '#a3c25a', s: '#7ff0d0', b: '#8a5c38', B: '#5a3a24', g: '#9aa39e', G: '#5f6b6a', n: '#131c1c' };
+const DESSINS = {
+  graine: '...........|........vv.|.......vVv.|......bbv..|.....bjjb..|..w.bjjb...|.w..bbbb...|w..w.bb....|..w........|.w.........|...........',
+  racines: '....V......|...VvV..V..|....v..VvV.|....b...v..|.b..b..bb..|.bb.bb.b..b|..b..bbb.bb|b.bb..b..b.|bb.b.bb.bb.|.b.bbb..b..|BBBBBBBBBBB',
+  fleur: '...........|....ss.....|...ssss....|.ss.ww.ss..|ssswjjwsss.|ssswjjwsss.|.ss.ww.ss..|...ssss....|....ssv.vv.|.....vvvv..|.....v.....',
+  pluie: 'o....j...r.|oo..jj..rr.|.o...j...r.|...........|..r...o...j|..rr..oo.jj|...r...o..j|...........|j...r...o..|jj..rr..oo.|.j...r...o.',
+  patte: '..w..w..w..|.ww.ww.www.|.ww.ww.ww..|w..........|ww.wwwww.ww|ww.wwwwwwww|...wwwwwww.|..wwwwwwww.|..wwwwwwww.|..www..ww..|...........',
+  charge: '...........|w......bb..|.w...bbbbb.|ww..bbbbbbb|..w.bbnbbbb|www.bbbbbww|..w.bbbbwnn|ww..bbbbbbb|.w...bbbbb.|w......bb..|...........',
+  ecorce: '.bbbbbbbbb.|.bBbbBbbBb.|.bBbbBbbBb.|.bbbBbbBbb.|.bbbBbbBbb.|.bBbbbBbbb.|..bBbbBbb..|..bbBbbBb..|...bBbbb...|....bbb....|.....b.....',
+  secousse: '....bbb....|....bbb....|...bbbbb...|...bbbbb...|....www....|j....n....j|.j..nnn..j.|GGGnnGnnGGG|gGnnGGGnnGg|gnnggGggnng|nngggggggnn',
+  griffe: '.........w.|.....w..ww.|.w...w..w..|.w..ww.ww..|ww..w..w...|w..ww.ww...|w..w..w....|w.ww.ww..r.|..w..w..r..|.ww.w..r...|.w.........',
+  bond: '........oo.|......ooooo|.....ooono.|....oooooo.|...ooooo.oo|..oooo.....|.ooo.oo....|oo.....w...|o...w.....w|..w.....w..|.w.........',
+  ombre: '...GGGGG...|..GnnnnnG..|.GnnnnnnnG.|GnnnnnnnnnG|GnssnnnssnG|GnsnnnnnsnG|GnnnnnnnnnG|.GnnnnnnnG.|..GnnnnnG..|...GGGGG...|...........',
+  lacere: 'w....w....w|w....w....w|.w....w...w|.w....w...w|.wr...wr..w|..r....r..r|..rr...rr.r|...r....r..|...r....r..|........r..|...........',
+  baie: '......vvv..|....vvv....|...v.v.....|..rr..v....|.rrrr.rr...|.rwrrrrrr..|.rrrrrwrr..|..rr.rrrr..|....r.rr...|...rrrr....|....rr.....',
+  baton: '.....bbb...|....b.ssb..|....b.ss...|....bb.....|.....b.....|.....b.....|....bb.....|....b......|....b......|...bb......|...b.......',
+  cape: '...jjjjj...|..vvvvvvv..|..vGvvvGv..|.vvGvvvGvv.|.vvGvvvGvv.|.vvGvvvGvv.|vvvGvvvGvvv|vvvGvvvGvvv|vvvGvvvGvvv|v.vv.v.vv.v|...........',
+  talisman: '..b.....b..|..b.....b..|...b...b...|....b.b....|.....j.....|...jjjjj...|..jssssjj..|..jswssjj..|..jssssjj..|...jjjjj...|.....j.....',
+  main: '....w......|....w.w....|..w.w.w.w..|..w.w.w.w..|..wwwwwww..|w.wwwwwww..|wwwwwwwww..|.wwwwwwww..|..wwwwwww..|...wwwww...|...........',
+};
+const cache = {};
+export function icone(nom) {
+  if (!cache[nom]) { const c = document.createElement('canvas'); c.width = c.height = 11; const g = c.getContext('2d'); DESSINS[nom].split('|').forEach((l, y) => [...l].forEach((k, x) => { if (TEINTES[k]) { g.fillStyle = TEINTES[k]; g.fillRect(x, y, 1, 1); } })); cache[nom] = c.toDataURL(); }
+  return cache[nom];
+}
+
+// ---------- Touches : on affiche la lettre réelle du clavier ----------
+export const lettres = { KeyQ: 'Q', KeyE: 'E', KeyF: 'F', KeyC: 'C', KeyW: 'W', KeyA: 'A', KeyS: 'S', KeyD: 'D' };
+if (/^fr/i.test(navigator.language)) Object.assign(lettres, { KeyQ: 'A', KeyW: 'Z', KeyA: 'Q' });
+navigator.keyboard?.getLayoutMap?.().then(m => { for (const k in lettres) if (m.get(k)) lettres[k] = m.get(k).toUpperCase(); }).catch(() => {});
+
+// ---------- Barre d'actions ----------
+const boutons = {};
+export function creerActions(liste) {
+  $('actions').replaceChildren(...liste.map(a => {
+    const b = el('button', `act ${a.classe || ''}`), i = el('img'), t = el('div', 'temps'), s = el('span', 'sec'), k = el('kbd', '', a.touche), n = el('span', 'n'); i.alt = '';
+    b.type = 'button'; b.append(i, t, s, k, n); boutons[a.id] = { b, i, t, s, n };
+    const lacher = () => { b.classList.remove('appui'); a.fin?.(); };
+    b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('appui'); a.debut(); }); for (const x of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(x, lacher);
+    b.addEventListener('click', e => { if (e.detail === 0) { a.debut(); lacher(); } }); b.addEventListener('contextmenu', e => e.preventDefault());
+    return b;
+  }));
+}
+export function montrerAction(id, { image, nom, reste = 0, total = 1, manque = false, verrou = false, actif = false, nombre = '', cache = false }) {
+  const o = boutons[id]; if (!o) return; const cle = [image, nom, reste.toFixed(1), manque, verrou, actif, nombre, cache].join(); if (o.cle === cle) return; o.cle = cle;
+  o.b.hidden = cache; if (image && o.src !== image) { o.src = image; o.i.src = image; } o.b.setAttribute('aria-label', nom); o.b.title = nom;
+  o.t.style.transform = `scaleY(${verrou ? 0 : Math.min(1, reste / total)})`; o.s.textContent = reste > 0.95 ? Math.ceil(reste) : ''; o.n.textContent = nombre;
+  o.b.classList.toggle('manque', manque && !verrou); o.b.classList.toggle('verrou', verrou); o.b.classList.toggle('actif', actif);
+}
+
+// ---------- Jauges ----------
+const texte = (id, t) => { const e = $(id); if (e.textContent !== t) e.textContent = t; };
+const barre = (id, v) => { $(id).style.transform = `scaleX(${Math.max(0, Math.min(1, v))})`; };
+export function montrerEtat({ nom, visage, forme, pv, pvMax, jauge, nomJauge, xp, points }) {
+  texte('nom', nom); if ($('visage').src !== visage) $('visage').src = visage; $('hud').dataset.forme = forme;
+  barre('b-vie', pv / pvMax); texte('t-vie', `${Math.ceil(pv)} / ${pvMax}`); barre('b-jauge', jauge / 100); texte('t-jauge', `${nomJauge} ${Math.floor(jauge)}`); barre('b-xp', xp); $('pastille').hidden = !points;
+}
+export function montrerQuete(titre, t) { texte('q-titre', titre); texte('q-texte', t); }
+export function montrerBoss(b) { $('boss').hidden = !b; if (b) { texte('boss-nom', b.nom); barre('boss-vie', b.pv / b.pvMax); } }
+export function montrerAgir(t) { const b = $('agir'); b.hidden = !t; if (t) { b.lastElementChild.textContent = t; b.firstElementChild.textContent = lettres.KeyF; } }
+
+let minuteur;
+export function annoncer(titre, sous = '', duree = 3200) { const a = $('annonce'); a.children[0].textContent = titre; a.children[1].textContent = sous; a.classList.add('la'); clearTimeout(minuteur); minuteur = setTimeout(() => a.classList.remove('la'), duree); }
+export function avis(t, bon = false) { const p = el('p', bon ? 'bon' : '', t); $('avis').append(p); while ($('avis').children.length > 3) $('avis').firstChild.remove(); setTimeout(() => p.remove(), 3200); }
+
+// ---------- Textes au-dessus du monde ----------
+const F = $('flottants'), coups = [];
+export function chiffre(x, y, z, t, classe = '') { if (coups.length > 26) coups.shift().e.remove(); const e = el('div', 'coup ' + classe, t); F.append(e); coups.push({ e, x: x + (Math.random() - 0.5) * 0.7, y, z, t: 0 }); }
+const barres = [], marqueurs = [];
+const reserve = (l, i, faire) => l[i] ||= (() => { const e = faire(); F.append(e); return e; })();
+export function flotter(dt, betes, signes) {
+  for (let i = coups.length - 1; i >= 0; i--) { const c = coups[i]; c.t += dt; if (c.t > 0.9) { c.e.remove(); coups.splice(i, 1); continue; } const [x, y] = ecran(c.x, c.y + c.t * 1.6, c.z); c.e.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%) scale(${c.t < 0.1 ? 0.6 + c.t * 5 : 1})`; c.e.style.opacity = c.t > 0.6 ? (0.9 - c.t) / 0.3 : 1; }
+  let i = 0;
+  for (const b of betes) { if (i > 11) break; const [x, y, ok] = ecran(b.x, b.y + b.haut + 0.45, b.z); if (!ok) continue; const e = reserve(barres, i++, () => { const d = el('div', 'pv'); d.append(el('span'), el('div')); d.lastChild.append(el('i')); return d; }); e.hidden = false; e.style.transform = `translate(${x - 30}px,${y - 22}px)`; const t = `${b.nom} ${b.niveau}`; if (e.firstChild.textContent !== t) e.firstChild.textContent = t; e.lastChild.firstChild.style.transform = `scaleX(${Math.max(0, b.pv / b.pvMax)})`; }
+  for (; i < barres.length; i++) barres[i].hidden = true;
+  let j = 0; for (const s of signes) { const [x, y, ok] = ecran(s.x, s.y, s.z); if (!ok) continue; const e = reserve(marqueurs, j++, () => el('div', 'marqueur')); e.hidden = false; if (e.textContent !== s.t) e.textContent = s.t; e.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`; }
+  for (; j < marqueurs.length; j++) marqueurs[j].hidden = true;
+}
+export function montrerCap(b, dist) {
+  const c = $('cap'); c.hidden = !b || dist < 7; if (c.hidden) return;
+  let [x, y, ok] = ecran(...b); const l = innerWidth, h = innerHeight, m = 40, bas = h - (document.body.classList.contains('tactile') ? 270 : 120), haut = 190;
+  if (!ok) { x = l - x; y = h; } const cx = l / 2, cy = h * 0.5, dx = x - cx, dy = y - cy, k = Math.min(1, (l / 2 - m) / (Math.abs(dx) || 1), dy < 0 ? (cy - Math.min(haut, cy - 30)) / -dy : (Math.max(bas, cy + 30) - cy) / (dy || 1));
+  c.style.transform = `translate(${cx + dx * k}px,${cy + dy * k}px) translate(-50%,-50%)`; c.lastElementChild.textContent = `${Math.round(dist)} pas`;
+}
+
+// ---------- Cartes ----------
+let fondCarte;
+export function dessinerFond() {
+  const c = fondCarte || (fondCarte = document.createElement('canvas')); c.width = c.height = N; const g = c.getContext('2d'), im = g.createImageData(N, N);
+  const T = { [S.HERBE]: [140, 154, 70], [S.CHEMIN]: [205, 170, 112], [S.ROCHE]: [146, 148, 142], [S.SOUSBOIS]: [128, 108, 52], [S.VASE]: [104, 112, 68], [S.SABLE]: [197, 173, 122] };
+  for (let i = 0; i < N * N; i++) { const p = PONT[i], e = H[i] < EAU && !p, c = e ? [47, 122, 124] : p ? [138, 98, 64] : T[SOL[i]], d = i > N ? H[i] - H[i - N] : 0, k = e ? 1 : 0.82 + H[i] * 0.02 + Math.max(-0.3, Math.min(0.2, d * 0.12)); im.data.set([c[0] * k, c[1] * k, c[2] * k, 255], i * 4); }
+  g.putImageData(im, 0, 0);
+}
+const point = (g, x, y, c, r) => { g.fillStyle = '#131c1c'; g.fillRect(x - r - 1.5, y - r - 1.5, r * 2 + 3, r * 2 + 3); g.fillStyle = c; g.fillRect(x - r, y - r, r * 2, r * 2); };
+export function dessinerMini(j, but, points) {
+  const g = $('mini').getContext('2d'), T = 232, k = 4; g.imageSmoothingEnabled = false; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#22302f'; g.fillRect(0, 0, T, T);
+  g.translate(T / 2, T / 2); g.rotate(vue.angle); g.drawImage(fondCarte, -j.x * k, -j.z * k, N * k, N * k);
+  const pose = (x, z, c, r, bord) => { let dx = (x - j.x) * k, dy = (z - j.z) * k; const a = vue.angle, X = dx * Math.cos(a) - dy * Math.sin(a), Y = dx * Math.sin(a) + dy * Math.cos(a), m = Math.max(Math.abs(X), Math.abs(Y)); if (m > 104 && !bord) return; const f = m > 100 ? 100 / m : 1; g.setTransform(1, 0, 0, 1, T / 2, T / 2); point(g, X * f, Y * f, c, r); };
+  for (const p of points) pose(p.x, p.z, p.c, p.r || 4); if (but) pose(but[0], but[1], '#f0ad3a', 7, true);
+  g.setTransform(1, 0, 0, 1, T / 2, T / 2); g.rotate(Math.PI - j.dir + vue.angle); g.fillStyle = '#131c1c'; g.beginPath(); g.moveTo(0, -14); g.lineTo(11, 11); g.lineTo(-11, 11); g.fill(); g.fillStyle = '#f1e7cd'; g.beginPath(); g.moveTo(0, -9); g.lineTo(7, 8); g.lineTo(-7, 8); g.fill();
+}
+export function grandeCarte(j, but, noms) {
+  const c = el('canvas'); c.id = 'grande'; c.width = c.height = 960; c.setAttribute('aria-label', 'Carte de la vallée'); const g = c.getContext('2d'), k = 6; g.imageSmoothingEnabled = false; g.drawImage(fondCarte, 0, 0, 960, 960); g.textAlign = 'center'; g.lineJoin = 'round';
+  for (const [t, x, z] of noms) { g.font = "700 38px 'Grenze Gotisch', serif"; g.strokeStyle = '#131c1c'; g.lineWidth = 7; g.strokeText(t, x * k, z * k); g.fillStyle = '#f1e7cd'; g.fillText(t, x * k, z * k); }
+  if (but) point(g, but[0] * k, but[1] * k, '#f0ad3a', 11); point(g, j.x * k, j.z * k, '#fff', 9); return c;
+}
+
+// ---------- Dialogue ----------
+let suiteDialogue = null;
+export const enDialogue = () => !$('dialogue').hidden;
+/** Affiche une réplique et attend un choix. Rend l'indice choisi. */
+export function dire(nom, t, choix = ['Continuer'], image = '') {
+  return new Promise(ok => {
+    son('parle'); $('d-nom').textContent = nom; $('d-texte').textContent = t; $('d-visage').src = image; $('d-visage').hidden = !image; $('dialogue').hidden = false;
+    const finir = i => { if (suiteDialogue !== finir) return; suiteDialogue = null; $('dialogue').hidden = true; ok(i); }; suiteDialogue = finir;
+    $('d-choix').replaceChildren(...choix.map((c, i) => { const b = el('button', '', c); b.type = 'button'; b.onclick = () => finir(i); return b; })); $('d-choix').firstChild.focus({ focusVisible: false, preventScroll: true }); $('dialogue').scrollTop = 0;
+  });
+}
+
+// ---------- Carnet ----------
+export const carnetOuvert = () => !$('carnet').hidden;
+let onglet = 0, pages = [];
+export function definirPages(p) { pages = p; $('onglets').replaceChildren(...p.map(([t], i) => { const b = el('button', '', t); b.type = 'button'; b.setAttribute('role', 'tab'); b.onclick = () => { son('page'); tourner(i); }; return b; })); }
+export function tourner(i = onglet) { onglet = (i + pages.length) % pages.length; const y = $('page').scrollTop; [...$('onglets').children].forEach((b, k) => b.setAttribute('aria-selected', k === onglet)); $('onglets').children[onglet].scrollIntoView({ block: 'nearest', inline: 'nearest' }); $('page').replaceChildren(...pages[onglet][1]()); $('page').scrollTop = i === undefined ? y : 0; }
+export function rafraichir() { const y = $('page').scrollTop; $('page').replaceChildren(...pages[onglet][1]()); $('page').scrollTop = y; }
+export function ouvrirCarnet(i) { son('page'); $('carnet').hidden = false; tourner(i); $('page').focus(); }
+export function fermerCarnet() { $('carnet').hidden = true; }
+$('fermer').onclick = fermerCarnet;
+let gx = null; $('page').addEventListener('pointerdown', e => { gx = [e.clientX, e.clientY]; }); $('page').addEventListener('pointerup', e => { if (gx && Math.abs(e.clientX - gx[0]) > 70 && Math.abs(e.clientY - gx[1]) < 50) tourner(onglet + (e.clientX < gx[0] ? 1 : -1)); gx = null; });
+export const h = (t, a = {}, ...enfants) => { const e = document.createElement(t); for (const k in a) if (k in e) e[k] = a[k]; else e.setAttribute(k, a[k]); e.append(...enfants.filter(x => x != null && x !== false)); return e; };
