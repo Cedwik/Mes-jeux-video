@@ -60,7 +60,7 @@ Tout est sculpté en code, sans fichier d'image ni de son. Les personnages, les 
 - `donnees.js` : sorts, bêtes, objets, talents, énigmes, prologue et lexique de l'ohram (la langue du jeu). C'est ici que se règle la difficulté.
 - `jeu.js` : héros, combats, quêtes, commandes, sauvegarde. `interface.js` : tout l'affichage à plat. `sons.js` : sons et musique synthétisés.
 
-Les grandes landes (bouton de l'accueil) : une carte de 9 600 cases de côté, 30 minutes à pied d'ouest en est, sans village ni donjon pour l'instant. `landes.js` calcule le pays (le tracé du lac, du ruisseau et des routes est en tête de fichier), `landes-vue.js` l'affiche par morceaux, `carte-landes.webp` est la carte vue du ciel, à refaire après tout changement de tracé : `node outils/grandcorne/carte-landes.mjs carte.ppm 1600`, puis `python3 -c "from PIL import Image; Image.open('carte.ppm').save('grandcorne/carte-landes.webp', quality=82)"`.
+Les grandes landes (bouton de l'accueil) : une carte de 9 600 cases de côté, 30 minutes à pied d'ouest en est, avec deux villages (Drudar et Halrouh) et un donjon (Tholnar). Leurs emplacements sont dans `SITES` (`landes.js`), leurs bâtiments, habitants et répliques dans `sites.js`, le plan du donjon dans `donjon.js` ; `sites-vue.js` affiche le tout. Le druide garde son niveau et son sac entre la vallée et les landes. `landes.js` calcule le pays (le tracé du lac, du ruisseau et des routes est en tête de fichier), `landes-vue.js` l'affiche par morceaux, `carte-landes.webp` est la carte vue du ciel, à refaire après tout changement de tracé : `node outils/grandcorne/carte-landes.mjs carte.ppm 1600`, puis `python3 -c "from PIL import Image; Image.open('carte.ppm').save('grandcorne/carte-landes.webp', quality=82)"`.
 
 Essais, dans `outils/grandcorne/` :
 
@@ -71,7 +71,8 @@ Essais, dans `outils/grandcorne/` :
 
 ```
 node acces.mjs --carte      # chaque lieu s'ouvre au bon moment, aucun piège
+node donjon.cjs 0.6 4       # joue la quête de Tholnar (adresse, niveau du héros)
 node partie.cjs 0.6 0       # joue toute l'histoire (adresse de 0 à 1, étape de départ 0 ou 3 à 6)
 ```
 
-`galerie.html` montre toutes les sculptures (`?decor` pour les plantes et les bâtisses). `partie.cjs` demande Playwright et le serveur lancé à la racine.
+`galerie.html` montre toutes les sculptures (`?decor` pour les plantes et les bâtisses). `partie.cjs` et `donjon.cjs` demandent Playwright et le serveur lancé à la racine.

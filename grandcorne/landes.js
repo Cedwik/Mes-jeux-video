@@ -14,6 +14,13 @@ function onde(x, z, e, g) { // bruit simple, une seule octave
 // ---------- Le tracé du pays : c'est ici qu'on déplace un lac ou une route ----------
 export const LAC = { x: 5750, z: 4650, rx: 640, rz: 430, iles: [[5560, 4560, 46], [5990, 4790, 30], [5930, 4480, 20]] };
 const FORET = { x: 2250, z: 5150, rx: 1650, rz: 2150 };
+/** Les endroits choisis par Ced. r : terrain aplani, bord : largeur du raccord, h : hauteur. */
+export const SITES = {
+  drudar: { nom: 'Drudar', x: 3987, z: 5647, r: 54, bord: 60, h: 14 },
+  halrouh: { nom: 'Halrouh', x: 6242, z: 4016, r: 40, bord: 36, h: 10 },
+  tholnar: { nom: 'Tholnar', x: 3655, z: 1449, r: 13, bord: 14, h: 27 },
+};
+const lesSites = Object.values(SITES);
 const RUISSEAU_HAUT = [[6420, 2250], [6300, 2700], [6480, 3150], [6150, 3600], [6080, 4050], [5900, 4350], [5800, 4600]];
 const RUISSEAU_BAS = [[5600, 4750], [5250, 4980], [4960, 5420], [4700, 5900], [4820, 6450], [4450, 7000], [4300, 7550], [4600, 8100], [4480, 8700], [4650, 9250], [4640, 9600]];
 const ROUTES = [
@@ -26,6 +33,7 @@ const ROUTES = [
   { nom: 'Le sentier des charbonniers', large: 1.6, p: [[2700, 5600], [2550, 6200], [2050, 6700], [2400, 7250], [3100, 7450], [3780, 7600]] },
   { nom: 'Le chemin des pierres', large: 1.9, p: [[8000, 4960], [8250, 4300], [8050, 3650], [8400, 3000], [8150, 2350]] },
   { nom: 'Le chemin des prés', large: 1.9, p: [[3980, 6950], [4400, 7010], [5200, 7200], [6000, 6950], [6900, 7300], [7700, 7000], [8200, 6300], [8000, 5600], [8000, 4960]] },
+  { nom: 'Le sentier de la pierre', large: 1.6, p: [[4380, 1500], [4240, 1590], [4060, 1540], [3880, 1560], [3740, 1500], [3655, 1460]] },
   { nom: 'Le sentier des tourbières', large: 1.6, p: [[6000, 6950], [6150, 7700], [5700, 8300], [5000, 8450], [4540, 8420], [4000, 8300]] },
 ];
 export const REGIONS = [
@@ -106,6 +114,10 @@ export function cellule(x, z, o = {}) {
     const eau = h < EAU, fond = bord < 120 ? lisse + doux(60, 0, bord) * 30 : lisse; if (!eau) h = mel(fond, h, doux(q.large + 1.5, 22, dq));
     if (dq < q.large) { if (eau || m === 2) { p = Math.max(3, Math.round(fond)); m = 1; } else { s = S.CHEMIN; m = 1; } } if (dq < q.large + 2.6) a = 0;
   }
+  for (const l of lesSites) { // sol aplani et dégagé
+    const dx = Math.abs(x - l.x), dz = Math.abs(z - l.z); if (dx > l.r + l.bord || dz > l.r + l.bord) continue; const d = Math.hypot(dx, dz) + (n1 - 0.5) * 8; if (d > l.r + l.bord) continue;
+    h = mel(l.h, h, doux(l.r, l.r + l.bord, d)); if (p) p = Math.round(h); if (d < l.r + 3) { a = 0; if (s !== S.CHEMIN) s = d < l.r * 0.24 + rug * 5 || rug > 0.74 ? S.CHEMIN : l.h > 20 ? S.ROCHE : S.HERBE; }
+  }
   o.h = Math.max(0, Math.round(h)); o.s = s; o.p = p; o.a = a; o.e = e; o.m = m; return o;
 }
 
@@ -131,17 +143,22 @@ export const terrain = {
   N: L, dedans,
   sol: (x, z) => dedans(x, z) ? lire(x, z, 'PONT') || lire(x, z, 'H') : 120,
   estEau: (x, z) => dedans(x, z) && !lire(x, z, 'PONT') && lire(x, z, 'H') < EAU,
-  autour(x, z) { const l = [], x0 = (x - 2) / P | 0, x1 = (x + 2) / P | 0, z0 = (z - 2) / P | 0, z1 = (z + 2) / P | 0; for (let i = x0; i <= x1; i++) for (let j = z0; j <= z1; j++) if (i >= 0 && j >= 0 && i < L / P && j < L / P) for (const a of morceau(i, j).arbres) if (Math.abs(a.x - x) < 2 && Math.abs(a.z - z) < 2) l.push(a); return l; },
+  autour(x, z) { const l = [], x0 = (x - 2) / P | 0, x1 = (x + 2) / P | 0, z0 = (z - 2) / P | 0, z1 = (z + 2) / P | 0; for (let i = x0; i <= x1; i++) for (let j = z0; j <= z1; j++) if (i >= 0 && j >= 0 && i < L / P && j < L / P) for (const a of morceau(i, j).arbres) if (Math.abs(a.x - x) < 2 && Math.abs(a.z - z) < 2) l.push(a);
+    if (lesSites.some(s => Math.abs(s.x - x) < s.r + 8 && Math.abs(s.z - z) < s.r + 8)) for (const f of fixes) if (Math.abs(f.x - x) < f.r + 1.2 && Math.abs(f.z - z) < f.r + 1.2) l.push(f); return l; },
 };
+/** Maisons, murs et personnes : obstacles posés une fois pour toutes par sites.js. */
+export const fixes = [];
+export const versRoute = (x, z) => presDe(tRoute, x, z).d;
 export const natureDuSol = (x, z) => lire(x, z, 'SOL');
 /** Le nom du lieu, pour l'affichage et pour parler d'un même endroit. */
 export function lieu(x, z) {
+  for (const s of lesSites) if (Math.hypot(x - s.x, z - s.z) < s.r) return s.nom;
   const r = presDe(tRoute, x, z); if (r.d < r.large + 3) return routes[r.id].nom; const e = presDe(tEau, x, z); if (e.d < 16) return 'Le ruisseau Halel'; if (bordLac(x, z) < 1.12) return 'Le lac Haldar';
   const c = cellule(x | 0, z | 0); if (c.s === S.NEIGE || z < 2200 && c.e === 4) return 'Les monts Tholdar'; if (Math.hypot((x - FORET.x) / FORET.rx, (z - FORET.z) / FORET.rz) < 0.95) return 'La forêt de Morven'; if (Math.hypot(x - 8350, z - 3350) < 1000) return 'Le champ des pierres'; if (Math.hypot((x - 4850) * 0.8, z - 8950) < 650) return 'Les tourbières'; return c.s === S.PRE ? 'Les prés du sud' : 'Les landes de Ventsou';
 }
 /** La case à pied sec la plus proche d'un point, pour y arriver sans tomber à l'eau ni dans un arbre. */
 export function pied(x, z) {
-  for (let r = 0; r < 900; r += r < 20 ? 1 : 8) for (let k = 0, n = Math.max(1, Math.round(r * 1.5)); k < Math.min(n, 60); k++) { const a = k / Math.min(n, 60) * 6.283, X = borne(x + Math.cos(a) * r, 80, L - 80), Z = borne(z + Math.sin(a) * r, 80, L - 80), h = terrain.sol(X, Z); if (h > EAU && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([i, j]) => !terrain.estEau(X + i, Z + j) && Math.abs(terrain.sol(X + i, Z + j) - h) <= 1) && !terrain.autour(X, Z).some(t => Math.hypot(t.x - X, t.z - Z) < 1.3)) return [X, Z]; }
+  for (let r = 0; r < 900; r += r < 20 ? 1 : 8) for (let k = 0, n = Math.max(1, Math.round(r * 1.5)); k < Math.min(n, 60); k++) { const a = k / Math.min(n, 60) * 6.283, X = borne(x + Math.cos(a) * r, 80, L - 80), Z = borne(z + Math.sin(a) * r, 80, L - 80), h = terrain.sol(X, Z); if (h > EAU && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([i, j]) => !terrain.estEau(X + i, Z + j) && Math.abs(terrain.sol(X + i, Z + j) - h) <= 1) && !terrain.autour(X, Z).some(t => Math.hypot(t.x - X, t.z - Z) < t.r + 0.8)) return [X, Z]; }
   return [...routes[0].l[4]];
 }
 export const DEPART = pied(...routes[0].l[5]);

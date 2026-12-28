@@ -87,6 +87,7 @@ export function suivre(x, z, tout = false) {
   const net = [30, 36, 46][vue.qualite], bas = [18, 24, 36][vue.qualite]; // distances des arbres détaillés et des petites plantes
   for (const o of pres.values()) { const d = Math.max(Math.abs(o.cx * P + 15 - x), Math.abs(o.cz * P + 15 - z)) - 15; o.fins.visible = d < net - 15; o.gros.visible = !o.fins.visible && d < 48; o.petits.visible = d >= 48; o.herbes.visible = d < bas - 8; }
 }
+export const montrer = v => { pays.visible = v; };
 export function ouvrir() { scene.add(pays); commun.uZones.value.forEach(z => z.set(-9999, -9999, 1, 0)); const f = [250, 360, 470][vue.qualite]; horizon(f * 0.22, f); }
 /** Images carrées des morceaux présents, pour la petite carte. */
 export const images = () => pres.values();

@@ -122,12 +122,12 @@ export function grandeCarte(j, but, noms) {
 }
 
 /** Carte d'un grand pays : une image, des noms, des repères. v : { x, z, k } centre et grossissement. toucher(x, z) rend la case touchée. */
-export function carteDuPays(image, L, v, j, noms, reperes, choisi, toucher) {
+export function carteDuPays(image, L, v, j, noms, lieux, reperes, choisi, toucher) {
   const c = el('canvas'), T = 1080, l = L / v.k, x0 = Math.min(L - l, Math.max(0, v.x - l / 2)), z0 = Math.min(L - l, Math.max(0, v.z - l / 2)), e = T / l, X = x => (x - x0) * e, Z = z => (z - z0) * e; c.id = 'grande'; c.className = 'pays'; c.width = c.height = T; c.setAttribute('aria-label', 'Carte des grandes landes'); const g = c.getContext('2d');
   const peindre = () => {
     const i = image.width / L; g.fillStyle = '#22302f'; g.fillRect(0, 0, T, T); g.imageSmoothingEnabled = v.k < 2; if (image.width) g.drawImage(image, x0 * i, z0 * i, l * i, l * i, 0, 0, T, T); g.textAlign = 'center'; g.lineJoin = 'round';
     const mot = (t, x, z, p) => { g.font = `700 ${p}px 'Grenze Gotisch', serif`; g.strokeStyle = '#131c1c'; g.lineWidth = p / 5; const m = g.measureText(t).width / 2 + 14; x = Math.min(T - m, Math.max(m, x)); g.strokeText(t, x, z); g.fillStyle = '#f1e7cd'; g.fillText(t, x, z); };
-    for (const n of noms) mot(n.nom, X(n.x), Z(n.z), 52); for (const r of reperes) { point(g, X(r.x), Z(r.z), r.c, 12); mot(r.nom, X(r.x), Z(r.z) - 24, 42); }
+    for (const n of noms) mot(n.nom, X(n.x), Z(n.z), 52); for (const r of [...lieux, ...reperes]) { point(g, X(r.x), Z(r.z), r.c, 12); mot(r.nom, X(r.x), Z(r.z) - 24, 42); }
     const cinq = 1680 * e; g.fillStyle = '#131c1c'; g.fillRect(24, T - 40, cinq + 8, 16); g.fillStyle = '#f1e7cd'; g.fillRect(28, T - 36, cinq, 8); mot('5 minutes à pied', 28 + cinq / 2, T - 54, 42);
     g.save(); g.translate(X(j.x), Z(j.z)); g.rotate(Math.PI - j.dir); for (const [q, t] of [['#131c1c', 27], ['#fff', 19]]) { g.fillStyle = q; g.beginPath(); g.moveTo(0, -t); g.lineTo(t * 0.75, t * 0.75); g.lineTo(-t * 0.75, t * 0.75); g.fill(); } g.restore();
     nord(g, T - 60, 90, 60);

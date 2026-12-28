@@ -16,7 +16,7 @@ scene.add(ambiance, soleil, soleil.target);
 ZONES.forEach(([x, z, r], i) => commun.uZones.value[i].set(x, z, r, 0));
 
 export let rendu;
-export const vue = { angle: 0, pente: 0.68, dist: 17, secousse: 0, qualite: 1 };
+export const vue = { angle: 0, pente: 0.68, dist: 17, secousse: 0, qualite: 1, sousTerre: false };
 export function demarrerRendu(canvas) {
   rendu = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   rendu.shadowMap.enabled = true; rendu.shadowMap.type = THREE.PCFShadowMap;
@@ -178,7 +178,8 @@ export function placerCamera(j, dt, malade) {
   commun.uJoueur.value.set(j.x, j.y + 1.2, j.z);
   soleil.target.position.set(Math.round(j.x), j.y, Math.round(j.z)); soleil.position.copy(soleil.target.position).add(_p.set(22, 34, 17));
   brume += ((malade ? 1 : 0) - brume) * (1 - Math.exp(-dt * 1.2));
-  scene.background.lerpColors(CIEL, CIEL_MALADE, brume); scene.fog.color.copy(scene.background); soleil.color.lerpColors(LUMIERE, LUMIERE_MALADE, brume); soleil.intensity = 2.7 - brume * 0.8;
+  scene.background.lerpColors(CIEL, CIEL_MALADE, brume); scene.fog.color.copy(scene.background); soleil.color.lerpColors(LUMIERE, LUMIERE_MALADE, brume); soleil.intensity = 2.7 - brume * 0.8; ambiance.intensity = 1.5;
+  if (vue.sousTerre) { scene.background.set('#0d1216'); scene.fog.color.copy(scene.background); soleil.color.set('#8fa6d8'); soleil.intensity = 0.7; ambiance.intensity = 0.55; }
 }
 const mix = (a, b, t) => a + (b - a) * t;
 /** Éloigne ou rapproche la brume et le fond de l'image. */
