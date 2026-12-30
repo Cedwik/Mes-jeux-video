@@ -45,6 +45,7 @@ const DESSINS = {
   gland: '.....B.....|.....B.....|...BBBBB...|..BbBbBbB..|.BbBbBbBbB.|..ooooooo..|..ojooooo..|..ojooooo..|...ooooo...|....ooo....|.....b.....',
   cornes: 'w.........w|w.........w|ww.......ww|.w.......w.|.ww.....ww.|.jjw...wjj.|..www.www..|...wwwww...|..bbbbbbb..|..bnbbbnb..|...bbbbb...',
   sabots: '..bb...bb..|..bb...bb..|..bb...bb..|.jjjj.jjjj.|.bbbb.bbbb.|.bbbb.bbbb.|.jjjj.jjjj.|.nnnn.nnnn.|nnnnn.nnnnn|nn.nn.nn.nn|...........',
+  poisson: '...........|....ww.....|..ssssss..s|.sssssssss.|ssnsswssss.|sssswssssss|.sssswsss.s|..ssssss..s|....ww.....|...........|...........',
   main: '....w......|....w.w....|..w.w.w.w..|..w.w.w.w..|..wwwwwww..|w.wwwwwww..|wwwwwwwww..|.wwwwwwww..|..wwwwwww..|...wwwww...|...........',
 };
 const cache = {};

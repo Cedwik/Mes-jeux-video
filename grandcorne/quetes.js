@@ -6,6 +6,7 @@ import { GENS, DITS } from './sites.js';
 import { LIEUX, parId } from './lieux.js';
 import { CHASSES, CALMES, tenable, place } from './faune.js';
 import { hasard } from './voxels.js';
+import { MATIERES } from './metiers.js';
 import { xpPour } from './donnees.js';
 
 // ---------- Ceux qui tiennent les haltes ----------
@@ -119,6 +120,31 @@ export const QUETES = [
     rappel: 'Le phare, au nord du grand carrefour, avant le lac. Allume, puis ne lâche pas.', fin: ['J\'ai vu la lumière d\'ici. Et le lac est monté d\'un doigt. Un doigt ! Je l\'ai mesuré trois fois.', 'Tu dis que la flamme s\'est penchée toute seule vers le sud ? Au sud il y a les tourbières, et une cloche au fond. On ne va pas là-bas sans être bien solide. Repose-toi. L\'eau est revenue, pour l\'instant.'],
     etapes: [geste('Allumez le phare', 'Allumer la lanterne', PAS.phare.p, { feu: true }), { g: 'tenir', temps: 50, betes: ['crapaud', 'roncier', 'loup'], dit: 'Gardez la lumière jusqu\'à ce que l\'eau arrive', x: PAS.phare.p[0], z: PAS.phare.p[1] },
       geste('Regardez l\'empreinte', 'Regarder au fond', PAS.phare.p, { eau: true, lire: ['Le pas d\'Ohrdar', 'L\'eau arrive sans bruit et remplit le quatrième pas. En haut, la flamme se couche vers le sud, alors qu\'il n\'y a pas de vent.\nDans l\'eau, une voix très basse compte : « Dent. Roi. Fourche. Phare. » Elle s\'arrête, comme si elle vous attendait pour la suite.'] })] },
+
+  { id: 'k1', pays: 'carrefour', nom: 'Les mains vertes', niv: 5, de: 'avoine', apprend: 'cueillette', oui: 'Apprends-moi', prix: { glands: 8, baies: 2 },
+    offre: ['Tu marches sur mon achillée depuis tout à l\'heure. Tu ne la vois même pas. C\'est ce qui fait mal.', 'Je vais t\'apprendre à regarder par terre. Rapporte quatre plantes de la lande, puis reviens faire ta première infusion ici, je te prête mon feu.'],
+    rappel: 'Ouvre ton carnet, page Métiers, quand tu es près d\'un feu. Le mien, ou celui d\'une halte.', fin: ['Un peu amer, un peu fort. Comme la famille. Tu sais cueillir, maintenant. Chaque pays a sa plante, à toi de les trouver.'],
+    etapes: [{ g: 'recolte', m: 'cueillette', n: 4, dit: 'Cueillez des plantes de la lande' }, { g: 'faire', quoi: 'chardon', n: 1, dit: 'Préparez une infusion de chardon près d\'un feu, page Métiers du carnet', chez: 'avoine' }] },
+  { id: 'k2', pays: 'carrefour', nom: 'De quoi tenir l\'hiver', niv: 7, de: 'avoine', apres: ['k1'], metier: ['cueillette', 3], oui: 'Deux, sans grumeaux', prix: { choix: 2, glands: 18 },
+    offre: ['Tu as les doigts tachés jusqu\'au poignet. Bien. On peut parler sérieusement.', 'Le bourg a besoin d\'infusion de mousse pour l\'hiver. Des girolles de Morven, de la menthe du Haldar. Fais-en deux, et ne les laisse pas bouillir.'],
+    rappel: 'Deux girolles et une menthe bleue pour chacune. Et on ne fait pas bouillir.', fin: ['Pas de grumeaux. Ma grand-mère t\'aurait gardé à dîner. Prends, c\'était à elle.'],
+    etapes: [{ g: 'faire', quoi: 'tilleul', n: 2, dit: 'Préparez des infusions de mousse' }] },
+  { id: 't1', pays: 'carrefour', nom: 'Le bon éclat', niv: 5, de: 'galet', apprend: 'taille', oui: 'Montre-moi', prix: { glands: 8, baies: 2 },
+    offre: ['Tu m\'achètes des armes, tu les uses, tu reviens. C\'est très bon pour moi. Mais tu me plais, alors je vais perdre de l\'argent.', 'Une pierre a un sens, comme le bois. Rapporte trois silex, je te montre où taper.'],
+    rappel: 'Les silex sont gris foncé, avec une arête claire. Tu en trouveras partout, sauf quand tu en cherches.', fin: ['Regarde-moi ce fil ! Je vais devoir baisser mes prix. Un peu. Dans quelques années.'],
+    etapes: [{ g: 'recolte', m: 'taille', quoi: 'silex', n: 3, dit: 'Détachez des silex' }, { g: 'faire', quoi: 'fil', n: 1, dit: 'Taillez un fil de silex près d\'un feu, page Métiers du carnet', chez: 'galet' }] },
+  { id: 't2', pays: 'carrefour', nom: 'Une pointe pour Galet', niv: 8, de: 'galet', apres: ['t1'], metier: ['taille', 3], oui: 'Je te taille ça', prix: { choix: 2, glands: 20 },
+    offre: ['On m\'a commandé deux pointes de quartz. J\'ai dit oui. Je n\'ai jamais su faire les pointes de quartz.', 'Toi, si. Le quartz sort des affleurements, quand la pierre à aiguiser a bien servi. On partage ? Je dis partage, je pense à un cadeau.'],
+    rappel: 'Deux pointes. Le client revient bientôt et il a de grandes cornes.', fin: ['Elles sont parfaites, je vais dire que c\'est moi. Choisis ton cadeau. Voilà, partage.'],
+    etapes: [{ g: 'faire', quoi: 'pointe', n: 2, dit: 'Taillez des pointes de quartz' }] },
+  { id: 'p1', pays: 'lac', nom: 'Apprendre à se taire', niv: 7, de: 'roseau', apprend: 'peche', oui: '…', prix: { glands: 8, baies: 2 },
+    offre: ['La pêche, c\'est facile. Tu te mets au bord. Tu te tais. Tu lances.', 'Quand le bouchon plonge, tu ferres. Pas avant. Tout le monde ferre avant. Trois poissons, et on mange.'],
+    rappel: 'Au bord de l\'eau. Tu attends que le bouchon plonge. Tu attends, j\'ai dit.', fin: ['Bonne cuisson.', 'Tu as remarqué ? On n\'a presque pas parlé. C\'était une belle leçon.'],
+    etapes: [{ g: 'recolte', m: 'peche', n: 3, dit: 'Pêchez au bord de l\'eau' }, { g: 'faire', quoi: 'grillee', n: 1, dit: 'Grillez une truitelle près d\'un feu, page Métiers du carnet', chez: 'roseau' }] },
+  { id: 'p2', pays: 'lac', nom: 'La carpe de grand-père', niv: 8, de: 'roseau', apres: ['p1'], metier: ['peche', 3], oui: 'Je lui fais honneur', prix: { choix: 2, glands: 18 },
+    offre: ['Mon grand-père cuisait la carpe dans le foin. Personne n\'a retrouvé la recette. Enfin si, moi, ce matin, dans sa botte.', 'Il me faut deux carpes au foin pour la fête du lac. J\'ai le foin. J\'ai la botte. Il me manque les carpes.'],
+    rappel: 'Les carpes vivent dans le Haldar. Il te faut aussi une truitelle pour chaque plat, c\'est écrit dans la botte.', fin: ['C\'est exactement ce goût-là.', 'Excuse-moi. Le vent. Il vient de l\'eau, ça pique.'],
+    etapes: [{ g: 'faire', quoi: 'foin', n: 2, dit: 'Cuisez des carpes au foin' }] },
 ];
 for (const q of QUETES) for (const s of q.etapes) if (s.g === 'vaincre' || s.g === 'tenir') CALMES.push(s); // aucune bête sauvage autour des combats annoncés
 export const parCode = Object.fromEntries(QUETES.map(q => [q.id, q]));
@@ -129,16 +155,17 @@ const but = q => q.a || q.de;
 export function brancherQuetes(c) {
   const { J, U, V, M } = c, L = () => c.landes(), etat = id => L().quetes[id], faite = id => L().faites.includes(id), decors = [], nommees = new Map(); let siege = null, scintille = 0;
   const etape = q => q.etapes[etat(q.id)?.e], prete = q => !!etat(q.id) && !etape(q), actives = () => QUETES.filter(q => etat(q.id));
-  const offerte = q => !etat(q.id) && !faite(q.id) && (q.apres || []).every(faite) && c.E().niveau >= q.niv - 2;
+  const offerte = q => !etat(q.id) && !faite(q.id) && (q.apres || []).every(faite) && (!q.metier || c.metiers().rang(q.metier[0]) >= q.metier[1]) && c.E().niveau >= q.niv - 2;
   const points = s => s.points ||= Array.from({ length: s.n }, (_, k) => { const a = k * 2.4 + 0.7, d = s.r * Math.sqrt((k + 0.6) / s.n); for (let e = 0; e < 9; e++) { const p = place(s.x + Math.cos(a + e) * d, s.z + Math.sin(a + e) * d, k + e * 7, 8); if (p && auxRoutes(...p) > 6) return p; } return coin(s.x, s.z, 8); });
   const texte = q => {
     const s = etape(q), t = etat(q.id); if (!s) return `Parlez à ${GENS[but(q)].nom.split(',')[0]}.`;
-    if (s.g === 'tuer' || s.g === 'cueillir') return `${s.dit} (${t.n} sur ${s.n}).`;
+    if (['tuer', 'cueillir', 'recolte', 'faire'].includes(s.g)) return `${s.dit} (${t.n} sur ${s.n}).`;
     if (s.g === 'course') return t.rate ? `L'eau a bouilli. Reparlez à ${GENS[q.de].nom.split(',')[0]}.` : `${s.dit} : ${Math.ceil(t.t ?? s.temps)} s.`;
     if (s.g === 'tenir') return siege?.q === q ? `${s.dit} : encore ${Math.ceil(s.temps - siege.t)} s.` : `${s.dit}. Approchez-vous.`; return s.dit + '.';
   };
   const visee = q => {
     const s = etape(q), t = etat(q.id), g = id => [GENS[id].x, GENS[id].z]; if (!s) return g(but(q)); if (s.g === 'course' && t.rate) return g(q.de);
+    if (s.g === 'recolte' || s.g === 'faire') return s.chez && Math.hypot(GENS[s.chez].x - J.x, GENS[s.chez].z - J.z) < 700 ? g(s.chez) : null;
     if (s.g === 'cueillir') { const l = points(s).filter((_, i) => !t.pris.includes(i)); return l.sort((a, b) => Math.hypot(a[0] - J.x, a[1] - J.z) - Math.hypot(b[0] - J.x, b[1] - J.z))[0]; }
     if (s.g === 'vaincre' && nommees.has(q)) { const b = nommees.get(q); return [b.x, b.z]; }
     if (s.g === 'tuer') { const b = c.betes.filter(b => !b.mort && b.type === s.bete).sort((a, b) => Math.hypot(a.x - J.x, a.z - J.z) - Math.hypot(b.x - J.x, b.z - J.z))[0]; if (b && Math.hypot(b.x - J.x, b.z - J.z) < 80) return [b.x, b.z]; } return [s.x, s.z];
@@ -146,8 +173,8 @@ export function brancherQuetes(c) {
   function avancer(q) {
     const t = etat(q.id); t.e++; t.n = 0; t.pris = []; delete t.t; c.son(etape(q) ? 'objet' : 'quete'); if (etape(q)) U.avis(texte(q), true); else U.annoncer(q.nom, `Retournez voir ${GENS[but(q)].nom.split(',')[0]}.`, 3000); c.sauver();
   }
-  function compter(q) { const s = etape(q), t = etat(q.id); t.n++; if (t.n >= s.n) avancer(q); else { U.avis(`${s.dit} : ${t.n} sur ${s.n}`, true); c.sauver(); } }
-  function accepter(q) { L().quetes[q.id] = { e: 0, n: 0, pris: [] }; L().suivie = q.id; L().vers = null; c.son('quete'); U.annoncer(q.nom, texte(q), 3600); c.sauver(); }
+  function compter(q, n = 1) { const s = etape(q), t = etat(q.id); t.n = Math.min(s.n, t.n + n); if (t.n >= s.n) avancer(q); else { U.avis(`${s.dit} : ${t.n} sur ${s.n}`, true); c.sauver(); } }
+  function accepter(q) { L().quetes[q.id] = { e: 0, n: 0, pris: [] }; L().suivie = q.id; L().vers = null; if (q.apprend) c.metiers().apprendre(q.apprend); c.son('quete'); U.annoncer(q.nom, texte(q), 3600); c.sauver(); }
   /** Trois objets au choix, toujours les mêmes pour une quête et un niveau donnés. */
   const lots = q => { const n = Math.max(q.niv, c.E().niveau), g = QUETES.indexOf(q); return ['baton', 'cape', ['talisman', 'cornes', 'sabots'][g % 3]].map((p, i) => `~${q.prix.choix}.${p}.${p === 'baton' ? c.genre() : '-'}.${n}.${g * 131 + i * 17 + 5}`); };
   async function rendre(q) {
@@ -173,6 +200,8 @@ export function brancherQuetes(c) {
       if (l.length) { if (!commerce && l.length === 1) { await proposer(l[0]); return true; } const k = await c.dire(id, fait ? 'Autre chose ?' : 'Oum ma tou. Que veux-tu savoir ?', [...l.map(q => q.nom), commerce ? 'Je viens pour autre chose' : 'Une autre fois']); if (l[k]) { await proposer(l[k]); return true; } return fait || !commerce; }
       if (fait) return true; const q = actives().find(q => q.de === id && !prete(q)); if (q && !commerce) { await c.dire(id, q.rappel); return true; } return false;
     },
+    recolte(id, n) { for (const q of actives()) { const s = etape(q); if (s?.g === 'recolte' && MATIERES[id].m === s.m && (!s.quoi || s.quoi === id)) compter(q, n); } },
+    fait(id) { for (const q of actives()) { const s = etape(q); if (s?.g === 'faire' && s.quoi === id) compter(q); } },
     tuee(b) { for (const q of actives()) { const s = etape(q); if (s?.g === 'tuer' && s.bete === b.type && !b.siege) compter(q); if (s?.g === 'vaincre' && b.quete === q.id) { nommees.delete(q); c.butin(b); avancer(q); } } },
     /** Pose les gestes et les décors ; une seule fois par partie. */
     installer() {
