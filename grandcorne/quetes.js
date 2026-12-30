@@ -183,7 +183,7 @@ export function brancherQuetes(c) {
     const E = c.E(); delete L().quetes[q.id]; L().faites.push(q.id); E.glands += p.glands || 0; E.baies += p.baies || 0; if (p.point) E.points += p.point; if (q.mots) c.apprendre(...q.mots);
     const fil = q.fil && QUETES.find(o => o.fil && offerte(o)); if (L().suivie === q.id) L().suivie = null; if (!L().suivie) L().suivie = actives()[0]?.id || null;
     c.son('source'); V.eclats(J.x, J.y + 1.4, J.z, ['#f0ad3a', '#f1e7cd', '#7ff0d0'], 40, { haut: 6 }); U.annoncer(q.nom, 'Quête terminée', 2800); U.avis([p.glands && `${p.glands} glands`, p.baies && `${p.baies} poignées de baies`, p.point && 'un point de talent'].filter(Boolean).join(', '), true);
-    c.gagnerXp(Math.round(xpPour(q.niv) * 0.32)); if (fil && fil.de !== id) U.avis(`${GENS[fil.de].nom.split(',')[0]} voudra savoir la suite.`); c.sauver();
+    c.gagnerXp(Math.round(xpPour(q.niv) * 0.32)); c.rendue?.(q); if (fil && fil.de !== id) U.avis(`${GENS[fil.de].nom.split(',')[0]} voudra savoir la suite.`); c.sauver();
   }
   async function proposer(q) { for (const [i, l] of q.offre.entries()) { const fin = i === q.offre.length - 1, k = await c.dire(q.de, l, fin ? [q.oui, 'Plus tard'] : undefined); if (fin && k) return false; } accepter(q); return true; }
   return {

@@ -75,7 +75,7 @@ export function brancherMetiers(c) {
       if (r.objet) c.recevoir(`~${r.objet[0]}.${r.objet[1]}.-.${c.E().niveau}.${Math.floor(Math.random() * 1e5)}`); else L().produits[r.id] = (L().produits[r.id] || 0) + 1; c.son('soin'); U.avis(`${r.nom} : c'est prêt`, true); progresser(r.m); c.quetes().fait(r.id); c.sauver(); return true;
     },
     utiliser(r) {
-      if (!(L().produits[r.id] > 0) || J.mort) return; if (r.soin) { if (J.rech.baume > 0) { c.son('refus'); U.avis(`Le baume agit encore, ${Math.ceil(J.rech.baume)} s`); return; } J.rech.baume = 45; c.laver(J); c.soigner(c.pvMax() * r.soin); } else c.sentir(r.effet, r.duree ? { duree: r.duree } : {});
+      if (!(L().produits[r.id] > 0) || J.mort || J.esprit) return; if (r.soin) { if (J.rech.baume > 0) { c.son('refus'); U.avis(`Le baume agit encore, ${Math.ceil(J.rech.baume)} s`); return; } J.rech.baume = 45; c.laver(J); c.soigner(c.pvMax() * r.soin); } else c.sentir(r.effet, r.duree ? { duree: r.duree } : {});
       L().produits[r.id]--; c.son('soin'); V.eclats(J.x, J.y + 1.2, J.z, ['#7ff0d0', '#f0ad3a', '#f1e7cd'], 24); c.sauver();
     },
     installer() {

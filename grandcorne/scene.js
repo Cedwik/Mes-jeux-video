@@ -184,11 +184,13 @@ export function placerCamera(j, dt, malade) {
   soleil.target.position.set(Math.round(j.x), j.y, Math.round(j.z)); soleil.position.copy(soleil.target.position).add(_p.set(22, 34, 17));
   brume += ((malade ? 1 : 0) - brume) * (1 - Math.exp(-dt * 1.2));
   scene.background.lerpColors(CIEL, CIEL_MALADE, brume); scene.fog.color.copy(scene.background); soleil.color.lerpColors(LUMIERE, LUMIERE_MALADE, brume); soleil.intensity = 2.7 - brume * 0.8; ambiance.intensity = 1.5;
+  if (vue.ciel && !vue.sousTerre) { const c = vue.ciel; scene.background.copy(c.fond); scene.fog.color.copy(c.fond); scene.fog.near = portee * 0.22 * (1 - c.voile * 0.75); scene.fog.far = portee * (1 - c.voile * 0.68); soleil.color.copy(c.soleil); soleil.intensity = c.si; ambiance.intensity = c.ai; }
   if (vue.sousTerre) { scene.background.set('#0d1216'); scene.fog.color.copy(scene.background); soleil.color.set('#8fa6d8'); soleil.intensity = 0.7; ambiance.intensity = 0.55; }
 }
 const mix = (a, b, t) => a + (b - a) * t;
 /** Éloigne ou rapproche la brume et le fond de l'image. */
-export function horizon(debut, fin) { scene.fog.near = debut; scene.fog.far = fin; camera.far = fin * 1.35 + 60; camera.updateProjectionMatrix(); }
+let portee = 100;
+export function horizon(debut, fin) { portee = fin; scene.fog.near = debut; scene.fog.far = fin; camera.far = fin * 1.35 + 60; camera.updateProjectionMatrix(); }
 export const recaler = () => { premier = true; };
 export function dessiner(dt, temps) { commun.uTemps.value = temps; bougerGrains(dt); bougerTrainees(dt); rendu.render(scene, camera); }
 export function ecran(x, y, z) { _p.set(x, y, z).project(camera); return [(_p.x + 1) / 2 * innerWidth, (1 - _p.y) / 2 * innerHeight, _p.z < 1]; }

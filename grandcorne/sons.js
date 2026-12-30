@@ -25,6 +25,13 @@ const SONS = {
   charge: () => { souffle(0, 0.4, 200, 0.5, 700); note(80, 0, 0.4, 'sawtooth', 0.08, 140); }, ecorce: () => { note(150, 0, 0.3, 'square', 0.06, 110); note(225, 0.04, 0.3, 'triangle', 0.1); }, secousse: () => { note(70, 0, 0.5, 'sine', 0.4, 32); souffle(0, 0.4, 160, 0.6, 80); }, bond: () => { souffle(0, 0.25, 700, 0.2, 2000); note(260, 0, 0.2, 'triangle', 0.07, 620); }, ombre: () => { souffle(0, 0.6, 1600, 0.12, 300); note(330, 0, 0.5, 'sine', 0.06, 165); }, refus: () => note(140, 0, 0.1, 'square', 0.04),
   parle: () => note(150 + Math.random() * 60, 0, 0.08, 'triangle', 0.1, 130), page: () => souffle(0, 0.07, 3000, 0.1), objet: () => suite([659, 988], 0.08, 0.25), niveau: () => suite([392, 494, 587, 784, 988], 0.09, 0.5, 'triangle', 0.12), quete: () => suite([440, 587, 740], 0.11, 0.4), source: () => suite([294, 370, 440, 587, 740, 880, 1175], 0.13, 1.1, 'sine', 0.12), rocher: () => { souffle(0, 0.5, 300, 0.7, 120); note(60, 0, 0.4, 'square', 0.12, 40); }, defaite: () => suite([294, 262, 220, 147], 0.22, 0.6), coffre: () => suite([523, 659, 784, 1047], 0.07, 0.3),
 };
+/** Bruit de pluie, en boucle, de 0 à 1. */
+let averse = null;
+export function reglerPluie(v) {
+  if (!ctx || ctx.state !== 'running' || !averse && v < 0.02) return;
+  if (!averse) { const n = ctx.sampleRate * 2, b = ctx.createBuffer(1, n, ctx.sampleRate), x = b.getChannelData(0); for (let i = 0; i < n; i++) x[i] = Math.random() * 2 - 1; const s = ctx.createBufferSource(), q = ctx.createBiquadFilter(); averse = ctx.createGain(); averse.gain.value = 0; s.buffer = b; s.loop = true; q.type = 'bandpass'; q.frequency.value = 1500; q.Q.value = 0.4; s.connect(q).connect(averse).connect(sortie); s.start(); }
+  averse.gain.value = v * 0.05;
+}
 export function son(nom) { if (muet) return; try { pret(); SONS[nom]?.(); } catch { /* son indisponible */ } }
 // Petite flûte sur cinq notes et bourdon ; le tambour entre quand le combat commence.
 const GAMME = [293.7, 349.2, 392, 440, 523.3, 587.3, 698.5];

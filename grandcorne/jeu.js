@@ -15,26 +15,30 @@ import * as D from './donjon.js';
 import * as VS from './sites-vue.js';
 import { FORMES, grandcorne, bete, animer, frapper } from './modeles.js';
 import { FICHES, ARMES, FINALES, INCANTATIONS, BETES, OBJETS, rangSort, forceSort, ENIGMES, LEXIQUE, PROLOGUE, NIVEAU_MAX, NIVEAU_CERF, xpPour } from './donnees.js';
+import { brancherRenom } from './renom.js';
+import * as CIEL from './ciel.js';
+import { brancherTrepas, TOMBER } from './trepas.js';
+import { brancherCommerce, ETALS } from './commerce.js';
 import { brancherVoyages } from './voyages.js';
 import { pageTalents, rendre } from './talents.js';
 import { EFFETS, poser, passer as ecouler, laver, somme, a as porteEffet } from './effets.js';
 import { QUALITES, PLACES, comparer, depouille, auSort, qualiteAuSort } from './butin.js';
-import { son, musique, reglerMuet, reglerTension } from './sons.js';
+import { son, musique, reglerMuet, reglerTension, reglerPluie } from './sons.js';
 
-const { $ } = U, VERSION = '1.7', CLE = 'grandcorne';
+const { $ } = U, VERSION = '1.9', CLE = 'grandcorne';
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), alea = (a, b) => a + Math.random() * (b - a);
 const ecart = (a, b) => { let d = (b - a) % 6.2832; if (d > Math.PI) d -= 6.2832; if (d < -Math.PI) d += 6.2832; return d; };
 const FEUILLES = ['#e0702a', '#f0ad3a', '#b93a26', '#93ad4c'], SEVE = ['#7ff0d0', '#bff7e6', '#2f9c84'], RONCE = ['#3b2f38', '#574553', '#d63a2f'], TERRE = ['#b08a58', '#77543a', '#8f918b'];
 
 // ---------- Partie ----------
-const neuve = () => ({ v: 1, etape: 0, niveau: 1, xp: 0, points: 0, talents: {}, arbres: 2, sac: ['baton1', 'masse1', 'grande1', 'cape1', 'talisman1'], porte: { baton: 'baton1', cape: 'cape1', talisman: 'talisman1' }, baies: 3, glands: 0, fleurs: 0, crocs: 0, tues: 0, tisane: 0, silex: 0, ajonc: 0, sources: [false, false, false], vaincus: [], enigmes: [false, false, false], coffres: [], rochers: false, ponts: false, mots: [], aveu: false, fin: '', x: 80, z: 128.5, temps: 0 });
+const neuve = () => ({ v: 1, etape: 0, niveau: 1, xp: 0, points: 0, talents: {}, arbres: 2, usure: {}, besace: 0, sac: ['baton1', 'masse1', 'grande1', 'cape1', 'talisman1'], porte: { baton: 'baton1', cape: 'cape1', talisman: 'talisman1' }, baies: 3, glands: 0, fleurs: 0, crocs: 0, tues: 0, tisane: 0, silex: 0, ajonc: 0, sources: [false, false, false], vaincus: [], enigmes: [false, false, false], coffres: [], rochers: false, ponts: false, mots: [], aveu: false, fin: '', x: 80, z: 128.5, temps: 0 });
 export let E = neuve();
 const options = { muet: false, qualite: matchMedia('(pointer: coarse)').matches ? 1 : 2 };
 try { Object.assign(options, JSON.parse(localStorage.getItem(CLE + '-options') || '{}')); } catch { /* réglages indisponibles */ }
 const lire = () => { try { const p = JSON.parse(localStorage.getItem(CLE) || 'null'); return p?.v === 1 ? { ...neuve(), ...rendre(p), sac: [...new Set([...p.sac, 'masse1', 'grande1'])] } : null; } catch { return null; } };
 let enJeu = false;
 let landes = null, sousTerre = false; // landes : { x, z, reperes, vers, quete, donjon, heros } quand on est dans les grandes landes
-const HEROS = ['niveau', 'xp', 'points', 'talents', 'arbres', 'sac', 'porte', 'baies', 'crocs', 'glands']; // ce que le druide emporte d'un pays à l'autre
+const HEROS = ['niveau', 'xp', 'points', 'talents', 'arbres', 'sac', 'porte', 'baies', 'crocs', 'glands', 'usure', 'besace']; // ce que le druide emporte d'un pays à l'autre
 const extraire = e => Object.fromEntries(HEROS.map(k => [k, e[k]]));
 function sauver() { if (!enJeu) return; if (landes) { if (!sousTerre) Object.assign(landes, { x: +J.x.toFixed(1), z: +J.z.toFixed(1) }); landes.heros = extraire(E); try { localStorage.setItem(CLE + '-landes', JSON.stringify(landes)); const v = lire(); if (v) localStorage.setItem(CLE, JSON.stringify({ ...v, ...landes.heros })); } catch { /* stockage indisponible */ } return; } E.x = +J.x.toFixed(1); E.z = +J.z.toFixed(1); try { localStorage.setItem(CLE, JSON.stringify(E)); } catch { /* stockage indisponible */ } }
 const garderOptions = () => { try { localStorage.setItem(CLE + '-options', JSON.stringify(options)); } catch { /* stockage indisponible */ } };
@@ -43,11 +47,11 @@ const garderOptions = () => { try { localStorage.setItem(CLE + '-options', JSON.
 function apprendre(...mots) { const n = mots.filter(m => !E.mots.includes(m)); if (!n.length) return; E.mots.push(...n); U.avis(`${n.length > 1 ? 'Mots appris' : 'Mot appris'} : ${n.join(', ')}`, true); }
 
 const SORT = Object.fromEntries(Object.values(FICHES).flatMap(f => f.sorts.map(s => [s.id, s]))), pui = id => forceSort(SORT[id], E.niveau);
-const tal = id => E.talents[id] || 0, bonus = k => Object.values(E.porte).reduce((s, id) => s + (OBJETS[id]?.[k] || 0), 0);
+const tal = id => E.talents[id] || 0, bonus = k => Object.values(E.porte).reduce((s, id) => s + (E.usure?.[id] >= 1 ? 0 : OBJETS[id]?.[k] || 0), 0);
 const genreArme = () => OBJETS[E.porte.baton].arme;
 const formes = () => ['taureau', ...(E.etape >= 3 ? ['ours'] : []), ...(E.etape >= 4 ? ['lynx'] : [])];
 const pvMax = () => Math.round((92 + 16 * E.niveau + bonus('vie')) * (1 + tal('ecorce2') * 0.12) * (1 + somme(J, 'vie'))), force = () => (8 + 2 * E.niveau + bonus('force')) * (1 + somme(J, 'force')), critique = () => 0.06 + tal('griffe1') * 0.08 + bonus('crit') + somme(J, 'crit');
-const don = d => Object.values(E.porte).some(id => OBJETS[id]?.don === d);
+const don = d => Object.values(E.porte).some(id => !(E.usure?.[id] >= 1) && OBJETS[id]?.don === d);
 
 // ---------- Héros ----------
 export const J = { x: 80, z: 128.5, y: 4, dir: Math.PI, forme: 'taureau', pv: 108, jauge: { taureau: 100, ours: 0, lynx: 100, get cerf() { return this.taureau; } }, rech: {}, rep: 0, r: 0.42, vitesse: 0, elan: null, saut: null, lancer: 0, soin: 0, temps: 0, frappe: 0, ecorce: 0, ombre: 0, mort: 0, combat: 0, haut: 2.7, repit: 0, effets: {}, mousse: 0, entrain: 0, esquives: 2, retour: 0, roule: null, pousse: null, cible: null, jeton: 0 };
@@ -63,10 +67,10 @@ function habiller() {
 function montrerForme() { for (const f in corps) corps[f].racine.visible = f === J.forme; modele = corps[J.forme]; J.haut = modele.haut; }
 export function changer(f) {
   if (f === 'cerf' && J.forme !== 'cerf') { const non = !formes().includes('lynx') ? 'Le lynx doit d\'abord vous avoir prêté ses pattes' : E.niveau < NIVEAU_CERF ? `Le cerf vous répondra au niveau ${NIVEAU_CERF}` : J.combat > 0 ? 'Pas en plein combat' : sousTerre ? 'Trop à l\'étroit pour courir' : ''; if (non) { son('refus'); U.avis(non); return; } }
-  if (f !== 'cerf' && !formes().includes(f) || J.mort || J.elan || J.saut) return; if (J.forme === f) f = 'taureau'; if (J.forme === f) return;
+  if (f !== 'cerf' && !formes().includes(f) || J.mort || J.esprit || J.elan || J.saut) return; if (J.forme === f) f = 'taureau'; if (J.forme === f) return;
   J.forme = f; J.ombre = 0; J.jauge.ours = f === 'ours' ? Math.max(20, J.jauge.ours) : J.jauge.ours; J.rep = 0.25; montrerForme(); son('forme'); if (E.mots.includes('vel')) U.chiffre(J.x, J.y + J.haut + 0.4, J.z, { ours: 'Vel ma bram', lynx: 'Vel ma lir', cerf: 'Vel ma dru', taureau: 'Vel ma' }[f], 'info'); V.eclats(J.x, J.y + 1.2, J.z, FEUILLES, 34, { force: 4, haut: 4, large: 1.4, grav: 5, vie: 1 });
 }
-const invisible = () => J.ombre > 0;
+const invisible = () => J.ombre > 0 || J.cache > 0 || !!J.esprit;
 
 // ---------- Bêtes ----------
 export const betes = []; const tirs = [], zones = [], apres = [];
@@ -118,7 +122,7 @@ function tuer(b) {
   if (tal('griffe6')) { J.rech.ombre = 0; sentir('vent'); } else if (don('brise')) sentir('vent'); if (don('gorgee')) soigner(pvMax() * 0.06);
   if (!b.enfant) for (const l of depouille(b, genreArme())) laisser(b, l);
   if (b.d.boss) { E.vaincus.push(b.type); V.vue.secousse = 1; for (const a of betes) if (a.enfant && !a.mort) { a.pv = 0; tuer(a); } finBoss(b); }
-  if (landes && !sousTerre) Q.tuee(b);
+  if (landes && !sousTerre) { Q.tuee(b); N.tuee(b); }
   if (b.type === 'sanglier' && E.etape === 1) { E.tues++; if (E.tues >= 4) { E.etape = 2; son('quete'); U.avis('Le pré respire. Retournez voir Bruyère.', true); } }
   if (b.type === 'loup' && Math.random() < 0.75) { E.crocs++; if (E.silex === 1) U.avis(`Croc de loup (${Math.min(6, E.crocs)} sur 6)`); }
 }
@@ -136,7 +140,7 @@ function nouveautes() { const l = formes().flatMap(f => FICHES[f].sorts).filter(
 function sentir(id, o) { const pose = poser(J, id, o); if (tal('ecorce11') && J.effets[id] && !EFFETS[id].bon && !EFFETS[id].neutre) J.effets[id].t *= 1 - 0.2 * tal('ecorce11'); if (pose) U.chiffre(J.x, J.y + J.haut + 0.5, J.z, EFFETS[id].nom, EFFETS[id].bon ? 'soin' : 'recu'); }
 function vieilleSouche() { if (!tal('ecorce6') || porteEffet(J, 'souchelasse') || J.pv > pvMax() * 0.2) return false; J.pv = Math.max(1, J.pv); sentir('souche'); poser(J, 'souchelasse'); soigner(pvMax() * 0.2); son('ecorce'); V.eclats(J.x, J.y + 1.2, J.z, ['#8a5c38', '#5a3a24', '#93ad4c'], 40, { large: 2 }); return true; }
 /** Dégâts d'un effet qui dure : ni recul ni secousse. */
-function ronger(n) { if (J.mort) return; n = Math.max(1, Math.round(n * (1 + somme(J, 'subit')))); J.pv -= n; J.combat = Math.max(J.combat, 1.5); U.chiffre(J.x, J.y + J.haut, J.z, n, 'recu'); if (J.pv <= 0 && !vieilleSouche()) mourir(); }
+function ronger(n) { if (J.mort || J.esprit) return; n = Math.max(1, Math.round(n * (1 + somme(J, 'subit')))); J.pv -= n; J.combat = Math.max(J.combat, 1.5); U.chiffre(J.x, J.y + J.haut, J.z, n, 'recu'); if (J.pv <= 0 && !vieilleSouche()) mourir(); }
 // ---------- Rythme du combat : esquive, entrain, chocs ----------
 let gel = 0, ralenti = 0; // secondes réelles : arrêt bref sur un gros coup, ralenti d'une esquive au dernier moment
 const figer = t => { gel = Math.max(gel, t); };
@@ -144,10 +148,11 @@ function entrainer(n = 1) { const a = J.entrain; J.entrain = Math.min(5, a + n);
 /** Une règle du combat, dite une seule fois, au moment où elle sert. */
 function conseil(id, dire) { options.lus ??= {}; if (options.lus[id] || pilote.actif) return; options.lus[id] = 1; garderOptions(); U.avis(dire(document.body.classList.contains('tactile'))); }
 /** Un coup d'arme, de patte ou de griffes a touché. */
-function touche() { entrainer(); J.combat = Math.max(J.combat, 3); if (Math.random() < 0.13) { sentir('montee'); son('pret'); } }
+function touche() {
+  R.coupDonne(); entrainer(); J.combat = Math.max(J.combat, 3); if (Math.random() < 0.13) { sentir('montee'); son('pret'); } }
 /** Une roulade, sans dégâts pendant qu'elle dure. Deux d'avance, une rendue toutes les trois secondes et demie. */
 export function rouler() {
-  if (J.mort || J.roule || J.elan || J.saut || J.air || J.esquives < 1) { if (J.esquives < 1 && !J.roule) son('refus'); return; } J.esquives--; J.jeton++; J.rep = J.frappe = 0; modele.geste = null; J.pousse = null;
+  if (J.mort || J.esprit || J.roule || J.elan || J.saut || J.air || J.esquives < 1) { if (J.esquives < 1 && !J.roule) son('refus'); return; } J.esquives--; J.jeton++; J.rep = J.frappe = 0; modele.geste = null; J.pousse = null;
   const [x, z] = vouloir(), v = J.forme === 'lynx' ? 17 : 14.5; J.roule = { t: 0, d: 0.34, v, dir: Math.hypot(x, z) > 0.15 ? Math.atan2(x, z) : J.cible && !J.cible.mort ? Math.atan2(J.x - J.cible.x, J.z - J.cible.z) : J.dir + Math.PI }; son('roule'); V.eclats(J.x, J.y + 0.1, J.z, TERRE, 8, { force: 2.4, haut: 1.4 });
 }
 const delaiEsquive = () => 3.5 * (1 - 0.15 * tal('griffe9'));
@@ -163,7 +168,7 @@ function couper(b, t = 0) {
 }
 export function finir() {
   if (J.forme === 'cerf') changer('taureau');
-  const n = J.entrain, f = J.forme; if (J.mort || J.elan || J.saut || J.air || J.roule || J.finale > 0) return; if (n < 3) { son('refus'); U.avis('Il faut trois points d\'entrain. Chaque coup porté en donne un.'); return; }
+  const n = J.entrain, f = J.forme; if (J.mort || J.esprit || J.elan || J.saut || J.air || J.roule || J.finale > 0) return; if (n < 3) { son('refus'); U.avis('Il faut trois points d\'entrain. Chaque coup porté en donne un.'); return; }
   const c = viser(f === 'taureau' ? 8 : f === 'ours' ? 6 : 6.5); if (!c && f === 'lynx') { son('refus'); U.avis('Aucune bête à portée'); return; } if (c) J.dir = Math.atan2(c.x - J.x, c.z - J.z);
   J.entrain = f === 'ours' && tal('ecorce12') ? 2 : 0; J.finale = 0.8; J.jeton++; const jeton = J.jeton, base = force() * n; son(FINALES[f].son); U.chiffre(J.x, J.y + J.haut + 0.5, J.z, FINALES[f].nom, 'info');
   if (f === 'lynx') { // tourne autour de la proie, une griffe à chaque passage
@@ -175,9 +180,9 @@ export function finir() {
     for (const b of visables(ours ? 4.6 : 3.8)) if (ours || Math.abs(ecart(J.dir, Math.atan2(b.x - J.x, b.z - J.z))) < 1.2) { couper(b, 1); blesser(b, base * (ours ? 0.62 : 0.72), { son: false, recul: ours ? 1 : 3.2 }); } if (ours) { soigner(pvMax() * 0.03 * n); briser(4.6); } }]);
 }
 export function subir(n, de, effet) {
-  if (!J.mort && esquive()) return;
+  if (!J.mort && !J.esprit && esquive()) return;
   if (de && J.air && J.y - M.sol(J.x, J.z) > 0.9) { U.chiffre(J.x, J.y + J.haut, J.z, 'Esquivé', 'info'); return; } // un saut passe au-dessus des coups au sol
-  if (J.mort || J.repit > 0 || J.saut) return; arreter(); if (J.forme === 'cerf') changer('taureau'); n *= (1 - tal('ecorce1') * 0.08) * (J.forme === 'ours' ? 0.72 : 1) * (J.ecorce > 0 ? 0.4 : 1) * Math.max(0.2, 1 + somme(J, 'subit')); n = Math.max(1, Math.round(n * alea(0.9, 1.1)));
+  if (J.mort || J.esprit || J.repit > 0 || J.saut) return; arreter(); R.coupRecu(); if (J.forme === 'cerf') changer('taureau'); n *= (1 - tal('ecorce1') * 0.08) * (J.forme === 'ours' ? 0.72 : 1) * (J.ecorce > 0 ? 0.4 : 1) * Math.max(0.2, 1 + somme(J, 'subit')); n = Math.max(1, Math.round(n * alea(0.9, 1.1)));
   if (J.effets.mousse) { const p = Math.min(n, J.mousse); J.mousse -= p; n -= p; U.chiffre(J.x, J.y + J.haut, J.z, `Mousse ${Math.round(p)}`, 'soin'); if (J.mousse <= 0) delete J.effets.mousse; if (n <= 0) { J.combat = 6; J.repit = 0.25; return; } }
   if (effet && Math.random() < effet[1]) sentir(effet[0], { mal: Math.max(1, n * 0.14) }); if (tal('ecorce4')) sentir('colere', { k: tal('ecorce4') }); if (don('mousse') && Math.random() < 0.15) manteau(0.12);
   J.pv -= n; J.combat = 6; J.ombre = 0; J.eclair = 0.14; J.heurt = 1; J.repit = 0.25; if (J.forme === 'ours') J.jauge.ours = Math.min(100, J.jauge.ours + 9 * (1 + 0.2 * tal('ecorce8'))); son('mal'); V.vue.secousse = Math.min(1, V.vue.secousse + 0.4); U.chiffre(J.x, J.y + J.haut, J.z, n, 'recu'); if (!vieilleSouche() && J.pv <= 0) mourir();
@@ -186,7 +191,7 @@ function manteau(part) { J.mousse = Math.round(pvMax() * part); sentir('mousse')
 function soigner(n) { const p = Math.min(pvMax() - J.pv, n * Math.max(0.2, 1 + bonus('soin') + somme(J, 'soin'))); J.pv += Math.max(0, p); return p; }
 function mourir() {
   for (const id in J.effets) if (!EFFETS[id].infusion && !EFFETS[id].neutre) delete J.effets[id];
-  if (landes) { J.pv = 0; J.mort = 0.001; J.elan = null; son('defaite'); const halte = LIEUX.find(p => p.id === landes.halte); U.annoncer(...(sousTerre ? ['La pierre vous avale', 'Vous vous réveillez à l\'entrée.'] : ['La lande vous couche', halte ? `Des passants vous ramènent. ${halte.nom}.` : 'Des passants vous ramènent à Drudar.']), 2600); apres.push([2.2, () => $('voile').classList.add('la')], [3, () => { revenir(sousTerre ? D.ENTREE : halte ? W.pied(halte.x + 2, halte.z + 2) : W.pied(W.SITES.drudar.x, W.SITES.drudar.z)); }]); return; }
+  if (landes) { J.pv = 0; J.mort = 0.001; J.elan = null; son('defaite'); R.user(TOMBER); U.annoncer(...(sousTerre ? ['La pierre vous avale', 'Vous vous réveillez à l\'entrée.'] : ['La lande vous couche', 'Votre esprit se relève déjà.']), 2600); apres.push([2.2, () => $('voile').classList.add('la')], [3, () => { if (sousTerre) revenir(D.ENTREE); else R.lever(); }]); return; }
   J.pv = 0; J.mort = 0.001; J.elan = null; son('defaite'); U.annoncer('La Ronce vous étouffe', 'Le vieil arbre vous ramène à lui.', 2600);
   apres.push([2.2, () => $('voile').classList.add('la')], [3, () => { const l = [...E.sources.map((s, i) => s && [M.LIEUX.bois, M.LIEUX.falaises, M.LIEUX.marais][i]).filter(Boolean).map(([x, z]) => [x, z + 4.5]), [80, 128.5]].sort((a, b) => Math.hypot(a[0] - J.x, a[1] - J.z) - Math.hypot(b[0] - J.x, b[1] - J.z))[0]; revenir(l); }]);
 }
@@ -211,14 +216,14 @@ function ramasser(dt) {
     enlever(o); auSol.splice(i, 1); son(o.genre === 'objet' ? 'coffre' : 'objet'); if (o.genre === 'glands') { E.glands += o.n; U.chiffre(J.x, J.y + J.haut + 0.2, J.z, `+${o.n} gland${o.n > 1 ? 's' : ''}`, 'info'); } if (o.genre === 'baie') { E.baies += o.n; U.avis('Une poignée de baies'); } if (o.genre === 'objet') recevoir(o.id);
   }
 }
-const PLEIN = 24, libres = () => E.sac.filter(id => id[0] === '~' && !Object.values(E.porte).includes(id));
+const libres = () => E.sac.filter(id => id[0] === '~' && !Object.values(E.porte).includes(id));
 /** Range un objet trouvé. Sac plein : le plus humble devient des glands. */
 function recevoir(id) {
   const o = OBJETS[id], q = QUALITES[o.q]; if (E.sac.includes(id)) return; E.sac.push(id); U.avis(`${o.nom} (${PLACES[o.place].toLowerCase()})`, true, q.c);
-  if (!E.porte[o.place]) { porter(id); U.avis('Porté aussitôt', true); } const l = libres(); if (l.length > PLEIN) { const p = l.sort((a, b) => OBJETS[a].q - OBJETS[b].q || OBJETS[a].niveau - OBJETS[b].niveau)[0]; defaire(p); U.avis(`Sac plein : ${OBJETS[p].nom}, défait`); } sauver();
+  if (!E.porte[o.place]) { porter(id); U.avis('Porté aussitôt', true); } const l = libres(); if (l.length > K.places()) { const p = l.sort((a, b) => OBJETS[a].q - OBJETS[b].q || OBJETS[a].niveau - OBJETS[b].niveau)[0]; defaire(p); U.avis(`Sac plein : ${OBJETS[p].nom}, défait`); } sauver();
 }
 const valeur = o => QUALITES[o.q].glands + Math.floor(o.niveau / 4) * (o.q ? 1 : 0);
-function defaire(id) { const v = valeur(OBJETS[id]); E.sac = E.sac.filter(s => s !== id); E.glands += v; return v; }
+function defaire(id) { const v = valeur(OBJETS[id]); E.sac = E.sac.filter(s => s !== id); delete E.usure?.[id]; E.glands += v; return v; }
 function porter(id) { const o = OBJETS[id]; E.porte[o.place] = id; J.pv = Math.min(J.pv, pvMax()); if (o.place === 'baton' || o.place === 'cape') { habiller(); refaireVisage(); } }
 
 // ---------- Attaque et sorts ----------
@@ -239,7 +244,7 @@ function melee(cible, k) {
 function avancer(b, portee, t) { if (!b || J.air) return; const d = dist(b, J) - b.r - Math.min(1.3, portee * 0.45); if (d > 0.15) J.pousse = { t, v: Math.min(2, d) / t, dir: Math.atan2(b.x - J.x, b.z - J.z) }; }
 export function attaquer() {
   if (J.forme === 'cerf') changer('taureau');
-  if (J.rep > 0 || J.mort || J.elan || J.saut || J.roule) return; const a = FICHES[J.forme].attaque, cible = viser(a.portee + (J.forme === 'taureau' ? 0 : 1.8), J.forme === 'taureau' ? 9 : 2.4);
+  if (J.rep > 0 || J.mort || J.esprit || J.elan || J.saut || J.roule) return; J.cache = 0; const a = FICHES[J.forme].attaque, cible = viser(a.portee + (J.forme === 'taureau' ? 0 : 1.8), J.forme === 'taureau' ? 9 : 2.4);
   const k = (J.ombre > 0 ? 3 : 1), kf = 1 + 0.06 * tal({ taureau: 'seve7', ours: 'ecorce7', lynx: 'griffe7' }[J.forme]);
   if (J.forme === 'taureau') { const pres = viser(ARMES[genreArme()].coups[0].portee + 1.2); if (pres || !cible) { J.ombre = 0; return melee(pres, k); } } // de près ou sans cible, l'arme ; de loin, la fronde
   J.rep = a.recharge; modele.coup = 1; son(a.son); if (cible) J.dir = Math.atan2(cible.x - J.x, cible.z - J.z); J.ombre = 0; const jeton = J.jeton, i3 = J.temps - (J.dernierCoup ?? -9) < a.recharge + 0.4 ? ((J.suite || 0) + 1) % 3 : 0; J.suite = i3; J.dernierCoup = J.temps; if (J.forme !== 'taureau') avancer(cible, a.portee, 0.09);
@@ -278,7 +283,7 @@ const SORTS = {
 };
 export function lancer(i) {
   if (J.forme === 'cerf') changer('taureau');
-  const f = FICHES[J.forme], s = f.sorts[i]; if (!s || J.mort || J.elan || J.saut || J.air) return;
+  const f = FICHES[J.forme], s = f.sorts[i]; if (!s || J.mort || J.esprit || J.elan || J.saut || J.air) return;
   const non = m => { son('refus'); U.avis(m); };
   const offert = !!J.effets.montee; if (J.roule) return;
   if (s.niveau > E.niveau) return non(`${s.nom} s'apprend au niveau ${s.niveau}`); if (J.rech[s.id] > 0 && !offert) return; if (!offert && J.jauge[J.forme] < s.cout) return non(`Pas assez de ${f.jauge.toLowerCase()}`);
@@ -287,7 +292,7 @@ export function lancer(i) {
 }
 /** Une bouffée de soin, avec son chiffre de temps en temps. */
 function soulager(part, muet) { const n = soigner(pvMax() * part); if (n > 0.5 && !muet) U.chiffre(J.x, J.y + J.haut, J.z, `+${Math.round(n)}`, 'soin'); }
-function manger() { if (J.mort || J.rech.baie > 0) return; if (!E.baies) { son('refus'); U.avis('Plus de baies. Les buissons rouges en donnent.'); return; } if (J.pv >= pvMax()) return; E.baies--; J.rech.baie = 9; const n = soigner(pvMax() * 0.35); son('soin'); U.chiffre(J.x, J.y + J.haut, J.z, `+${Math.round(n)}`, 'soin'); }
+function manger() { if (J.mort || J.esprit || J.rech.baie > 0) return; if (!E.baies) { son('refus'); U.avis('Plus de baies. Les buissons rouges en donnent.'); return; } if (J.pv >= pvMax()) return; E.baies--; J.rech.baie = 9; const n = soigner(pvMax() * 0.35); son('soin'); U.chiffre(J.x, J.y + J.haut, J.z, `+${Math.round(n)}`, 'soin'); }
 const passagers = [];
 function fugaces(nom, p, t) { for (let k = 0; k < 6; k++) { const a = k * 1.047, x = p.x + Math.cos(a) * 1.9, z = p.z + Math.sin(a) * 1.9; const m = V.objet('fougere', x, z, { taille: 1.7, rot: a }); passagers.push({ m, t }); } }
 const formeTir = new THREE.BoxGeometry(0.28, 0.28, 0.28), matGraine = new THREE.MeshBasicMaterial({ color: '#a3f0c0' }), matEpine = new THREE.MeshBasicMaterial({ color: '#e2402c' }), matToile = new THREE.MeshBasicMaterial({ color: '#f1e7cd' }), matFroid = new THREE.MeshBasicMaterial({ color: '#8fe4ff' });
@@ -327,7 +332,7 @@ function majBete(b, dt) {
     // se déplacer sans quitter le héros des yeux
     const glisse = (dir, vit) => { if (vit <= 0) return false; const ox = b.x, oz = b.z; M.bouger(b, Math.sin(dir) * vit * dt, Math.cos(dir) * vit * dt, Math.min(0.45, b.r)); const p = Math.hypot(b.x - ox, b.z - oz); b.vitesse = p / dt; return p > vit * dt * 0.3; };
     if (b.etat === 'repos') {
-      if (!J.mort && !invisible() && d < (b.lasse > 0 ? 2.5 : J.combat > 0 && !b.d.boss ? b.d.vue * 0.55 : b.d.vue) && Math.abs(J.y - b.y) < 3.5 && enJeu) alerter(b);
+      if (!J.mort && !invisible() && d < (b.lasse > 0 ? 2.5 : J.combat > 0 && !b.d.boss ? b.d.vue * 0.55 : b.d.vue * (nuit && landes && !sousTerre && !b.d.boss ? 0.8 : 1)) && Math.abs(J.y - b.y) < 3.5 && enJeu) alerter(b);
       else if (b.d.vitesse && !b.d.boss) { b.t -= dt; if (b.t < 0) { b.t = alea(2, 6); b.va = Math.random() < 0.6 ? [b.x0 + alea(-3, 3), b.z0 + alea(-3, 3)] : null; } if (b.va && Math.hypot(b.va[0] - b.x, b.va[1] - b.z) > 0.6) avance(Math.atan2(b.va[0] - b.x, b.va[1] - b.z), b.d.vitesse * 0.35); }
     } else if (b.etat === 'retour') { b.pv = Math.min(b.pvMax, b.pv + b.pvMax * dt * 0.6); const r = Math.hypot(b.x0 - b.x, b.z0 - b.z); b.t += dt; if (r < 1.2 || b.t > 9) { if (r > 1.2) { b.x = b.x0; b.z = b.z0; } b.etat = 'repos'; b.pv = b.pvMax; b.t = 0; } else avance(Math.atan2(b.x0 - b.x, b.z0 - b.z), Math.max(v, 4)); }
     else if (b.etat === 'chasse') {
@@ -505,7 +510,7 @@ function peuplerLandes() {
     objets.push(p.acte = { x: () => g.x, z: () => g.z, r: 2.4, verbe: () => `Parler à ${g.nom.split(',')[0]}`, agir: () => bavarder(id), quand: () => !sousTerre });
   }
   for (const e of W.EMBUSCADES) if (BUTINS[e.id]) { const [verbe, dit, n] = BUTINS[e.id], c = BATIS.find(b => b.site === e.id && b.n === 'caisse'); objets.push({ x: () => c.x, z: () => c.z, r: 2.6, verbe: () => verbe, quand: () => !sousTerre && landes.libres.includes(e.id) && !landes.butins.includes(e.id), agir: () => { landes.butins.push(e.id); E.baies += n; son('objet'); U.avis(`${dit} : ${n} poignées de baies`, true); sauver(); } }); }
-  for (const p of LIEUX) actionsDuLieu(p); Q.installer(); T.installer(); Y.installer(); T.elaguer();
+  for (const p of LIEUX) actionsDuLieu(p); Q.installer(); T.installer(); Y.installer(); R.installer(); N.installer(); CIEL.installer(); T.elaguer();
   objets.push({ x: () => PORTE.x, z: () => PORTE.z, r: 3, verbe: () => 'Descendre à Tholnar', agir: () => passer(true), quand: () => !sousTerre });
   objets.push({ x: () => D.SORTIE[0], z: () => D.SORTIE[1], r: 2.4, verbe: () => 'Remonter au jour', agir: () => passer(false), quand: () => sousTerre });
   D.PIERRES.forEach((p, i) => objets.push({ x: () => p.x, z: () => p.z, r: 2.4, verbe: () => 'Donner à boire à la pierre', quand: () => sousTerre && !landes.donjon.pierres[i], agir: () => {
@@ -518,8 +523,13 @@ function peuplerLandes() {
 // ---------- Lieux de passage : repos, camps gardés, perchoirs, pierres à lire ----------
 let pays = null, paysVu = null, camp = null;
 const T = brancherMetiers({ E: () => E, J, U, V, M, son, objets, landes: () => landes, sousTerre: () => sousTerre, sauver, sentir, soigner, laver, pvMax, recevoir: id => recevoir(id), quetes: () => Q });
+/** Le corps laissé dans la lande : couché, sans arme. */
+function gisant(x, z) { const [id, a, b] = habit(), m = FORMES.taureau({ baton: 0, id, habit: a, habitC: b }); for (let i = 0; i < 4; i++) animer(m, 0.1, { mort: 0.6 }); m.racine.position.set(x, M.sol(x, z), z); V.scene.add(m.racine); return m; }
+const R = brancherTrepas({ E: () => E, J, U, V, son, objets, relais: () => Y.RELAIS, landes: () => landes, sauver, pvMax, revenir, gisant, OBJETS });
+const K = brancherCommerce({ E: () => E, landes: () => landes, son, sauver, OBJETS, ARMES, valeur, libres, T: R, U, remise: qui => N.remise(qui) });
+const N = brancherRenom({ E: () => E, J, U, V, objets, relais: () => Y.RELAIS, connu: r => Y.connu(r), landes: () => landes, sousTerre: () => sousTerre, sauver, son, gagnerXp, xpNiveau: () => xpPour(E.niveau), offrir: q => recevoir(auSort(q, E.niveau, genreArme())), jour: () => K.jour() });
 const Y = brancherVoyages({ E: () => E, J, U, son, objets, landes: () => landes, sousTerre: () => sousTerre, sauver, pvMax, xpNiveau: () => xpPour(E.niveau), geste: (p, d) => gester(p, d), aller: (x, z, t) => voyager(x, z, t) });
-const Q = brancherQuetes({ metiers: () => T, E: () => E, J, U, V, M, son, objets, betes, landes: () => landes, sousTerre: () => sousTerre, creer: creerBete, retirer: b => retirer(b), gagnerXp, recevoir, sauver, apprendre, dire, genre: genreArme, objetDe: id => OBJETS[id], butin: b => { for (const l of depouille(b, genreArme())) laisser(b, l); } });
+const Q = brancherQuetes({ rendue: q => N.gagner(N.clanDe(q.de), 60), metiers: () => T, E: () => E, J, U, V, M, son, objets, betes, landes: () => landes, sousTerre: () => sousTerre, creer: creerBete, retirer: b => retirer(b), gagnerXp, recevoir, sauver, apprendre, dire, genre: genreArme, objetDe: id => OBJETS[id], butin: b => { for (const l of depouille(b, genreArme())) laisser(b, l); } });
 const autour = (p, x, z, r, verbe, agir, quand = () => true) => objets.push({ x: () => x, z: () => z, r, verbe: () => verbe, quand: () => !sousTerre && quand(), agir });
 const niveauDu = p => { const [a, b] = W.REGIONS.find(r => r.id === p.region).niv; return a + (Math.abs(Math.round(p.x * 7 + p.z)) % (b - a + 1)); };
 function actionsDuLieu(p) {
@@ -553,20 +563,20 @@ function surgir() {
 }
 function veillerLandes(dt) {
   if ((guet -= dt) > 0) return; guet = 0.4;
-  explorer(); const I = Math.floor(J.x / CARRE), K = Math.floor(J.z / CARRE);
+  if (!J.esprit) explorer(); const I = Math.floor(J.x / CARRE), K = Math.floor(J.z / CARRE);
   for (const [k, h] of hardes) { if (!h.fini && h.l.every(b => b.mort)) { h.fini = true; for (const b of h.l) b.enfant = true; abattues.set(k, E.temps); } if (Math.hypot(h.x - J.x, h.z - J.z) > 125) { h.l.forEach(retirer); hardes.delete(k); } }
   for (let i = I - 2; i <= I + 2; i++) for (let j = K - 2; j <= K + 2; j++) { const k = i * 1000 + j; if (i < 0 || j < 0 || hardes.has(k) || E.temps - (abattues.get(k) ?? -1e9) < 300) continue; const l = harde(i, j); if (!l.length) continue; const [, x, z] = l[0], d = Math.hypot(x - J.x, z - J.z); if (d > 85) continue; const [bas, haut] = W.region(x, z).niv, niv = bas + (i * 31 + j * 17) % (haut - bas + 1);
     hardes.set(k, { x, z, l: l.map(([t, a, c, aieul], q) => creerBete(t, a, c, Math.min(haut, niv + (q ? 0 : 1)), { aieul })) }); return; } // une harde à la fois, pour ne pas saccader
   if (piege) {
     if (Math.hypot(piege.x - J.x, piege.z - J.z) > 70) { piege.l.forEach(retirer); piege = null; }
     else if (piege.l.every(b => b.mort) && !surgir()) { landes.libres.push(piege.id); laisser(piege.l.at(-1), { genre: 'objet', id: auSort(qualiteAuSort(1), E.niveau, genreArme()) }); for (const b of piege.l) b.enfant = true; piege = null; J.combat = Math.min(J.combat, 1); gagnerXp(40 * E.niveau); son('quete'); U.annoncer('La route est libre', '', 2600); sauver(); }
-  } else if (!J.mort) for (const e of W.EMBUSCADES) if (!landes.libres.includes(e.id) && Math.hypot(e.x - J.x, e.z - J.z) < 7.5) {
+  } else if (!J.mort && !J.esprit) for (const e of W.EMBUSCADES) if (!landes.libres.includes(e.id) && Math.hypot(e.x - J.x, e.z - J.z) < 7.5) {
     piege = { ...e, l: [], reste: [...e.betes] }; surgir(); if (piege.l.length) { V.vue.secousse = 0.4; U.annoncer('Embuscade !', '', 1800); } else piege = null; break;
   }
 }
 function oublierBetes() { Q.oublier(); T.oublier(); hardes.clear(); piege = camp = null; }
 async function bavarder(id) {
-  gens.find(g => g.id === id).vise = 4; const l = landes; if (await Q.parler(id, ['galet', 'nenuphar'].includes(id) || id === 'sorbier' && l.quete !== 3 || id === 'chardon')) { sauver(); return; }
+  gens.find(g => g.id === id).vise = 4; const l = landes; if (await Q.parler(id, !!ETALS[id] || id === 'sorbier' && l.quete !== 3 || id === 'chardon')) { sauver(); return; }
   if (id === 'sorbier') {
     if (!l.quete) { await dire(id, 'Oum ma tou, voyageur. Bienvenue à Drudar. Pose ton bâton, prends l\'eau du puits. Tant qu\'il en reste.', ['Le puits baisse ?']); const c = await dire(id, 'Depuis que la porte de Tholnar s\'est rouverte, là-haut, dans les monts. Thol, la pierre. Nar, la soif. Quelque chose boit notre ruisseau sous la montagne. Irais-tu voir ?', ['J\'irai', 'Pas maintenant']); apprendre('thol', 'nar'); if (c === 0) { l.quete = 1; son('quete'); if (l.donjon.vaincu) { l.quete = 2; return bavarder(id); } await dire(id, 'Prends la route du nord. Avant le col, un sentier part vers l\'ouest. C\'est à plus de dix minutes, garde ta sève pour la fin.'); } }
     else if (l.quete === 1) await dire(id, 'La route du nord, puis le sentier vers l\'ouest. La porte est entre deux pierres levées.');
@@ -574,15 +584,15 @@ async function bavarder(id) {
     else await dire(id, 'Écoute le puits. On l\'entend chanter depuis la place, maintenant.');
   } else if (id === 'galet') {
     const prix = 12 + E.niveau, offres = [[`Un ballot surprise (${prix} glands)`, prix, () => recevoir(auSort(qualiteAuSort(1), E.niveau, genreArme()))], ['Trois poignées de baies (4 glands)', 4, () => { E.baies += 3; U.avis('Trois poignées de baies', true); }], ...(E.crocs >= 2 ? [['Vendre deux crocs (6 glands)', -6, () => { E.crocs -= 2; }]] : [])];
-    for (let t = `Tout se paie en glands, ici. Un objet dont tu ne veux plus ? Défais-le dans ton sac, j'en reprends le prix.`; ;) { const c = await dire(id, `${t} Tu as ${E.glands} gland${E.glands > 1 ? 's' : ''}.`, [...offres.map(o => o[0]), 'Au revoir']), o = offres[c]; if (!o) break; if (o[1] > E.glands) { son('refus'); t = 'Il t\'en manque. Les bêtes de la lande en ont plein les poils.'; continue; } E.glands -= o[1]; o[2](); son('objet'); t = 'Affaire faite.'; if (o[1] < 0) break; }
+    for (let t = `Tout se paie en glands, ici. Un objet dont tu ne veux plus ? Défais-le dans ton sac, j'en reprends le prix.`; ;) { const c = await dire(id, `${t} Tu as ${E.glands} gland${E.glands > 1 ? 's' : ''}.`, [...offres.map(o => o[0]), 'Voir l\'étal', 'Au revoir']), o = offres[c]; if (c === offres.length) return K.ouvrir(id); if (!o) break; if (o[1] > E.glands) { son('refus'); t = 'Il t\'en manque. Les bêtes de la lande en ont plein les poils.'; continue; } E.glands -= o[1]; o[2](); son('objet'); t = 'Affaire faite.'; if (o[1] < 0) break; }
   } else if (id === 'chardon') {
     if (!l.butins.includes('chariot')) { await dire(id, 'Ils sont partis ? Tous ? J\'ai perdu une roue, puis mon calme. Les loups savent reconnaître un chariot qui ne roule plus.', ['C\'est fini']); await dire(id, 'Prends ce panier, tu l\'as gagné. Et si tu vois une charrette arrêtée au bord d\'une route, méfie-toi : c\'est là qu\'ils attendent. Ailleurs, la route est sûre.'); l.butins.push('chariot'); E.baies += 6; son('objet'); U.avis('Six poignées de baies', true); }
     else await dire(id, 'La roue tient avec de la ficelle et de l\'espoir. Je repars dès que l\'un des deux sèche.');
   } else if (id === 'nenuphar') {
-    const I = ['chardon', 'tilleul', 'bruyere'], c = await dire(id, `Assieds-toi. L'eau du Haldar remet les os en place. Mes infusions, elles, durent cinq minutes et coûtent 5 glands. Tu en as ${E.glands}.`, ['Boire l\'eau du lac', 'Chardon : force +15 %', 'Mousse : vie +20 %', 'Bruyère : vitesse +10 %']);
+    const I = ['chardon', 'tilleul', 'bruyere'], c = await dire(id, `Assieds-toi. L'eau du Haldar remet les os en place. Mes infusions, elles, durent cinq minutes et coûtent 5 glands. Tu en as ${E.glands}.`, ['Boire l\'eau du lac', 'Chardon : force +15 %', 'Mousse : vie +20 %', 'Bruyère : vitesse +10 %', 'Voir la réserve', 'Au revoir']); if (c === 4) return K.ouvrir(id); if (c === 5) return;
     if (c > 0 && E.glands < 5) { son('refus'); await dire(id, 'Reviens avec des glands. En attendant, bois un peu d\'eau.'); } else if (c > 0) { E.glands -= 5; sentir(I[c - 1]); }
     laver(J); J.pv = pvMax(); J.jauge.taureau = J.jauge.lynx = 100; son('soin'); V.eclats(J.x, J.y + 1, J.z, SEVE, 24); }
-  else { const d = DITS[id]; l.dits = (l.dits || 0) + 1; await dire(id, d[l.dits % d.length]); }
+  else { const d = DITS[id]; l.dits = (l.dits || 0) + 1; if (await dire(id, d[l.dits % d.length], ETALS[id] ? ['Voir l\'étal', 'Au revoir'] : undefined) === 0 && ETALS[id]) return K.ouvrir(id); }
   sauver();
 }
 const butDonjon = () => { const d = landes.donjon, n = d.pierres.filter(Boolean).length; return n < 3 ? ['Tholnar', `Donnez à boire aux trois pierres (${n} sur 3).`, null] : !d.vaincu ? ['Tholnar', 'La grille du nord est ouverte. Affrontez le Veilleur.', D.VEILLEUR] : !d.coffre ? ['Tholnar', 'Le Veilleur dort. Voyez ce qu\'il gardait.', [D.COFFRE.x, D.COFFRE.z]] : ['Tholnar', 'Remontez au jour, au sud.', D.SORTIE]; };
@@ -618,6 +628,8 @@ function quetesLandes() {
   return [h('h2', {}, 'Les pas d\'Ohrdar'), h('p', {}, chap === 4 ? 'Les quatre pas sont pleins. La flamme du phare montre le sud. La suite viendra.' : `Le premier bœuf a laissé quatre empreintes pleines d'eau. Quelque chose les vide. ${chap} sur 4 retrouvée${chap > 1 ? 's' : ''}.`),
     h('h3', {}, 'En cours'), ...(l.length ? l.map(q => h('div', { className: 'ligne' }, h('div', {}, h('b', {}, q.nom), h('span', {}, `${Q.texte(q)} ${nom(q.pays)}, niveau ${q.niv}.`)), b(suivie === q ? 'Suivie' : 'Suivre', () => { landes.suivie = q.id; landes.vers = null; }, suivie !== q), b('Laisser', () => Q.abandonner(q), true))) : [h('p', {}, 'Rien pour l\'instant.')]),
     ...(offres.length ? [h('h3', {}, 'On vous attend'), ...offres.map(({ id, g, n }) => h('div', { className: 'ligne' }, h('div', {}, h('b', {}, g.nom), h('span', {}, `${n} quête${n > 1 ? 's' : ''}. ${W.SITES[g.site]?.nom || nom(W.region(g.x, g.z).id)}, à ${Math.max(1, Math.round(dist(g, J) / FICHES.taureau.vitesse / 60))} min de marche.`)), b(landes.vers?.[2] === id ? 'Suivi' : 'Y aller', () => { landes.vers = landes.vers?.[2] === id ? null : [g.x, g.z, id]; }, landes.vers?.[2] !== id)))] : []),
+    h('h3', {}, 'Tâches du jour'), ...(jour => jour.length ? jour.map(([k, t]) => { const p = N.lieu(t); return h('div', { className: 'ligne' }, h('div', {}, h('b', {}, N.titre(t)), h('span', {}, N.texte(t))), p && t.e === 1 && b(landes.vers?.[2] === N.titre(t) ? 'Suivi' : 'Y aller', () => { landes.vers = landes.vers?.[2] === N.titre(t) ? null : [p.x, p.z, N.titre(t)]; }, landes.vers?.[2] !== N.titre(t))); }) : [h('p', {}, 'Lisez les panneaux de Drudar, de Halrouh, et des haltes de Fougère, Merisier et Suie : trois tâches chacun, renouvelées chaque jour.')])(Object.entries(N.taches()).filter(([, t]) => t.e === 1 || t.e === 2)),
+    h('h3', {}, 'Renom'), ...N.barres(),
     h('h3', {}, 'Terminées'), ...['couchant', 'morven', 'carrefour', 'lac'].map(p => { const t = QUETES.filter(q => q.pays === p), f = t.filter(q => landes.faites.includes(q.id)); return h('div', { className: 'ligne' + (f.length === t.length ? ' fait' : '') }, h('div', {}, h('b', {}, nom(p)), h('span', {}, `${f.length} sur ${t.length}${f.length ? ' : ' + f.map(q => q.nom).join(', ') : ''}`))); })];
 }
 function carteLandes() {
@@ -627,6 +639,7 @@ function carteLandes() {
   return [U.carteDuPays(imageLandes, W.L, loupe, ici, loupe.k > 1 ? [] : W.REGIONS, Object.values(W.SITES).map(s => ({ nom: s.nom, x: s.x, z: s.z, c: s.nom === 'Tholnar' ? '#c39bff' : '#f1e7cd' })).concat(LIEUX.filter(p => landes.vus.includes(p.id)).map(p => ({ nom: p.nom, x: p.x, z: p.z, c: { amer: '#f0ad3a', halte: '#ff8f5a' }[p.type] || '#d8c9a2', petit: p.type !== 'amer' || loupe.k === 1 })), Object.entries(GENS).filter(([id]) => Q.signe(id)).map(([id, g]) => ({ nom: '', x: g.x, z: g.z, c: Q.signe(id) === '?' ? '#7ff0d0' : '#f0ad3a', signe: Q.signe(id) })), Q.suivie() && !landes.vers && Q.visee(Q.suivie()) ? [(([x, z]) => ({ nom: '', x, z, c: '#cf3f35' }))(Q.visee(Q.suivie()))] : []), liste.filter(r => !Object.values(W.SITES).some(s => Math.hypot(s.x - r.x, s.z - r.z) < 60)), choisi, (x, z) => { choisi = { x: Math.round(x), z: Math.round(z) }; U.rafraichir(); }),
     h('div', { className: 'rang' }, h('p', {}, choisi ? `${W.lieu(choisi.x, choisi.z)}, case ${choisi.x}, ${choisi.z}. À ${Math.max(1, Math.round(dist(choisi, ici) / FICHES.taureau.vitesse / 60))} min de marche à vol d'oiseau.` : `Touchez la carte pour choisir un endroit. Grands repères : ${LIEUX.filter(p => p.type === 'amer' && landes.vus.includes(p.id)).length} sur 11. Lieux : ${landes.vus.length} sur ${LIEUX.length}.`),
  ...(choisi ? Object.keys(REPERES).map(poser) : []), b(loupe.k > 1 ? 'Voir tout' : 'Agrandir', () => { loupe = loupe.k > 1 ? { x: W.L / 2, z: W.L / 2, k: 1 } : { x: (choisi || ici).x, z: (choisi || ici).z, k: 4 }; U.rafraichir(); }, true)),
+    h('p', {}, `Il est ${Math.floor(heure())} heures dans les landes. ${{ pluie: 'Il pleut.', neige: 'Il neige.', brume: 'La brume est basse.', clair: 'Le ciel est dégagé.' }[meteo()]}`),
     h('h3', {}, 'Caravane'), h('p', {}, Y.ici ? `Départ : ${Y.ici.nom}. Vous avez ${E.glands} gland${E.glands > 1 ? 's' : ''}.` : 'La caravane part des haltes et des villages. Allez-y pour prendre la route.'),
     ...Y.RELAIS.filter(r => Y.connu(r) && r.id !== Y.ici?.id).sort((a, c) => dist(a, ici) - dist(c, ici)).map(r => h('div', { className: 'ligne' }, h('img', { src: U.icone('caravane'), alt: '' }), h('div', {}, h('b', {}, r.nom), h('span', {}, `${W.lieu(r.x, r.z) === r.nom ? 'À' : W.lieu(r.x, r.z) + ', à'} ${Math.max(1, Math.round(dist(r, ici) / FICHES.taureau.vitesse / 60))} min de marche`)), Y.ici && h('button', { type: 'button', className: 'petit', disabled: E.glands < Y.prix(r) || J.combat > 0, onclick: () => { if (Y.partir(r)) U.fermerCarnet(); } }, `${Y.prix(r)} glands`))),
     ...(liste.length ? [h('h3', {}, 'Vos repères'), ...liste.map((r, i) => h('div', { className: 'ligne' }, h('div', {}, h('b', {}, r.nom), h('span', {}, `${W.lieu(r.x, r.z)}, case ${r.x}, ${r.z}`)), b(landes.vers?.[2] === r.nom ? 'Suivi' : 'Suivre', () => { landes.vers = landes.vers?.[2] === r.nom ? null : [r.x, r.z, r.nom]; sauver(); U.rafraichir(); }, landes.vers?.[2] !== r.nom), b('Ôter', () => { if (landes.vers?.[2] === r.nom) landes.vers = null; liste.splice(i, 1); sauver(); U.rafraichir(); }, true))),
@@ -663,11 +676,11 @@ function definirPages() {
   function sac() {
     const agir = f => () => { f(); son('objet'); sauver(); U.rafraichir(); }, image = o => h('img', { src: U.icone(o.arme ? ARMES[o.arme].icone : o.place), alt: '' }), ligne = (id, o, texte, ...boutons) => { const d = h('div', { className: 'ligne objet' }, image(o), h('div', {}, h('b', {}, o.nom), h('span', {}, texte), ...boutons.splice(0, 1).filter(Boolean)), ...boutons); d.style.setProperty('--q', o.q != null ? QUALITES[o.q].c : '#f1e7cd'); return d; };
     const bouton = (t, f, calme) => h('button', { type: 'button', className: 'petit' + (calme ? ' calme' : ''), onclick: agir(f) }, t), l = E.sac.filter(id => !Object.values(E.porte).includes(id) && OBJETS[id]).sort((a, b) => (OBJETS[b].q ?? -1) - (OBJETS[a].q ?? -1) || Object.keys(PLACES).indexOf(OBJETS[a].place) - Object.keys(PLACES).indexOf(OBJETS[b].place)), simples = libres().filter(id => OBJETS[id].q === 0);
-    return [h('h2', {}, 'Équipement porté'), ...Object.keys(PLACES).map(p => { const id = E.porte[p], o = OBJETS[id]; return o ? ligne(id, o, `${PLACES[p]}. ${o.texte}`) : h('div', { className: 'ligne' }, h('img', { src: U.icone(p), alt: '', style: 'opacity:.35' }), h('div', {}, h('b', {}, PLACES[p]), h('span', {}, 'Rien pour l\'instant. Les bêtes en laissent parfois.'))); }),
-      h('h3', {}, `Dans le sac : ${libres().length} trouvaille${libres().length > 1 ? 's' : ''} sur ${PLEIN}`), simples.length > 1 && h('div', { className: 'ligne' }, h('div', {}, h('b', {}, `${simples.length} objets simples`), h('span', {}, 'Défaits, ils deviennent des glands, la monnaie des landes.')), bouton('Tout défaire', () => simples.forEach(defaire), true)),
+    return [h('h2', {}, 'Équipement porté'), ...Object.keys(PLACES).map(p => { const id = E.porte[p], o = OBJETS[id]; return o ? ligne(id, o, `${PLACES[p]}. ${o.texte}${R.brise(id) ? ' Hors d\'usage : ne donne plus rien.' : R.usure(id) > 0.05 ? ` Usé à ${Math.round(R.usure(id) * 100)} %.` : ''}`) : h('div', { className: 'ligne' }, h('img', { src: U.icone(p), alt: '', style: 'opacity:.35' }), h('div', {}, h('b', {}, PLACES[p]), h('span', {}, 'Rien pour l\'instant. Les bêtes en laissent parfois.'))); }),
+      h('h3', {}, `Dans le sac : ${libres().length} trouvaille${libres().length > 1 ? 's' : ''} sur ${K.places()}`), simples.length > 1 && h('div', { className: 'ligne' }, h('div', {}, h('b', {}, `${simples.length} objets simples`), h('span', {}, 'Défaits, ils deviennent des glands, la monnaie des landes.')), bouton('Tout défaire', () => simples.forEach(defaire), true)),
       ...l.map(id => { const o = OBJETS[id], c = comparer(o, OBJETS[E.porte[o.place]]); return ligne(id, o, `${PLACES[o.place]}${o.niveau ? ' de niveau ' + o.niveau : ''}. ${o.texte}`, c && h('em', {}, `Si vous le portez : ${c}`), h('div', { className: 'deux' }, bouton('Porter', () => porter(id)), id[0] === '~' && bouton(`Défaire, ${valeur(o)}`, () => defaire(id), true))); }),
       ...(landes ? [h('h3', {}, 'Voyage'), h('div', { className: 'ligne' }, h('img', { src: U.icone('galet'), alt: '' }), h('div', {}, h('b', {}, 'Galet du retour'), h('span', {}, `Ramène au dernier feu où vous vous êtes reposé, en six secondes sans bouger. ${Y.attente() ? `Prêt dans ${Math.ceil(Y.attente() / 60e3)} min.` : 'Prêt.'}`)), h('button', { type: 'button', className: 'petit', disabled: !!Y.attente() || J.combat > 0, onclick: () => { U.fermerCarnet(); Y.rentrer(); } }, 'Rentrer'))] : []),
-      h('h3', {}, 'Besace'), ...[['gland', `Glands : ${E.glands}`, 'La monnaie des landes. Galet, à Drudar, et Nénuphar, à Halrouh, les acceptent.'], ['baie', `Baies : ${E.baies}`, 'Rendent 35 % de votre vie.'], ['fleur', `Fleurs de sève : ${E.fleurs}`, 'Tisane sait quoi en faire.'], ['griffe', `Crocs de loup : ${E.crocs}`, 'Silex les fond avec le fer, Galet les achète.']].map(([i, a, b]) => h('div', { className: 'ligne' }, h('img', { src: U.icone(i), alt: '' }), h('div', {}, h('b', {}, a), h('span', {}, b))))].filter(Boolean);
+      h('h3', {}, 'Besace'), ...[['gland', `Glands : ${E.glands}`, 'La monnaie des landes. Galet, Nénuphar, Fougère et Suie achètent, vendent et réparent.'], ['baie', `Baies : ${E.baies}`, 'Rendent 35 % de votre vie.'], ['fleur', `Fleurs de sève : ${E.fleurs}`, 'Tisane sait quoi en faire.'], ['griffe', `Crocs de loup : ${E.crocs}`, 'Silex les fond avec le fer, Galet les achète.']].map(([i, a, b]) => h('div', { className: 'ligne' }, h('img', { src: U.icone(i), alt: '' }), h('div', {}, h('b', {}, a), h('span', {}, b))))].filter(Boolean);
   }
   const carte = () => [U.grandeCarte(J, but()[2], [['Village', 80, 119], ['Arbre-cœur', 80, 74], ['Bois roux', 30, 94], ['Falaises', 118, 26], ['Marais', 136, 100]])];
   const langue = () => [h('h2', {}, 'L\'ohram, la langue des aînés'), h('p', {}, `${E.mots.length} mots appris sur ${Object.keys(LEXIQUE).length}. L'action vient d'abord : « oum ma tou », entends moi toi, je t'entends.`), !E.mots.includes('nar') && h('div', { className: 'ligne' }, h('span', { className: 'mot' }, 'Nar ma'), h('div', {}, h('b', {}, 'Entendu en rêve'), h('span', {}, 'Personne ne veut dire ce que cela signifie.'))), ...Object.keys(LEXIQUE).filter(m => E.mots.includes(m)).map(m => h('div', { className: 'ligne' }, h('span', { className: 'mot' }, m), h('div', {}, LEXIQUE[m]))), E.mots.length < 20 && h('p', { style: 'margin-top:14px' }, 'Les habitants, les pierres levées et les gardiens délivrés connaissent d\'autres mots.')].filter(Boolean);
@@ -684,7 +697,7 @@ function definirPages() {
 const touches = new Set(), manche = { x: 0, y: 0, id: null }, regard = { id: null }, pince = { id: null }; let tape = false, coup = 0, marche = null, proche = null, derniere = 0;
 const bloque = () => !enJeu || U.enDialogue() || U.carnetOuvert();
 /** Ouvrir, cueillir, fouiller : le geste prend un moment. Bouger, frapper, sauter ou recevoir un coup l'arrête. Parler, lire et pêcher restent immédiats. */
-const duree = v => /^(Parler|Écouter|Descendre|Remonter|Lire|Toucher|Pêcher|Attendre|Ferrer|Se reposer|Prendre la caravane)/.test(v) ? 0 : /^(Ouvrir|Libérer)/.test(v) ? 2.4 : /^(Fouiller|Extraire|Dégager|Détacher)/.test(v) ? 2 : 1.5;
+const duree = v => /^(Parler|Écouter|Descendre|Remonter|Lire|Toucher|Pêcher|Attendre|Ferrer|Se reposer|Prendre la caravane|Renaître)/.test(v) ? 0 : /^(Ouvrir|Libérer)/.test(v) ? 2.4 : /^(Fouiller|Extraire|Dégager|Détacher)/.test(v) ? 2 : 1.5;
 function agir() {
   if (!proche || bloque() || J.mort || J.geste) return; const p = proche, nom = p.verbe(), d = duree(nom); son('page'); if (!d) return p.agir();
   gester(p, d);
@@ -695,7 +708,7 @@ function gester(p, d) {
 function arreter(dit = 'Interrompu') { if (J.geste) { J.geste = null; son('refus'); U.avis(dit); } }
 /** S'asseoir : vie et sève remontent bien plus vite. Bouger, agir, ou un ennemi, et l'on est debout. */
 export function asseoir() {
-  if (J.assis) { J.assis = 0; return; } if (J.mort || J.air || J.elan || J.saut || J.roule || J.geste) return; if (J.combat > 0) { son('refus'); U.avis('Pas en plein combat'); return; }
+  if (J.assis) { J.assis = 0; return; } if (J.mort || J.esprit || J.air || J.elan || J.saut || J.roule || J.geste) return; if (J.combat > 0) { son('refus'); U.avis('Pas en plein combat'); return; }
   J.assis = 1; J.vitesse = 0; visite = null; son('page'); V.eclats(J.x, J.y + 0.2, J.z, TERRE, 8, { force: 1.4, haut: 1 });
 }
 function suivreGeste(dt) {
@@ -705,7 +718,7 @@ function suivreGeste(dt) {
 }
 /** La personne sous le doigt ou la souris (le corps et le signe au-dessus), si elle est à portée de voix et qu'aucun relief ne la cache. */
 function sousPointeur(x, y, large = 12) {
-  if (bloque() || J.mort || J.combat) return null; let v = null, s = 1e9; const o = V.camera.position;
+  if (bloque() || J.mort || J.esprit || J.combat) return null; let v = null, s = 1e9; const o = V.camera.position;
   for (const g of gens) {
     const d = dist(g, J); if (d > 24 || !g.acte.quand()) continue; const p = g.m.racine.position, [x0, y0, a] = V.ecran(p.x, p.y, p.z), [x1, y1, b] = V.ecran(p.x, p.y + g.m.haut, p.z); if (!a || !b) continue;
     const h = Math.abs(y0 - y1), l = Math.max(large, h * 0.36); if (Math.abs(x - (x0 + x1) / 2) > l || y > y0 + large / 2 || y < y1 - Math.max(large, h * 0.45)) continue;
@@ -779,10 +792,18 @@ function vouloir() {
   if (l < 0.15) marche = null; else if (!marche || (x * marche.x + y * marche.y) / l < 0.94) marche = { a: V.vue.angle, x: x / l, y: y / l };
   const a = marche ? marche.a : V.vue.angle; return [x * Math.cos(a) + y * Math.sin(a), -x * Math.sin(a) + y * Math.cos(a)];
 }
+/** Heure des landes, de 0 à 24. La partie commence à neuf heures. */
+const heure = () => ((landes?.heure ?? 9 / 24 * CIEL.JOUR) / CIEL.JOUR * 24) % 24, meteo = () => landes?.meteo || CIEL.tempsQuIlFait((pays || W.region(J.x, J.z)).id, landes?.heure || 0);
+let nuit = null, fait = '';
+function veillerCiel(dt) {
+  if (sousTerre) { CIEL.avancer(dt, 12, 'clair', J, null, false); reglerPluie(0); return; } const h = heure(), n = CIEL.nuitA(h) > 0.5, m = meteo(), r = Y.RELAIS.reduce((a, b) => dist(a, J) < dist(b, J) ? a : b), loin = dist(r, J) < 60;
+  if (nuit !== null && n !== nuit && !J.combat) U.avis(n ? 'La nuit tombe. Les bêtes voient moins loin.' : 'Le jour se lève.', true); nuit = n; if (fait && m !== fait && m !== 'clair') U.avis({ pluie: 'Il se met à pleuvoir', neige: 'Il se met à neiger', brume: 'La brume se lève' }[m]); fait = m;
+  const e = V.vue.ciel = CIEL.avancer(dt, h, m, J, loin ? { x: r.x, y: M.sol(r.x, r.z), z: r.z } : null, true); reglerPluie(e.eau);
+}
 export const pilote = { x: 0, z: 0, tape: false, actif: false }; // commandes des essais automatiques, en repère du monde
 export function maj(dt) {
   E.temps += dt; J.temps += dt; for (let i = apres.length - 1; i >= 0; i--) { apres[i][0] -= dt; if (apres[i][0] <= 0) apres.splice(i, 1)[0][1](); }
-  const f = FICHES[J.forme]; for (const k in J.rech) J.rech[k] = Math.max(0, J.rech[k] - dt); for (const k of ['rep', 'frappe', 'lancer', 'ecorce', 'ombre', 'combat', 'repit', 'eclair', 'veutSauter', 'reposSaut']) J[k] = Math.max(0, (J[k] || 0) - dt);
+  const f = FICHES[J.forme]; for (const k in J.rech) J.rech[k] = Math.max(0, J.rech[k] - dt); for (const k of ['rep', 'frappe', 'lancer', 'ecorce', 'ombre', 'cache', 'combat', 'repit', 'eclair', 'veutSauter', 'reposSaut']) J[k] = Math.max(0, (J[k] || 0) - dt);
   // Vie et sève remontent toujours : un filet en combat, puis de plus en plus vite pendant les huit premières secondes de calme
   ecouler(J, dt, ronger); J.calme = J.combat > 0 || J.mort ? 0 : Math.min(8, (J.calme || 0) + dt); const v = Math.max(0.1, 1 + bonus('regen') + somme(J, 'regen')), assis = J.assis && !J.mort, repos = J.calme / 8, rosee = 1 + 0.3 * tal('seve9');
   J.jauge.taureau = Math.min(100, J.jauge.taureau + dt * (J.combat > 0 ? 4 : assis ? 20 : 4 + repos * 5) * v * rosee * (1 + tal('seve1') * 0.25)); J.jauge.lynx = Math.min(100, J.jauge.lynx + dt * 13 * v * (1 + 0.2 * tal('griffe8'))); if (!J.combat) J.jauge.ours = Math.max(J.forme === 'ours' ? 20 : 0, J.jauge.ours - dt * 4);
@@ -809,7 +830,7 @@ export function maj(dt) {
     const s = J.saut; s.t += dt; const k = Math.min(1, s.t / s.d); J.x = s.x0 + (s.x - s.x0) * k; J.z = s.z0 + (s.z - s.z0) * k; J.vitesse = 3; const y1 = M.sol(s.x, s.z); J.y = s.y0 + (y1 - s.y0) * k + Math.sin(k * Math.PI) * 2.2;
     if (k >= 1) { J.saut = null; J.y = y1; J.repit = 0.15; const m = (J.ombre > 0 ? 3 : 1) * (1 + tal('griffe3')); let t = 0; for (const b of visables(2.2)) { blesser(b, force() * 1.2 * m * pui(s.proie ? 'perchoir' : 'bond')); t = 1; } if (s.proie && !s.proie.mort && dist(s.proie, J) < s.proie.r + 3) { couper(s.proie, 1.5); entrainer(2); } if (t) J.ombre = 0; V.eclats(J.x, J.y + 0.1, J.z, FEUILLES, 10, { force: 4, haut: 2 }); }
   } else {
-    const vit = f.vitesse * (1 + bonus('vitesse') + (J.forme === 'lynx' ? tal('griffe2') * 0.08 : 0)) * Math.max(0.25, 1 + somme(J, 'vitesse')) * (J.lancer > 0 ? 0.35 : 1) * (J.frappe > 0 && genreArme() === 'deuxmains' ? 0.55 : 1) * (J.rep > 0 && J.forme !== 'lynx' ? 0.8 : 1) * l, ox = J.x, oz = J.z;
+    const vit = f.vitesse * (J.esprit ? 1.9 : 1) * (1 + bonus('vitesse') + (J.forme === 'lynx' ? tal('griffe2') * 0.08 : 0)) * Math.max(0.25, 1 + somme(J, 'vitesse')) * (J.lancer > 0 ? 0.35 : 1) * (J.frappe > 0 && genreArme() === 'deuxmains' ? 0.55 : 1) * (J.rep > 0 && J.forme !== 'lynx' ? 0.8 : 1) * l, ox = J.x, oz = J.z;
     if (l) { if (J.frappe <= 0 && J.rep <= f.attaque.recharge * 0.5) J.dir += ecart(J.dir, Math.atan2(mx, mz)) * Math.min(1, dt * 13); if (J.air) M.voler(J, mx * vit * dt, mz * vit * dt, J.r, J.y, rochers.length ? M.creuxDuBois : undefined); else M.bouger(J, mx * vit * dt, mz * vit * dt, J.r); }
     J.vitesse = Math.hypot(J.x - ox, J.z - oz) / dt; for (const b of betes) if (!b.mort && !b.vol) { const d = dist(b, J), t = b.r * 0.85 + J.r; if (!J.air && d < t && d > 0.01 && Math.abs(b.y - J.y) < 2) M.bouger(J, (J.x - b.x) / d * (t - d) * 0.5, (J.z - b.z) / d * (t - d) * 0.5, J.r); }
   }
@@ -828,11 +849,11 @@ export function maj(dt) {
   for (let i = passagers.length - 1; i >= 0; i--) if ((passagers[i].t -= dt) <= 0) { passagers[i].m.removeFromParent(); passagers.splice(i, 1); }
   for (let i = pousses.length - 1; i >= 0; i--) { const p = pousses[i], a = p.maillage.count; p.k += dt / 1.8; p.maillage.count = Math.min(p.total, Math.floor(p.k * p.total)); const c = p.cases[Math.min(p.cases.length - 1, Math.floor(p.maillage.count / 3))]; if (a !== p.maillage.count) V.eclats(c[0] + 0.5, 3, c[1] + 0.5, ['#6d4a30', '#93ad4c'], 2); if (p.k >= 1) pousses.splice(i, 1); }
   ondes.forEach((o, i) => { if (o == null) return; const z = commun.uZones.value[i]; z.w += dt * 11; if (z.w > z.z + 12) ondes[i] = null; });
-  if (landes && !sousTerre) { veillerLandes(dt); Q.maj(dt); T.maj(dt); Y.maj(dt); } ramasser(dt);
-  proche = null; let s = 1e9; if (!J.mort && !J.combat) for (const o of objets) { if (o.attente > 0) { o.attente -= dt; if (o.attente <= 0) { o.m.visible = true; o.m.scale.setScalar(1); } } const d = Math.hypot(o.x() - J.x, o.z() - J.z); if (d < o.r && d < s && o.quand()) { s = d; proche = o; } }
+  if (landes && !sousTerre) { veillerLandes(dt); if (!J.esprit) { Q.maj(dt); T.maj(dt); N.maj(); } Y.maj(dt); R.maj(); landes.heure = (landes.heure ?? 9 / 24 * CIEL.JOUR) + dt; } if (!J.esprit) ramasser(dt);
+  proche = null; let s = 1e9; if (!J.mort && !J.combat) for (const o of objets) { if (o.attente > 0) { o.attente -= dt; if (o.attente <= 0) { o.m.visible = true; o.m.scale.setScalar(1); } } const d = Math.hypot(o.x() - J.x, o.z() - J.z); if (d < o.r && d < s && !!o.esprit === !!J.esprit && o.quand()) { s = d; proche = o; } }
   for (const g of gens) { g.vise = Math.max(0, (g.vise || 0) - dt); const c = Math.hypot(g.x - J.x, g.z - J.z) < 5 ? Math.atan2(J.x - g.x, J.z - g.z) : g.dir; g.m.racine.rotation.y += ecart(g.m.racine.rotation.y, c) * Math.min(1, dt * 4); if (Math.hypot(g.x - J.x, g.z - J.z) < 40) animer(g.m, dt, { temps: E.temps + g.x }); }
   if (V.flamme) V.flamme.scale.set(1 + Math.sin(E.temps * 11) * 0.06, 1 + Math.sin(E.temps * 8.3) * 0.16, 1);
-  const bout = 'taureau' === J.forme; modele.racine.position.set(J.x, J.y, J.z); modele.racine.rotation.y = J.dir; modele.mat.emissive.set(J.eclair > 0 ? '#ff5030' : J.ecorce > 0 ? '#4a3a10' : '#000'); modele.mat.transparent = J.ombre > 0; modele.mat.opacity = J.ombre > 0 ? 0.42 : 1;
+  const bout = 'taureau' === J.forme; modele.racine.position.set(J.x, J.y, J.z); modele.racine.rotation.y = J.dir; modele.mat.emissive.set(J.esprit ? '#1f6a60' : J.eclair > 0 ? '#ff5030' : J.ecorce > 0 ? '#4a3a10' : '#000'); modele.mat.transparent = invisible(); modele.mat.opacity = invisible() ? 0.42 : 1;
   animer(modele, dt, { assis: J.pose || 0, vitesse: J.vitesse, temps: E.temps, lancer: bout ? J.geste ? 0.45 + Math.sin(J.geste.t * 9) * 0.2 : Math.min(1, J.lancer * 3) : 0, mort: J.mort, roule: J.roule ? Math.min(0.999, J.roule.t / J.roule.d) || 0.001 : 0, heurt: J.heurt, air: J.air ? Math.max(-1, Math.min(1, J.air.v / ELAN_SAUT)) || 0.01 : 0 });
   if (!sousTerre && Math.random() < dt * 5) { const x = J.x + alea(-14, 14), z = J.z + alea(-14, 14); V.eclats(x, M.sol(x, z) + 7, z, FEUILLES, 1, { force: 1.4, haut: -0.4, grav: 0.5, vie: 5, taille: 0.17 }); }
   derniere += dt; if (derniere > 8) { derniere = 0; sauver(); }
@@ -844,14 +865,14 @@ function refaireVisage() { visages.taureau = V.portrait((([id, a, b]) => FORMES.
 let mini = 0;
 function afficher(dt) {
   const f = FICHES[J.forme]; U.montrerEtat({ repos: landes?.repos > 0.005, nom: `${f.nom}, niveau ${E.niveau}`, visage: visages[J.forme], forme: J.forme, pv: J.pv, pvMax: pvMax(), jauge: J.jauge[J.forme], nomJauge: f.jauge, xp: E.niveau >= NIVEAU_MAX ? 1 : E.xp / xpPour(E.niveau), points: E.points });
-  const [t, x, b] = but(); U.montrerQuete(t, x); const ouvertes = formes(); for (const k of ['taureau', 'ours', 'lynx']) U.montrerAction(k, { image: visages[k], nom: FICHES[k].nom, actif: J.forme === k, cache: !ouvertes.includes(k) || ouvertes.length === 1 }); U.montrerAction('cerf', { image: visages.cerf, nom: 'Cerf', actif: J.forme === 'cerf', manque: J.combat > 0 || sousTerre, cache: E.niveau < NIVEAU_CERF || !ouvertes.includes('lynx') });
+  document.body.classList.toggle('esprit', !!J.esprit); const [t, x, b] = J.esprit ? R.but() : but(); U.montrerQuete(t, x); const ouvertes = formes(); for (const k of ['taureau', 'ours', 'lynx']) U.montrerAction(k, { image: visages[k], nom: FICHES[k].nom, actif: J.forme === k, cache: !ouvertes.includes(k) || ouvertes.length === 1 }); U.montrerAction('cerf', { image: visages.cerf, nom: 'Cerf', actif: J.forme === 'cerf', manque: J.combat > 0 || sousTerre, cache: E.niveau < NIVEAU_CERF || !ouvertes.includes('lynx') });
   const arme = J.forme === 'taureau' && (viser(3.4) || !viser(f.attaque.portee)) ? ARMES[genreArme()] : f.attaque; U.montrerAction('saut', { image: U.icone('saut'), nom: 'Sauter' }); U.montrerAction('attaque', { image: U.icone(arme.icone), nom: arme.nom }); f.sorts.forEach((s, i) => U.montrerAction('s' + i, { image: U.icone(s.icone), nom: s.nom, reste: J.rech[s.id] || 0, total: s.recharge, manque: J.jauge[J.forme] < s.cout && !J.effets.montee, verrou: s.niveau > E.niveau, cache: i === 3 && s.niveau > E.niveau, brille: !!J.effets.montee && !(s.niveau > E.niveau) })); U.montrerAction('baie', { image: U.icone('baie'), nom: 'Manger des baies', reste: J.rech.baie || 0, total: 9, manque: !E.baies, nombre: String(E.baies) });
   U.montrerAgir(proche && !bloque() && !J.geste ? proche.verbe() : ''); U.montrerGeste(J.geste && !bloque() ? J.geste : null); const boss = betes.find(a => a.d.boss && !a.mort && !['repos', 'retour'].includes(a.etat)); for (const q of betes) { const e = q.niveau - E.niveau; q.danger = !landes || sousTerre ? 1 : e > 2 ? 3 : e > 0 ? 2 : e < -4 ? 0 : 1; } for (const q of betes) q.visee = q === J.cible; const vise = boss || J.cible; U.montrerCible(vise, vise?.incante); U.montrerEntrain(J.entrain); V.cercler(J.cible && !J.cible.mort ? J.cible : null, E.temps);
   U.montrerAction('finale', { image: U.icone(FINALES[J.forme].icone), nom: FINALES[J.forme].nom, manque: J.entrain < 3, brille: J.entrain >= 3, nombre: J.entrain ? String(J.entrain) : '' }); U.montrerAction('assis', { image: U.icone('assis'), nom: J.assis ? 'Se relever' : 'S\'asseoir', actif: !!J.assis, manque: J.combat > 0 }); U.montrerAction('esquive', { image: U.icone('esquive'), nom: 'Esquiver', reste: J.esquives ? 0 : delaiEsquive() - J.retour, total: delaiEsquive(), nombre: String(J.esquives) }); reglerTension(J.combat > 0 ? 1 : 0);
   U.montrerEffets(Object.keys(J.effets).map(id => ({ id, ...EFFETS[id], reste: J.effets[id].t, n: id === 'mousse' ? Math.round(J.mousse) : J.effets[id].n })));
   for (const q of betes) if (!q.mort) q.icones = [...Object.keys(q.effets).map(id => EFFETS[id].icone), q.etourdi > 0 && 'secousse', q.cloue > 0 && 'racines'].filter(Boolean).join(' ');
   const signes = gens.filter(g => (g.id === 'bruyere' && (E.etape === 0 || E.etape === 2 || E.etape === 6 && !E.aveu)) || (g.id === 'tisane' && (E.tisane === 0 || E.tisane === 1 && E.fleurs >= 5)) || (g.id === 'silex' && (E.silex === 0 || E.silex === 1 && E.crocs >= 6)) || (g.id === 'ajonc' && (E.ajonc === 0 || E.ajonc === 2)) || (g.id === 'genet' && E.ajonc < 2) || (g.id === 'sorbier' && landes && (!landes.quete || landes.quete === 2)) || landes && Q.signe(g.id)).filter(() => !sousTerre).filter(g => Math.hypot(g.x - J.x, g.z - J.z) < 34).map(g => ({ x: g.x, y: M.sol(g.x, g.z) + g.m.haut + 0.7, z: g.z, t: landes && Q.signe(g.id) === '?' ? '?' : '!' }));
-  U.flotter(dt, betes.filter(a => !a.mort && !a.d.boss && (a.vu > 0 || a.etat !== 'repos') && dist(a, J) < 22), bloque() ? [] : signes);
+  U.flotter(dt, betes.filter(a => !a.mort && !a.d.boss && (a.vu > 0 || a.etat !== 'repos') && dist(a, J) < 22), bloque() || J.esprit ? [] : signes);
   U.montrerCap(b && !boss && !bloque() ? [b[0], M.sol(...b) + 2.5, b[1]] : null, b ? Math.hypot(b[0] - J.x, b[1] - J.z) : 0);
   if ((mini -= dt) < 0) { mini = 0.08; if (sousTerre) U.dessinerMini(J, b, betes.filter(a => !a.mort && a.etat !== 'repos').map(a => ({ x: a.x, z: a.z, c: '#cf3f35' })).concat(D.PIERRES.map((p, i) => ({ ...p, c: landes.donjon.pierres[i] ? '#c39bff' : '#f0ad3a' }))), (g, k) => g.drawImage(VS.plan, -J.x * k, -J.z * k, D.N * k, D.N * k)); else if (landes) U.dessinerMini(J, b, [...landes.reperes, ...LIEUX.filter(p => Math.abs(p.x - J.x) < 50 && Math.abs(p.z - J.z) < 50).map(p => ({ x: p.x, z: p.z, c: landes.vus.includes(p.id) ? '#d8c9a2' : '#fff' })), ...gens.map(q => ({ x: q.x, z: q.z, c: '#7ff0d0' })), ...betes.filter(a => !a.mort && a.etat !== 'repos').map(a => ({ x: a.x, z: a.z, c: '#cf3f35' }))], (g, k) => { for (const o of VL.images()) g.drawImage(o.image, (o.cx * W.P - J.x) * k, (o.cz * W.P - J.z) * k, W.P * k + 0.4, W.P * k + 0.4); }); else U.dessinerMini(J, b, [...betes.filter(a => !a.mort && a.etat !== 'repos' || a.d?.boss && !a.mort).map(a => ({ x: a.x, z: a.z, c: '#cf3f35' })), ...gens.map(g => ({ x: g.x, z: g.z, c: '#7ff0d0' })), ...pierres.filter((_, i) => !E.enigmes[i]).map(([x, z]) => ({ x, z, c: '#f1e7cd', r: 3 }))]); }
 }
@@ -876,7 +897,7 @@ function boucle(t) {
 }
 export function image(dt) {
   if (reve) { E.temps += dt; reve.t += dt; if (PROLOGUE[reve.i][1] && reve.k > 0) { reve.k = Math.max(0, reve.k - dt / 3.5); teindre(reve.k); } V.vue.angle = 0.35 - reve.t * 0.012; V.vue.pente = 0.16; V.vue.dist = innerWidth < innerHeight ? 50 : 42; V.placerCamera({ x: 80, y: innerWidth < innerHeight ? 9 : 8, z: 80 }, dt, reve.k < 0.6); if (Math.random() < dt * 9) V.eclats(80 + alea(-9, 9), 25, 80 + alea(-4, 12), reve.k > 0.5 ? FEUILLES : ['#8d8a92', '#6f6d78'], 1, { force: 1, haut: -0.4, grav: 0.5, vie: 6, taille: 0.3 }); }
-  else if (enJeu) { let pas = dt; if (gel > 0) { gel -= dt; pas = dt * 0.06; } else if (ralenti > 0) { ralenti -= dt; pas = dt * 0.35; } if (!U.enDialogue() && !U.carnetOuvert()) maj(pas); afficher(dt); musique(); if (landes) { if (sousTerre) VS.animerDonjon(J, dt, E.temps, landes.donjon); else VL.suivre(J.x, J.z); VS.animerSites(J.x, J.z, E.temps, !sousTerre); } V.placerCamera(J, dt, malade()); }
+  else if (enJeu) { let pas = dt; if (gel > 0) { gel -= dt; pas = dt * 0.06; } else if (ralenti > 0) { ralenti -= dt; pas = dt * 0.35; } if (!U.enDialogue() && !U.carnetOuvert()) maj(pas); afficher(dt); musique(); if (landes) { if (sousTerre) VS.animerDonjon(J, dt, E.temps, landes.donjon); else VL.suivre(J.x, J.z); veillerCiel(dt); VS.animerSites(J.x, J.z, E.temps, !sousTerre); } V.placerCamera(J, dt, malade()); }
   else { E.temps += dt; const a = E.temps * 0.05 + 0.5; V.vue.angle = Math.sin(a) * 0.5; V.vue.pente = 0.12; V.vue.dist = innerWidth < innerHeight ? 46 : 38; V.placerCamera({ x: 80, y: 15, z: 80 }, 1, false); }
   V.dessiner(dt, E.temps);
 }
@@ -900,5 +921,5 @@ function demarrer() {
   if (p) { $('continuer').hidden = false; $('continuer').textContent = `Continuer au niveau ${p.niveau}`; $('continuer').onclick = () => commencerPartie(p); }
   $('landes').onclick = commencerLandes; let sur = !p; $('nouvelle').onclick = () => { if (!sur) { sur = true; $('nouvelle').textContent = 'Effacer et recommencer'; return; } commencerPartie(null); }; requestAnimationFrame(boucle);
 }
-window.jeu = { Y, asseoir, sentir, gagnerXp, sousPointeur, gens, Q, T, QUETES, pvMax, puissance: () => force(), rouler, finir, couper, get ralenti() { return ralenti; }, poser, laisser, recevoir, porter, auSol, OBJETS, bavarder, subir, blesser, get piege() { return piege; }, hardes, basculer, get landes() { return landes; }, D, habiller, creer: creerBete, afficher, sauver, modele: () => modele, get E() { return E; }, J, M, V, U, W, VL, commencerLandes, voyager, betes, pilote, horloge, maj, image, changer, finirReve, lancer, attaquer, sauter, manger, agir() { agir(); while (J.geste) maj(1 / 30); }, geste: agir, commencerPartie, but, objets, rochers, pontsFaits, zones, tirs, get proche() { return proche; }, FICHES };
+window.jeu = { Y, R, K, N, CIEL, veillerCiel, asseoir, sentir, gagnerXp, sousPointeur, gens, Q, T, QUETES, pvMax, puissance: () => force(), rouler, finir, couper, get ralenti() { return ralenti; }, poser, laisser, recevoir, porter, auSol, OBJETS, bavarder, subir, blesser, get piege() { return piege; }, hardes, basculer, get landes() { return landes; }, D, habiller, creer: creerBete, afficher, sauver, modele: () => modele, get E() { return E; }, J, M, V, U, W, VL, commencerLandes, voyager, betes, pilote, horloge, maj, image, changer, finirReve, lancer, attaquer, sauter, manger, agir() { agir(); while (J.geste) maj(1 / 30); }, geste: agir, commencerPartie, but, objets, rochers, pontsFaits, zones, tirs, get proche() { return proche; }, FICHES };
 setTimeout(() => { try { demarrer(); } catch (e) { console.error(e); $('attente').textContent = 'La 3D ne démarre pas sur ce navigateur. Essayez avec une version récente de Chrome, Firefox ou Safari.'; } }, 30);

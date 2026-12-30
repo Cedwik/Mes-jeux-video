@@ -28,6 +28,7 @@ const DESSINS = {
   grande: 'vvvvvvvv...|gggbggbgg..|gGgbgGbgg..|ggsbsgbsg..|gGgbggbGg..|gggbggbgg..|....bb.....|.....bb....|......bb...|.......bb..|........jj.',
   cape: '...jjjjj...|..vvvvvvv..|..vGvvvGv..|.vvGvvvGvv.|.vvGvvvGvv.|.vvGvvvGvv.|vvvGvvvGvvv|vvvGvvvGvvv|vvvGvvvGvvv|v.vv.v.vv.v|...........',
   talisman: '..b.....b..|..b.....b..|...b...b...|....b.b....|.....j.....|...jjjjj...|..jssssjj..|..jswssjj..|..jssssjj..|...jjjjj...|.....j.....',
+  besace: '...........|...nnnnn...|..n.....n..|.bbbbbbbbb.|bBbbbbbbbBb|bBBBBjBBBBb|bbbbbjbbbbb|bbbbbbbbbbb|bbbbbbbbbbb|.bbbbbbbbb.|...........',
   galet: '...........|...........|....ggg....|..gggggg...|.ggsssgggg.|.gsgggsggg.|ggsgsgsgggg|.gsgssggGG.|.ggsgggGG..|...GGGG....|...........',
   caravane: '...........|..wwwwww...|.wwwwwwww..|.wrwwrwwr..|.wrwwrwwr..|.bbbbbbbbbb|..bbbbbbb..|..nn...nn..|.njjn.njjn.|..nn...nn..|...........',
   assis: '...........|...bbb.....|..bbbbb....|..bbbb.....|...vv......|..vvvv.....|..vvvvv....|..vvvvbbbb.|..bbbbbbbww|.jjjjjjjjj.|...........',
@@ -184,12 +185,14 @@ export function dire(nom, t, choix = ['Continuer'], image = '') {
 
 // ---------- Carnet ----------
 export const carnetOuvert = () => !$('carnet').hidden;
-let onglet = 0, pages = [];
+let onglet = 0, pages = [], dessous = null;
 export function definirPages(p) { pages = p; $('onglets').replaceChildren(...p.map(([t], i) => { const b = el('button', '', t); b.type = 'button'; b.setAttribute('role', 'tab'); b.onclick = () => { son('page'); tourner(i); }; return b; })); }
 export function tourner(i = onglet) { onglet = (i + pages.length) % pages.length; const y = $('page').scrollTop; [...$('onglets').children].forEach((b, k) => b.setAttribute('aria-selected', k === onglet)); $('onglets').children[onglet].scrollIntoView({ block: 'nearest', inline: 'nearest' }); $('page').replaceChildren(...pages[onglet][1]()); $('page').scrollTop = i === undefined ? y : 0; }
 export function rafraichir() { const y = $('page').scrollTop; $('page').replaceChildren(...pages[onglet][1]()); $('page').scrollTop = y; }
 export function ouvrirCarnet(i) { son('page'); $('carnet').hidden = false; tourner(i); $('page').focus(); }
-export function fermerCarnet() { $('carnet').hidden = true; }
+export function fermerCarnet() { $('carnet').hidden = true; if (dessous) { definirPages(dessous); dessous = null; onglet = 0; } }
+/** L'étal d'un marchand prend la place du carnet, le temps de l'affaire. */
+export function ouvrirEtal(p) { dessous ??= pages; definirPages(p); ouvrirCarnet(0); }
 $('fermer').onclick = fermerCarnet;
 let gx = null; $('page').addEventListener('pointerdown', e => { gx = [e.clientX, e.clientY]; }); $('page').addEventListener('pointerup', e => { if (gx && Math.abs(e.clientX - gx[0]) > 70 && Math.abs(e.clientY - gx[1]) < 50) tourner(onglet + (e.clientX < gx[0] ? 1 : -1)); gx = null; });
 export const h = (t, a = {}, ...enfants) => { const e = document.createElement(t); for (const k in a) if (k in e) e[k] = a[k]; else e.setAttribute(k, a[k]); e.append(...enfants.filter(x => x != null && x !== false)); return e; };
