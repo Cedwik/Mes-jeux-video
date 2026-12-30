@@ -28,6 +28,7 @@ const DESSINS = {
   grande: 'vvvvvvvv...|gggbggbgg..|gGgbgGbgg..|ggsbsgbsg..|gGgbggbGg..|gggbggbgg..|....bb.....|.....bb....|......bb...|.......bb..|........jj.',
   cape: '...jjjjj...|..vvvvvvv..|..vGvvvGv..|.vvGvvvGvv.|.vvGvvvGvv.|.vvGvvvGvv.|vvvGvvvGvvv|vvvGvvvGvvv|vvvGvvvGvvv|v.vv.v.vv.v|...........',
   talisman: '..b.....b..|..b.....b..|...b...b...|....b.b....|.....j.....|...jjjjj...|..jssssjj..|..jswssjj..|..jssssjj..|...jjjjj...|.....j.....',
+  assis: '...........|...bbb.....|..bbbbb....|..bbbb.....|...vv......|..vvvv.....|..vvvvv....|..vvvvbbbb.|..bbbbbbbww|.jjjjjjjjj.|...........',
   esquive: '.......ss..|......sss..|.....sss...|..gggss....|.gg.ggs....|.g...gg....|.g....gg.g.|.gg....ggg.|..gg..gggg.|...ggggg...|...........',
   sang: '.....r.....|.....r.....|....rrr....|....rrr....|...rrrrr...|..rrrrrrr..|..rwrrrrr..|..rwrrrrr..|..rrwrrrr..|...rrrrr...|...........',
   poison: '.....V.....|....V.V....|.....V.....|....nnn....|...nnnnn...|..nnVnnnn..|.nnnnnnVnn.|.nnVnnnnnn.|.nnnnnVnnn.|..nnnnnnn..|...nnnnn...',

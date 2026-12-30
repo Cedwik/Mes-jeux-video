@@ -104,6 +104,7 @@ node combat.cjs              # esquive, coups finaux, incantations coupées, bê
 node quetes.cjs              # les 26 quêtes, les récoltes, la pêche et les 15 recettes, jouées de bout en bout
 node solitude.cjs            # une bête à la fois : écarts, combats sans renfort, retour chez elle
 node talents.cjs             # arbres de talents, vieilles parties, sorts de niveau 10, vie et sève qui remontent, rythme des niveaux
+node assis.cjs               # s'asseoir, se reposer, se relever
 node gestes.cjs              # ouvrir, cueillir, fouiller : la barre, et ce qui l'interrompt
 node parler.cjs              # cliquer ou toucher chaque personnage, de près et de loin, ouvre son dialogue
 node voyage.cjs              # lieux des landes : repos, camps, perchoirs, niveau fixe par pays, retour à la halte
