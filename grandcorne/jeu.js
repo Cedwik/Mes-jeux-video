@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { commun } from './voxels.js';
 import * as M from './monde.js';
 import * as V from './scene.js';
+import { essayer } from './essai.js';
 import * as U from './interface.js';
 import * as W from './landes.js';
 import * as VL from './landes-vue.js';
@@ -26,7 +27,7 @@ import { EFFETS, poser, passer as ecouler, laver, somme, a as porteEffet } from 
 import { QUALITES, PLACES, comparer, depouille, auSort, qualiteAuSort } from './butin.js';
 import { son, musique, reglerMuet, reglerTension, reglerPluie, glas } from './sons.js';
 
-const { $ } = U, VERSION = '2.0', CLE = 'grandcorne';
+const { $ } = U, VERSION = '2.0, essai à l\'encre', CLE = 'grandcorne-encre';
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), alea = (a, b) => a + Math.random() * (b - a);
 const ecart = (a, b) => { let d = (b - a) % 6.2832; if (d > Math.PI) d -= 6.2832; if (d < -Math.PI) d += 6.2832; return d; };
 const FEUILLES = ['#e0702a', '#f0ad3a', '#b93a26', '#93ad4c'], SEVE = ['#7ff0d0', '#bff7e6', '#2f9c84'], RONCE = ['#3b2f38', '#574553', '#d63a2f'], TERRE = ['#b08a58', '#77543a', '#8f918b'];
@@ -944,14 +945,14 @@ export function commencerPartie(p) {
   monde('vallee');
   E = p || neuve(); peupler(); installer(); J.x = E.x; J.z = E.z; J.y = M.sol(J.x, J.z); if (M.estEau(J.x, J.z) || J.y > 14) { J.x = 80; J.z = 128.5; } J.dir = Math.PI; J.pv = pvMax(); E.sources.forEach((s, i) => s && guerir(i, true)); if (E.etape >= 7) guerir(3, true);
   if (E.etape === 6 && E.vaincus.includes('mere')) { E.vaincus = E.vaincus.filter(v => v !== 'mere'); creerBete('mere', 80, 82, 9, { source: 3 }); }
-  habiller(); refaireVisage(); definirPages(); V.recaler(); if (p) { entrer(true); prevenir(p.rendus); } else ouvrirReve();
+  habiller(); modele.racine.position.set(J.x, J.y, J.z); modele.racine.rotation.y = J.dir; animer(modele, 0.01, { temps: E.temps }); refaireVisage(); definirPages(); V.recaler(); if (p) { entrer(true); prevenir(p.rendus); } else ouvrirReve();
 }
 function entrer(p) {
   V.vue.angle = 0; V.vue.pente = 0.54; V.vue.dist = innerWidth < innerHeight ? 19 : 17; V.recaler(); $('accueil').hidden = true; $('hud').hidden = false; enJeu = true; son('quete');
   U.annoncer(p ? 'La vallée des Grandcornes' : 'Grandcorne', p ? '' : 'Vallée de Rouhsou, au village. Ce matin, l\'Arbre-cœur a perdu ses couleurs.', p ? 2200 : 5200); if (E.etape > 0) apres.push([7, () => U.avis('L\'arche au sud du village mène aux grandes landes, quand vous voulez', true)]); sauver();
 }
 function demarrer() {
-  V.vue.qualite = options.qualite; reglerMuet(options.muet); V.demarrerRendu($('scene')); V.construireTerrain();
+  V.vue.qualite = options.qualite; reglerMuet(options.muet); V.demarrerRendu($('scene')); essayer(options, garderOptions); V.construireTerrain();
   const res = [[...M.LIEUX.village, 17], [80, 78, 18], [...M.LIEUX.bois, 8], [...M.LIEUX.falaises, 9], [139, 108, 6], [118, 108, 4], [M.PASSAGE.x, M.PASSAGE.z, 4], ...pierres.map(p => [...p, 2]), ...COFFRES.map(p => [...p, 1.5]), ...FLEURS.map(p => [...p, 1]), ...BUISSONS.map(p => [...p, 1]), ...CAMPS.map(c => [c[1], c[2], 2.5]), [131, 43, 3], [34, 72, 3]];
   V.semerDecor(res); U.dessinerFond(); for (const f of ['ours', 'lynx', 'cerf']) { corps[f] = FORMES[f](); corps[f].racine.visible = false; V.scene.add(corps[f].racine); visages[f] = V.portrait(FORMES[f](), f === 'ours' ? { y: 1.45, d: 5.4, x: 0.35 } : f === 'cerf' ? { y: 2.3, d: 6.2, x: 0.3 } : { y: 1.05, d: 4.2, x: 0.3 }); }
   for (const [id, g] of Object.entries(HAB)) { const k = g.o.taille ? g.o.taille / 0.085 : 1; images[id] = V.portrait(grandcorne({ id, ...g.o }), { y: 2.15 * k, d: 5.2 * k }); }

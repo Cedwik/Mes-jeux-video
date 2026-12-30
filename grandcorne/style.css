@@ -121,3 +121,7 @@ kbd { font: 700 13px/20px Mukta, sans-serif; min-width: 20px; padding: 0 5px; te
 .renom i { display: block; height: 10px; margin: 6px 0; background: var(--encre); } .renom u { display: block; height: 100%; background: var(--miel); }
 /* En esprit : la lande se décolore */
 #scene { transition: filter .8s; } body.esprit #scene { filter: saturate(.3) brightness(.88) hue-rotate(-12deg); }
+
+/* essai du rendu à l'encre */
+#rendu { min-height: 44px; padding: 3px 4px; background: var(--ardoise); clip-path: var(--cran); display: grid; place-content: center; text-align: center; line-height: 1.15; }
+#rendu b { font-size: 15px; } #rendu span { font-size: 13px; opacity: .85; font-variant-numeric: tabular-nums; }

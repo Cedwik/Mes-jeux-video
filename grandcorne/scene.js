@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Tas, OMBRE, matiere, commun, hasard } from './voxels.js';
 import { N, EAU, S, H, SOL, PONT, PONT_BOIS, ZONES, LIEUX, sol, relief, versChemin, obstacle, gene } from './monde.js';
 import { DECOR, coeurTronc, coeurFeuillage } from './modeles.js';
+import * as Encre from './encre.js';
 
 export const scene = new THREE.Scene();
 const CIEL = new THREE.Color('#c9d6c8'), CIEL_MALADE = new THREE.Color('#7d8794'), LUMIERE = new THREE.Color('#ffdca6'), LUMIERE_MALADE = new THREE.Color('#c3cbe0');
@@ -16,7 +17,7 @@ scene.add(ambiance, soleil, soleil.target);
 ZONES.forEach(([x, z, r], i) => commun.uZones.value[i].set(x, z, r, 0));
 
 export let rendu;
-export const vue = { angle: 0, pente: 0.68, dist: 17, secousse: 0, qualite: 1, sousTerre: false };
+export const vue = { encre: false, angle: 0, pente: 0.68, dist: 17, secousse: 0, qualite: 1, sousTerre: false };
 export function demarrerRendu(canvas) {
   rendu = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   rendu.shadowMap.enabled = true; rendu.shadowMap.type = THREE.PCFShadowMap;
@@ -192,7 +193,7 @@ const mix = (a, b, t) => a + (b - a) * t;
 let portee = 100;
 export function horizon(debut, fin) { portee = fin; scene.fog.near = debut; scene.fog.far = fin; camera.far = fin * 1.35 + 60; camera.updateProjectionMatrix(); }
 export const recaler = () => { premier = true; };
-export function dessiner(dt, temps) { commun.uTemps.value = temps; bougerGrains(dt); bougerTrainees(dt); rendu.render(scene, camera); }
+export function dessiner(dt, temps) { commun.uTemps.value = temps; bougerGrains(dt); bougerTrainees(dt); if (vue.encre) Encre.dessiner(rendu, scene, camera, soleil, ambiance, vue); else rendu.render(scene, camera); }
 export function ecran(x, y, z) { _p.set(x, y, z).project(camera); return [(_p.x + 1) / 2 * innerWidth, (1 - _p.y) / 2 * innerHeight, _p.z < 1]; }
 
 /** Portrait d'un modèle, rendu une fois en petite image. */
@@ -200,7 +201,8 @@ export function portrait(etre, { y = 1.9, d = 5, x = 0 } = {}) {
   const s = new THREE.Scene(), c = new THREE.PerspectiveCamera(26, 1, 0.1, 30), l = new THREE.DirectionalLight('#ffe2b8', 2.8); l.position.set(3, 5, 5); s.add(new THREE.HemisphereLight('#dff0ff', '#8a6a48', 1.9), l, etre.racine);
   etre.racine.rotation.y = 0.45; c.position.set(x, y + 0.5, d); c.lookAt(x, y, 0);
   const T = 144, cible = new THREE.WebGLRenderTarget(T, T, { samples: 4 }), px = new Uint8Array(T * T * 4); cible.texture.colorSpace = THREE.SRGBColorSpace;
-  rendu.setRenderTarget(cible); rendu.setClearColor(0, 0); rendu.clear(); rendu.render(s, c); rendu.readRenderTargetPixels(cible, 0, 0, T, T, px); rendu.setRenderTarget(null); cible.dispose();
+  const encre = commun.uEncre.value; commun.uEncre.value = 0;
+  rendu.setRenderTarget(cible); rendu.setClearColor(0, 0); rendu.clear(); rendu.render(s, c); rendu.readRenderTargetPixels(cible, 0, 0, T, T, px); rendu.setRenderTarget(null); cible.dispose(); commun.uEncre.value = encre;
   const k = document.createElement('canvas'); k.width = k.height = T; const g = k.getContext('2d'), im = g.createImageData(T, T);
   for (let r = 0; r < T; r++) im.data.set(px.subarray((T - 1 - r) * T * 4, (T - r) * T * 4), r * T * 4); 
   g.putImageData(im, 0, 0); return k.toDataURL();

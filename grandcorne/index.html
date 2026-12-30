@@ -2,8 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>Grandcorne</title>
-<meta name="claude:search" content="Jeu de rôle solo en 3D voxel, jouable dans le navigateur, sur téléphone ou ordinateur. On incarne un druide du peuple des Grandcornes, bœuf des hautes landes qui se change en ours ou en lynx, pour délivrer une vallée d'automne étouffée par la Ronce. Exploration, combats, sorts, quêtes, énigmes, niveaux, talents et équipement. Aussi : RPG, action, aventure, druide, homme-taureau, voxels.">
+<title>Grandcorne à l'encre (essai)</title>
+<meta name="claude:search" content="Essai d'un rendu de bande dessinée (cel shading, contours à l'encre) pour un jeu de rôle solo en 3D voxel, avec un bouton pour passer du rendu habituel au nouveau. Jouable dans le navigateur, sur téléphone ou ordinateur. On incarne un druide du peuple des Grandcornes, bœuf des hautes landes qui se change en ours ou en lynx, pour délivrer une vallée d'automne étouffée par la Ronce. Exploration, combats, sorts, quêtes, énigmes, niveaux, talents et équipement. Aussi : RPG, action, aventure, druide, homme-taureau, voxels.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@500;700&family=Mukta:wght@500;700&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -36,6 +36,7 @@
   <div id="gauche"><button type="button" id="quete"><b id="q-titre"></b><span id="q-texte"></span></button><div id="effets" aria-label="Effets en cours"></div></div>
   <div id="droite">
     <canvas id="mini" width="232" height="232" aria-label="Petite carte"></canvas>
+    <button type="button" id="rendu"><b></b><span></span></button>
     <button type="button" id="ouvrir">Carnet<i id="pastille" hidden></i></button>
   </div>
   <div id="boss" hidden><b id="boss-nom"></b><div class="barre"><i id="boss-vie"></i><span id="t-boss"></span></div><div class="barre sort" id="boss-sort" hidden><i id="b-sort"></i><span id="t-sort"></span></div></div>
