@@ -70,3 +70,43 @@ pip install numpy opencv-python-headless pillow
 cd outils/chevalier && python3 chevalier.py && python3 niveau_table.py && python3 niveau_foret.py
 node essais/faisable.cjs table && node essais/faisable.cjs foret && node essais/regles.cjs   # serveur lancé à la racine, Playwright installé
 ```
+
+# Grandcorne
+
+Exemple de jeu de rôle solo en voxels : un druide du peuple des Grandcornes, qui se change en ours et en lynx. Dossier `grandcorne/`, sans étape de construction. En local : http://localhost:8123/grandcorne/.
+
+Tout est sculpté en code, sans fichier d'image ni de son. Les personnages, les noms et l'univers sont originaux.
+
+- `voxels.js` : l'atelier (cubes vers maillage) et la matière commune, dont l'onde de couleur des sources libérées.
+- `modeles.js` : les sculptures et leurs animations.
+- `monde.js` : relief, chemins, règles de passage. Aucun affichage.
+- `scene.js` : terrain affiché, plantes, lumière, caméra, particules, marques au sol.
+- `donnees.js` : sorts, bêtes, objets, talents, énigmes, prologue et lexique de l'ohram (la langue du jeu). C'est ici que se règle la difficulté.
+- `jeu.js` : héros, combats, quêtes, commandes, sauvegarde. `interface.js` : tout l'affichage à plat. `sons.js` : sons et musique synthétisés.
+
+Les grandes landes (bouton de l'accueil) : une carte de 9 600 cases de côté, 30 minutes à pied d'ouest en est, avec deux villages (Drudar et Halrouh) et un donjon (Tholnar). Leurs emplacements sont dans `SITES` (`landes.js`), leurs bâtiments, habitants et répliques dans `sites.js`, le plan du donjon dans `donjon.js`, les bêtes sauvages dans `faune.js` (jamais à moins de 48 cases d'une route), les cinq embuscades de bord de route dans `EMBUSCADES` (`landes.js`) et `sites.js` ; `sites-vue.js` affiche le tout. Les onze pays et leurs niveaux sont dans `REGIONS` (`landes.js`) ; les grands repères et petits lieux (haltes, camps gardés, perchoirs, autels, pierres à lire) sont placés par le calcul dans `lieux.js`. Les vingt-six quêtes (qui les donne, textes, étapes, récompenses) et le moteur qui les fait avancer sont dans `quetes.js` ; les trois métiers (récoltes par pays, pêche, recettes) dans `metiers.js`. Le druide garde son niveau et son sac entre la vallée et les landes. `landes.js` calcule le pays (le tracé du lac, du ruisseau et des routes est en tête de fichier), `landes-vue.js` l'affiche par morceaux, `carte-landes.webp` est la carte vue du ciel, à refaire après tout changement de tracé : `node outils/grandcorne/carte-landes.mjs carte.ppm 1600`, puis `python3 -c "from PIL import Image; Image.open('carte.ppm').save('grandcorne/carte-landes.webp', quality=82)"`.
+
+Butin, effets et talents : `butin.js` (qualités, noms, valeurs ; un objet trouvé tient dans un code qui commence par `~`), `effets.js` (tous les bons et mauvais effets), `BETES` et `TALENTS` dans `donnees.js` (une attaque pose un effet avec `e: [effet, chance]`).
+
+Essais, dans `outils/grandcorne/` :
+
+- `node traversee.mjs` : marche par chaque route des grandes landes et donne la durée.
+- `node saut.mjs` : vérifie que le saut n'ouvre aucun lieu de la vallée avant son heure.
+- `node faune.mjs` : vérifie qu'aucune bête sauvage ne vit près d'une route ou d'un village.
+- `node pieges.mjs` : parcourt toutes les cases des grandes landes et compte celles dont on ne revient pas.
+
+
+```
+node acces.mjs --carte      # chaque lieu s'ouvre au bon moment, aucun piège
+node embuscades.cjs 4       # joue chaque embuscade et vérifie que les routes sont sûres (niveau du héros)
+node effets.cjs 5           # butin, effets, talents, un duel contre chaque bête, marchands (niveau du héros)
+node combat.cjs              # esquive, coups finaux, incantations coupées, bêtes qui bougent et se relaient
+node quetes.cjs              # les 26 quêtes, les récoltes, la pêche et les 15 recettes, jouées de bout en bout
+node solitude.cjs            # une bête à la fois : écarts, combats sans renfort, retour chez elle
+node voyage.cjs              # lieux des landes : repos, camps, perchoirs, niveau fixe par pays, retour à la halte
+node lieux.mjs               # rythme des routes, accès à pied de chaque lieu
+node donjon.cjs 0.6 4       # joue la quête de Tholnar (adresse, niveau du héros)
+node partie.cjs 0.6 0       # joue toute l'histoire (adresse de 0 à 1, étape de départ 0 ou 3 à 6)
+```
+
+`galerie.html` montre toutes les sculptures (`?decor` pour les plantes et les bâtisses). `partie.cjs`, `donjon.cjs` et `embuscades.cjs` demandent Playwright et le serveur lancé à la racine.
