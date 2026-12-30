@@ -22,13 +22,13 @@ export function brancherVoyages(c) {
       for (const r of RELAIS.filter(r => !r.village)) c.objets.push({ x: () => r.x + 0.01, z: () => r.z, r: 3, verbe: () => 'Prendre la caravane', quand: () => !c.sousTerre() && !J.combat && S().halte === r.id && J.pv >= c.pvMax(), agir: () => V.choisir() });
     },
     maj(dt) {
-      ici = ou(); const s = S(); s.dort = !!ici; s.quitte = Date.now(); if (!ici) { dit = null; return; }
+      ici = J.esprit ? null : ou(); const s = S(); s.dort = !!ici; s.quitte = Date.now(); if (!ici) { dit = null; return; }
       if (!s.relais.includes(ici.id)) { s.relais.push(ici.id); U.avis(`Relais de caravane découvert : ${ici.nom}`, true); c.sauver(); } if (dit !== ici.id) { dit = ici.id; if (s.repos < REPOS_MAX) U.avis(`${ici.nom} : vous vous reposez`); } if (!J.combat) s.repos = Math.min(REPOS_MAX, s.repos + dt * 0.0003 * (J.assis ? 2 : 1));
     },
     /** Double l'expérience d'une bête tant qu'il reste du repos. Rend le supplément. */
     repose(n) { const s = S(), b = Math.min(n, Math.round(s.repos * c.xpNiveau())); if (b < 1) return 0; s.repos = Math.max(0, s.repos - b / c.xpNiveau()); return b; },
     partir(r) {
-      if (!ici || r.id === ici.id || !connu(r)) return false; if (J.combat || J.mort) { c.son('refus'); U.avis('Pas en plein combat'); return false; } const p = prix(ici, r), E = c.E(); if (E.glands < p) { c.son('refus'); U.avis(`Il vous faut ${p} glands, vous en avez ${E.glands}`); return false; }
+      if (!ici || r.id === ici.id || !connu(r)) return false; if (J.esprit) return false; if (J.combat || J.mort) { c.son('refus'); U.avis('Pas en plein combat'); return false; } const p = prix(ici, r), E = c.E(); if (E.glands < p) { c.son('refus'); U.avis(`Il vous faut ${p} glands, vous en avez ${E.glands}`); return false; }
       E.glands -= p; c.son('objet'); c.aller(r.x + 2, r.z + 2, `La caravane vous dépose. ${p} glands.`); return true;
     },
     async choisir() {
@@ -38,7 +38,7 @@ export function brancherVoyages(c) {
     },
     /** Six secondes sans bouger, et le galet ramène à la dernière halte où l'on s'est reposé. */
     rentrer() {
-      if (c.sousTerre() && J.combat || J.combat) { c.son('refus'); U.avis('Pas en plein combat'); return; } const a = attente(); if (a) { c.son('refus'); U.avis(`Le galet se repose encore ${Math.ceil(a / 60e3)} min`); return; }
+      if (J.esprit) return; if (J.combat) { c.son('refus'); U.avis('Pas en plein combat'); return; } const a = attente(); if (a) { c.son('refus'); U.avis(`Le galet se repose encore ${Math.ceil(a / 60e3)} min`); return; }
       const h = RELAIS.find(r => r.id === S().halte), [x, z] = h ? [h.x + 2, h.z + 2] : DEPART;
       c.geste({ x: () => J.x + Math.sin(J.dir), z: () => J.z + Math.cos(J.dir), verbe: () => 'Le galet du retour', quand: () => true, agir: () => { S().galet = Date.now(); c.son('source'); c.aller(x, z, h ? 'Le galet vous ramène au feu.' : 'Le galet vous ramène au bout de la route.'); } }, 6);
     },
