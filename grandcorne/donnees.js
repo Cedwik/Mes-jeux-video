@@ -25,19 +25,27 @@ export const ARMES = {
   masse: { nom: 'Coup de masse', icone: 'masse', son: 'masse', coups: [coup(0.56, 0.52, 2.6, 1.3, 0.75), coup(0.56, 0.48, 2.6, 1.3, 1.1), coup(0.72, 0.55, 2.7, 2, 0.8, { choc: 1.1, recul: 0.6 })] },
   deuxmains: { nom: 'Coup de masse à deux mains', icone: 'grande', son: 'grande', coups: [coup(1.0, 0.56, 3.4, 2.4, 1.9, { recul: 1.6 }), coup(1.15, 0.6, 3.5, 3.1, 1.0, { choc: 1.2, recul: 1, sol: true })] },
 };
+/** Coup final de chaque forme. Il dépense tout l'entrain, trois points au moins. */
+export const FINALES = {
+  taureau: { nom: 'Coup de cornes', icone: 'cornes', son: 'charge', texte: 'Vous plongez cornes en avant et projetez les bêtes devant vous.' },
+  ours: { nom: 'Avalanche', icone: 'secousse', son: 'secousse', texte: 'Vous retombez de tout votre poids : gros dégâts autour de vous, et 3 % de vie rendue par point.' },
+  lynx: { nom: 'Curée', icone: 'griffe', son: 'griffe', texte: 'Une rafale de griffes en tournant autour d\'une bête. Moitié plus fort si elle est à bout.' },
+};
+/** Attaques lentes à lancer, qu'un choc interrompt. */
+export const INCANTATIONS = { crachat: 'Crachat', galvanise: 'Fureur des haies', appel: 'Appel des ronces' };
 // attaque : genre, portée, préparation (s), repos (s), force ; rayon ou longueur selon le genre
 export const BETES = {
-  sanglier: { nom: 'Sanglier ronceux', pv: 34, force: 10, vitesse: 3.6, vue: 8, xp: 16, r: 0.6, attaques: [{ g: 'charge', portee: 6, prep: 0.8, repos: 2.4, long: 7, large: 1.5, f: 1, e: ['essouffle', 1] }], aieul: 'Groin-de-Fer' },
-  loup: { nom: 'Loup de ronce', pv: 34, force: 10, vitesse: 6, vue: 10, xp: 18, r: 0.5, attaques: [{ g: 'morsure', portee: 1.9, prep: 0.45, repos: 1.4, f: 1, e: ['saignement', 0.35] }], aieul: 'Vieille-Dent' },
-  roncier: { nom: 'Roncier marcheur', pv: 40, force: 11, vitesse: 2.6, vue: 11, xp: 20, r: 0.6, attaques: [{ g: 'crachat', portee: 9, prep: 0.6, repos: 2, n: 1, f: 1, e: ['sevenoire', 0.5] }], aieul: 'Mille-Épines' },
-  crapaud: { nom: 'Crapaud des vases', pv: 52, force: 15, vitesse: 2.4, vue: 9, xp: 24, r: 0.7, attaques: [{ g: 'saut', portee: 7, prep: 0.9, repos: 2.2, rayon: 2, f: 1, e: ['embourbe', 1] }], aieul: 'Grand-Vase' },
+  sanglier: { nom: 'Sanglier ronceux', pv: 34, force: 10, vitesse: 3.6, vue: 8, xp: 16, r: 0.6, attaques: [{ g: 'charge', portee: 7, pmin: 2.6, prep: 0.8, repos: 2, long: 8, large: 1.5, f: 1, e: ['essouffle', 1] }, { g: 'fouet', portee: 2, prep: 0.6, repos: 1.4, long: 2.8, large: 2.4, f: 0.8 }], aieul: 'Groin-de-Fer' },
+  loup: { nom: 'Loup de ronce', pv: 34, force: 10, vitesse: 6, vue: 10, xp: 18, r: 0.5, attaques: [{ g: 'morsure', portee: 1.9, prep: 0.45, repos: 1.2, f: 1, e: ['saignement', 0.35] }, { g: 'saut', portee: 6.5, pmin: 3, prep: 0.6, repos: 1.6, rayon: 1.4, f: 1 }], aieul: 'Vieille-Dent' },
+  roncier: { nom: 'Roncier marcheur', pv: 40, force: 11, vitesse: 2.6, vue: 11, xp: 20, r: 0.6, attaques: [{ g: 'crachat', portee: 9, prep: 0.95, repos: 1.7, n: 1, f: 1, e: ['sevenoire', 0.5] }, { g: 'onde', portee: 2, prep: 0.8, repos: 1.6, rayon: 2.6, f: 0.8 }], aieul: 'Mille-Épines' },
+  crapaud: { nom: 'Crapaud des vases', pv: 52, force: 15, vitesse: 2.4, vue: 9, xp: 24, r: 0.7, attaques: [{ g: 'saut', portee: 7, prep: 0.8, repos: 1.8, rayon: 2, f: 1, e: ['embourbe', 1] }, { g: 'fouet', portee: 3.4, prep: 0.6, repos: 1.5, long: 4.4, large: 1.1, f: 0.7 }], aieul: 'Grand-Vase' },
   tentacule: { nom: 'Bras de ronce', pv: 40, force: 12, vitesse: 0, vue: 30, xp: 4, r: 0.5, attaques: [{ g: 'fouet', portee: 4.4, prep: 0.8, repos: 1.6, long: 4.6, large: 1.6, f: 1 }] },
-  eclat: { nom: 'Éclat de pierre', pv: 46, force: 13, vitesse: 3.2, vue: 8, xp: 26, r: 0.55, attaques: [{ g: 'morsure', portee: 2, prep: 0.6, repos: 1.5, f: 1 }], aieul: 'Cœur-de-Schiste' },
+  eclat: { nom: 'Éclat de pierre', pv: 46, force: 13, vitesse: 3.2, vue: 8, xp: 26, r: 0.55, attaques: [{ g: 'morsure', portee: 2, prep: 0.6, repos: 1.3, f: 1 }, { g: 'onde', portee: 2.4, prep: 0.85, repos: 1.6, rayon: 3, f: 1.1 }], aieul: 'Cœur-de-Schiste' },
   // dur : part des dégâts qui passe tant que la bête n'est pas assommée ; varie : alterne ses attaques
   corneille: { nom: 'Corneille de cendre', pv: 24, force: 8, vitesse: 6.4, vue: 11, xp: 16, r: 0.5, attaques: [{ g: 'charge', portee: 6, prep: 0.55, repos: 1.9, long: 7, large: 1.2, f: 1, e: ['decouvert', 1] }], aieul: 'Plume-de-Suie' },
-  follet: { nom: 'Follet des tourbes', pv: 30, force: 9, vitesse: 3, vue: 11, xp: 22, r: 0.45, attaques: [{ g: 'crachat', portee: 9, prep: 0.7, repos: 2.2, n: 3, f: 0.75, e: ['feufroid', 1] }], aieul: 'Mèche-Longue' },
-  tisseuse: { nom: 'Tisse-bruyère', pv: 46, force: 11, vitesse: 4.2, vue: 10, xp: 26, r: 0.7, varie: true, attaques: [{ g: 'crachat', portee: 8, prep: 0.6, repos: 1.1, n: 1, f: 0.4, e: ['empetre', 1], toile: true }, { g: 'morsure', portee: 2.2, prep: 0.45, repos: 1.4, f: 1, e: ['sevenoire', 1] }], aieul: 'Dame-aux-Fils' },
-  epouvantail: { nom: 'Épouvantail creux', pv: 64, force: 12, vitesse: 2, vue: 11, xp: 34, r: 0.6, varie: true, attaques: [{ g: 'galvanise', portee: 14, prep: 1.1, repos: 2, f: 0 }, { g: 'onde', portee: 3.4, prep: 0.9, repos: 1.6, rayon: 3.6, f: 1, e: ['frayeur', 1] }], aieul: 'Sans-Visage' },
+  follet: { nom: 'Follet des tourbes', pv: 30, force: 9, vitesse: 3, vue: 11, xp: 22, r: 0.45, attaques: [{ g: 'crachat', portee: 9, prep: 1.1, repos: 1.8, n: 3, f: 0.75, e: ['feufroid', 1] }], aieul: 'Mèche-Longue' },
+  tisseuse: { nom: 'Tisse-bruyère', pv: 46, force: 11, vitesse: 4.2, vue: 10, xp: 26, r: 0.7, varie: true, attaques: [{ g: 'crachat', portee: 8, prep: 0.9, repos: 1, n: 1, f: 0.4, e: ['empetre', 1], toile: true }, { g: 'morsure', portee: 2.2, prep: 0.45, repos: 1.4, f: 1, e: ['sevenoire', 1] }], aieul: 'Dame-aux-Fils' },
+  epouvantail: { nom: 'Épouvantail creux', pv: 64, force: 12, vitesse: 2, vue: 11, xp: 34, r: 0.6, varie: true, attaques: [{ g: 'galvanise', portee: 14, prep: 1.7, repos: 2, f: 0 }, { g: 'onde', portee: 3.4, prep: 0.9, repos: 1.6, rayon: 3.6, f: 1, e: ['frayeur', 1] }], aieul: 'Sans-Visage' },
   escargot: { nom: 'Porte-menhir', pv: 72, force: 13, vitesse: 1.5, vue: 8, xp: 32, r: 0.9, dur: 0.45, attaques: [{ g: 'onde', portee: 3, prep: 0.9, repos: 1.7, rayon: 3.2, f: 1, e: ['embourbe', 1] }], aieul: 'Dos-de-Colline' },
   veilleur: { nom: 'Le Veilleur de Tholnar', boss: true, pv: 1000, force: 28, vitesse: 2.7, vue: 11, xp: 260, r: 1.5, attaques: [{ g: 'onde', portee: 5.5, prep: 1.1, repos: 1.5, rayon: 5.6, f: 1.1 }, { g: 'charge', portee: 14, prep: 1, repos: 1.6, long: 13, large: 3, f: 1.1 }, { g: 'grele', portee: 24, prep: 1.1, repos: 1.4, n: 4, rayon: 2.2, f: 0.9 }, { g: 'appel', portee: 24, prep: 1.1, repos: 1.6, qui: 'eclat', n: 1, max: 2 }] },
   broyeur: { nom: 'Broyeur, gardien du bois', modele: 'sanglier', taille: 2.3, boss: true, pv: 520, force: 22, vitesse: 3.4, vue: 9, xp: 130, r: 1.4, attaques: [{ g: 'charge', portee: 12, prep: 1, repos: 1.7, long: 12, large: 3, f: 1.2 }, { g: 'onde', portee: 5, prep: 1.1, repos: 1.8, rayon: 4.6, f: 1 }] },

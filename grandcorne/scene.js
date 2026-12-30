@@ -154,6 +154,9 @@ export function marque({ x, z, rayon = 0, long = 0, large = 1, dir = 0, couleur 
   return { avance(t) { t = Math.min(1, Math.max(0.01, t)); if (rayon) p.scale.setScalar(rayon * t); else p.scale.set(large, 1, long * t); }, fin() { g.removeFromParent(); g.children.forEach(m => m.material.dispose()); } };
 }
 
+let cercle;
+/** Anneau au sol sous la bête visée. */
+export function cercler(b, t) { if (!cercle) { cercle = new THREE.Mesh(couronne, new THREE.MeshBasicMaterial({ color: '#f1e7cd', transparent: true, opacity: 0.75, depthWrite: false })); scene.add(cercle); } cercle.visible = !!b; if (b) { cercle.position.set(b.x, b.y + 0.12, b.z); cercle.scale.setScalar(b.r + 0.55 + Math.sin(t * 5) * 0.05); } }
 // ---------- Traînée des coups d'arme : un arc pâle qui s'efface ----------
 const trainees = [];
 /** sens : 1 de droite à gauche, -1 l'inverse, 0 de haut en bas. */

@@ -15,6 +15,8 @@ export const EFFETS = {
   mousse: { nom: 'Manteau de mousse', icone: 'ecorce', duree: 8, bon: true, texte: 'Absorbe les prochains dégâts.' },
   colere: { nom: 'Vieille colère', icone: 'poing', duree: 7, max: 5, bon: true, force: 0.03, texte: 'Chaque coup reçu vous rend plus fort. Se cumule cinq fois.' },
   souche: { nom: 'Vieille souche', icone: 'souche', duree: 4, bon: true, subit: -0.7, texte: 'Vous encaissez 70 % de moins.' },
+  contretemps: { nom: 'Contretemps', icone: 'esquive', duree: 3, bon: true, texte: 'Esquive au dernier moment : votre prochain coup est critique et porte 30 % de plus.' },
+  montee: { nom: 'Sève montante', icone: 'fleur', duree: 8, bon: true, texte: 'Votre prochain sort est gratuit et n\'attend pas sa recharge.' },
   vent: { nom: 'Vent dans le dos', icone: 'vent', duree: 6, bon: true, vitesse: 0.2, crit: 0.1, texte: 'Plus rapide, et plus de coups critiques.' },
   chardon: { nom: 'Infusion de chardon', icone: 'tasse', duree: 300, bon: true, infusion: true, force: 0.15, texte: 'Force +15 % pendant cinq minutes.' },
   tilleul: { nom: 'Infusion de mousse', icone: 'tasse', duree: 300, bon: true, infusion: true, vie: 0.2, texte: 'Vie maximale +20 % pendant cinq minutes.' },

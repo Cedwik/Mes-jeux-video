@@ -230,7 +230,7 @@ BETES.escargot = () => {
 export const bete = nom => BETES[nom]();
 
 /** Anime un être selon sa vitesse (cubes par seconde) et ses états : prep (0 à 1), coup, saut, mort. */
-export function animer(e, dt, { vitesse = 0, prep = 0, mort = 0, temps = 0, lancer = 0, garde = 0, air = 0 } = {}) {
+export function animer(e, dt, { vitesse = 0, prep = 0, mort = 0, temps = 0, lancer = 0, garde = 0, air = 0, roule = 0, heurt = 0 } = {}) {
   const p = e.p, sin = Math.sin; e.phase += dt * (e.genre === 'bipede' ? 1.5 + vitesse * 1.25 : 1.5 + vitesse * 1.5);
   const pas = Math.min(1, vitesse / 4), f = e.phase * (e.genre === 'bipede' ? 1 : 1.1); e.coup = Math.max(0, e.coup - dt * 4);
   const c = sin(e.coup * Math.PI), resp = sin(temps * 2 + e.phase * 0.05) * (1 - pas);
@@ -267,6 +267,8 @@ export function animer(e, dt, { vitesse = 0, prep = 0, mort = 0, temps = 0, lanc
   }
   if (air && p.jambeG) { p.jambeG.rotation.x = -0.9; p.jambeD.rotation.x = 0.35; if (!e.geste) p.brasG.rotation.z = 0.8; if (p.cape) p.cape.rotation.x = 0.7 - air * 0.4; }
   if (air && p.arG) { p.avG.rotation.x = p.avD.rotation.x = -0.9; p.arG.rotation.x = p.arD.rotation.x = 0.9; p.torse.rotation.x = -air * 0.2; }
+  if (roule) { const a = roule * 6.283, h = e.haut * 0.42; e.corps.scale.setScalar(1 - Math.sin(roule * Math.PI) * 0.22); e.corps.rotation.x = a; e.corps.position.set(0, h - h * Math.cos(a), -h * Math.sin(a)); } else e.corps.position.x = e.corps.position.z = 0; // une roulade tourne autour du ventre
+  if (heurt > 0) { e.corps.rotation.x -= heurt * 0.32; e.corps.scale.set(1 + heurt * 0.1, 1 - heurt * 0.14, 1 + heurt * 0.1); }
   if (mort) { e.corps.rotation.z = Math.min(1, mort * 2.5) * 1.5; e.corps.position.y = mort > 0.6 ? -(mort - 0.6) * 1.5 : 0.1; }
 }
 

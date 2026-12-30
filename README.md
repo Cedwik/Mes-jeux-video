@@ -76,6 +76,7 @@ Essais, dans `outils/grandcorne/` :
 node acces.mjs --carte      # chaque lieu s'ouvre au bon moment, aucun piège
 node embuscades.cjs 4       # joue chaque embuscade et vérifie que les routes sont sûres (niveau du héros)
 node effets.cjs 5           # butin, effets, talents, un duel contre chaque bête, marchands (niveau du héros)
+node combat.cjs              # esquive, coups finaux, incantations coupées, bêtes qui bougent et se relaient
 node donjon.cjs 0.6 4       # joue la quête de Tholnar (adresse, niveau du héros)
 node partie.cjs 0.6 0       # joue toute l'histoire (adresse de 0 à 1, étape de départ 0 ou 3 à 6)
 ```
