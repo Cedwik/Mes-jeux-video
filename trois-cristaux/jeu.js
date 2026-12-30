@@ -9,7 +9,7 @@ import { MONSTRES, MONDES, REPEINTS, niveau, ficheMonstre } from './mondes.js';
 import { SUCCES, defiDu, dateDuJour, dateLisible, scoreDefi, noterDefi, noter, noterEnigme, noterMonstre, nouveauxSucces } from './carnet.js';
 import { son, reglerMuet } from './sons.js';
 
-const VERSION = 'Version 0.7, 27 décembre 2026';
+const VERSION = 'Version 0.7.1, 30 décembre 2026';
 const CLE_PARTIE = 'trois-cristaux-partie', CLE_REGLAGES = 'trois-cristaux-reglages';
 const $ = id => document.getElementById(id);
 const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -173,10 +173,15 @@ function animerPion(p, t) {
 
 const HAUTEUR_TABLE = -0.37, ECHELLE = 0.82;
 const habiller = id => teindre(heros[id].m, TENUES[id].find(t => t.id === profil.portees[id])?.teintes || []);
+// Accueil : les héros forment une ronde. Celui qu'on regarde est toujours au centre, devant le milieu du plateau.
+const placeHeros = k => ((k - choisi + HEROS.length + 2) % HEROS.length - 2) * 2.7;
+function tournerRonde(dt) {
+  HEROS.forEach((h, k) => { const p = heros[h.id].m.position, but = placeHeros(k), e = but - p.x; p.x = calme || Math.abs(e) > 8 ? but : p.x + e * (1 - Math.exp(-dt * 7)); });
+}
 function rangerHeros(joueur) {
   HEROS.forEach((h, k) => {
     const o = heros[h.id]; o.m.scale.setScalar(ECHELLE); o.m.rotation.y = 0; o.pose = 'repos';
-    if (h.id !== joueur) o.m.position.set((k - 2.5) * 2.7, HAUTEUR_TABLE, 15);
+    if (h.id !== joueur) o.m.position.set(joueur ? (k - 2.5) * 2.7 : placeHeros(k), HAUTEUR_TABLE, 15);
   });
 }
 
@@ -193,14 +198,17 @@ const attendre = ms => animer(ms / 1000, () => {});
 const cam = { cible: new THREE.Vector3(0, 0.6, 15), lacet: 0, tang: 0.2, dist: 9, vCible: new THREE.Vector3(0, 0.6, 15), vLacet: 0, vTang: 0.2, vDist: 9 };
 let duel = null; // { h, m, boss } : pions face à face, pour la caméra
 let zoom = 1, vueLarge = false, largeur = 1, haut = 1;
-let hautFiche = 400;
+let hautFiche = 400, basTitre = 90;
+const mesurerAccueil = () => { if ($('accueil').hidden) return; hautFiche = document.querySelector('.socle').getBoundingClientRect().top; basTitre = document.querySelector('#accueil h1').getBoundingClientRect().bottom; };
 function viser() {
   const portrait = haut > largeur;
   if (phase === 'accueil') {
-    const x = (choisi - 2.5) * 2.7, large = !portrait && largeur > 800;
-    const t = hautFiche / haut, d = portrait ? Math.min(14, Math.max(8.5, 4.3 / Math.max(t - 0.1, 0.1))) : 7; // en portrait, le héros tient entre le titre et sa fiche
-    cam.vCible.set(x - (large ? 1.6 : 0), portrait ? 0.65 * d * (t - 0.52) - 0.4 : 1.05, 15); cam.vLacet = 0; cam.vTang = 0.2; cam.vDist = d;
-    if (!portrait && haut <= 520) cam.vCible.x = x + 0.9;
+    cam.vLacet = 0; cam.vTang = 0.2;
+    if (!portrait && haut <= 520) { cam.vCible.set(0.9, 1.05, 15); cam.vDist = 7; } // téléphone couché : la fiche est à droite
+    else { // le héros tient entre le titre et sa fiche
+      const t = hautFiche / haut, d = Math.min(14, Math.max(8, 4.3 / Math.max(t - (portrait ? 0.1 : basTitre / haut - 0.05), 0.1)));
+      cam.vCible.set(0, 0.65 * d * (t - 0.52) - 0.4, 15); cam.vDist = d;
+    }
   } else if (duel) {
     cam.vCible.copy(duel.h.position).add(duel.m.position).multiplyScalar(0.5); cam.vCible.y += portrait ? 0.95 : 0.1; cam.vDist = (portrait ? Math.max(12, 7.2 * haut / largeur) : 10) * zoom * (duel.boss ? 1.12 : 1);
   } else if (vueLarge) {
@@ -210,6 +218,7 @@ function viser() {
   }
 }
 function placerCamera(dt) {
+  if (phase === 'accueil') tournerRonde(dt);
   viser();
   const k = calme ? 1 : 1 - Math.exp(-dt * 5);
   cam.cible.lerp(cam.vCible, k); cam.lacet += (cam.vLacet - cam.lacet) * Math.min(1, k * 2); cam.tang += (cam.vTang - cam.tang) * Math.min(1, k * 2); cam.dist += (cam.vDist - cam.dist) * k;
@@ -389,7 +398,7 @@ function voirDefi() {
 const possede = id => profil.heros.includes(id);
 function montrerHeros() {
   const h = HEROS[choisi], prix = PRIX_HEROS[h.id], ok = possede(h.id);
-  $('h-nom').textContent = h.nom; $('h-pouvoir').textContent = typo(h.pouvoir); requestAnimationFrame(() => { hautFiche = document.querySelector('.fiche, .socle').getBoundingClientRect().top; }); Object.values(heros).forEach(x => { x.pose = 'repos'; });
+  $('h-nom').textContent = h.nom; $('h-pouvoir').textContent = typo(h.pouvoir); requestAnimationFrame(mesurerAccueil); Object.values(heros).forEach(x => { x.pose = 'repos'; });
   $('jouer').innerHTML = ok ? ($('reprendre').hidden ? 'Jouer' : 'Nouvelle') : `${$('reprendre').hidden ? 'Débloquer' : ''} ${prix}${icone('piece', '')}`; $('jouer').setAttribute('aria-label', ok ? 'Jouer' : `Débloquer ce héros, ${prix} pièces`); $('jouer').disabled = !ok && profil.or < prix;
   $('tresors').querySelector('span').textContent = `Trésor ${profil.or}`; $('monde').querySelector('i').textContent = niv; $('monde').querySelector('i').style.background = MONDES[niveau(niv).monde].pastille; $('monde').setAttribute('aria-label', `Niveau ${niv} : ${niveau(niv).nom}. Changer de niveau`);
 }
@@ -790,7 +799,7 @@ function brancher() {
   };
   canvas.addEventListener('pointerup', lever); canvas.addEventListener('pointercancel', lever);
   canvas.addEventListener('wheel', e => { e.preventDefault(); if (phase !== 'accueil') zoom = Math.min(1.8, Math.max(0.5, zoom * Math.exp(e.deltaY * 0.001))); }, { passive: false });
-  addEventListener('resize', tailler); new ResizeObserver(placerDes).observe($('choix-des'));
+  addEventListener('resize', tailler); new ResizeObserver(placerDes).observe($('choix-des')); const o = new ResizeObserver(mesurerAccueil); [$('accueil'), document.querySelector('.socle'), document.querySelector('#accueil h1')].forEach(e => o.observe(e));
 }
 
 try {
