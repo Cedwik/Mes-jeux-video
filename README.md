@@ -110,3 +110,29 @@ node partie.cjs 0.6 0       # joue toute l'histoire (adresse de 0 à 1, étape d
 ```
 
 `galerie.html` montre toutes les sculptures (`?decor` pour les plantes et les bâtisses). `partie.cjs`, `donjon.cjs` et `embuscades.cjs` demandent Playwright et le serveur lancé à la racine.
+
+# Larsen
+
+Air hockey de concert en 3D, deux contre deux, seul, à deux sur le même écran, ou en ligne jusqu'à quatre avec un code de salle. « Larsen » est un titre provisoire. Dossier `larsen/`, sans étape de construction. En local : http://localhost:8123/larsen/.
+
+Musiciens, décor, musique et bruitages sont faits en code ; seules les polices viennent du réseau.
+
+- `regles.js` : terrain, palet, élans, bonus, score, et réglages des musiciens (`PERSOS`). Aucun affichage.
+- `ia.js` : musiciens joués par l'ordinateur et niveaux de difficulté (`NIVEAUX`).
+- `scene.js` : salle, lumières, caméra. `rendu.js` : reflets du parquet et rayonnement des lumières, coupés seuls si l'appareil peine. `personnages.js` : jouets en bois tourné.
+- `commandes.js` : doigts, souris, clavier, manettes. `morceaux.js` : partitions, une par salle. `sons.js` : instruments, arrangement et bruitages. `commentaires.js` : répliques des commentateurs.
+- `salon.js` : salle en ligne. L'hôte calcule le match, ses invités le suivent. `synchro.js` : photos du match et recalage malgré le retard. `reseau.js` : le canal de claude.ai quand la page y est ouverte, sinon une liaison directe entre navigateurs avec PeerJS 1.5.5 (`peerjs/`), dont le serveur public 0.peerjs.com met les joueurs en relation.
+- `jeu.js` : accueil, déroulement du match, tableau d'affichage.
+
+Essais, dans `outils/larsen/` (`commandes`, `captures`, `ecoute` et `enligne` demandent Playwright et le serveur lancé à la racine) :
+
+```
+node matchs.mjs 60          # matchs entre ordinateurs : durée, équilibre, palet bloqué
+node joueur.mjs             # chances de gagner en solo selon le niveau
+node commandes.cjs          # clavier, souris, doigts, pause, deux joueurs
+node distance.mjs           # match à distance simulé, avec retard et pertes
+node captures.cjs /tmp      # captures ordinateur et téléphone
+node ecoute.cjs /tmp        # écrit chaque morceau en WAV et mesure les niveaux
+node silence.cjs            # mesure le son émis dans chaque réglage
+node enligne.cjs /tmp       # partie entre trois navigateurs (demande un serveur du paquet npm « peer », voir le fichier) ; ajouter « claude » pour imiter le canal de claude.ai
+```
