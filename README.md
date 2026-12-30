@@ -1,10 +1,18 @@
+# Mes jeux vidéo
+
+Page d'accueil, d'où l'on lance chaque jeu : https://cedwik.github.io/Mes-jeux-video/
+
+- `index.html` : un `<article>` par jeu. Pour ajouter un jeu, copier un article et changer le dossier, l'image, le titre et le texte ; donner sa police au titre dans `accueil/style.css`.
+- `accueil/accueil.js` : le dernier jeu lancé passe en grand ; un jeu dont le dossier n'est pas encore en ligne affiche « Bientôt en ligne ».
+- `outils/accueil/peindre.py` : peint le fond et les bords au pinceau, recadre les images des jeux.
+
 # Les Trois Cristaux
 
 Jeu de plateau en 3D cel shading avec des énigmes, jouable seul dans le navigateur, sur téléphone ou ordinateur. « Les Trois Cristaux » est un titre provisoire.
 
 ## Jouer en ligne
 
-https://cedwik.github.io/Mon-jeux-video/trois-cristaux/
+https://cedwik.github.io/Mes-jeux-video/trois-cristaux/
 
 Le site est servi par GitHub Pages depuis la branche `main`, dossier racine. Chaque jeu a son propre dossier à la racine, donc sa propre adresse.
 

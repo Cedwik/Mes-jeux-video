@@ -3,15 +3,51 @@
 <head>
 <meta charset="utf-8">
 <title>Mes jeux vidéo</title>
+<meta name="claude:search" content="Page d'accueil d'une petite collection de jeux à lancer dans le navigateur, sur téléphone ou ordinateur : un jeu de rôle en cubes, un jeu de plateforme peint à la gouache, un air hockey de concert et un jeu de plateau à énigmes. Chaque jeu a sa grande image peinte et son bouton Jouer. Aussi : menu de lancement, ludothèque, game launcher.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<style>
-body { margin: 0; min-height: 100vh; display: grid; place-content: center; gap: 18px; padding: 20px; background: #4a2f1f; color: #f3e3bd; font: 500 18px/1.4 'Trebuchet MS', sans-serif; text-align: center; }
-h1 { margin: 0; font-size: 38px; line-height: 1.1; color: #ffd45e; }
-a { display: block; padding: 18px 26px; border: 3px solid #1d1218; border-radius: 14px; background: #de3b32; box-shadow: inset 0 -7px 0 #a3231f, 0 4px 0 #1d1218; color: #fff; font-size: 22px; font-weight: 700; text-decoration: none; }
-</style>
+<meta name="theme-color" content="#92c0af">
+<link rel="stylesheet" href="accueil/style.css">
 </head>
 <body>
 <h1>Mes jeux vidéo</h1>
-<a href="trois-cristaux/">Les Trois Cristaux</a>
+
+<!-- Un article par jeu. Pour en ajouter un : copier un article, changer le dossier, l'image, le titre et le texte. -->
+<main id="jeux">
+  <article id="grandcorne">
+    <div class="image"><img src="accueil/grandcorne.webp" alt="Le druide à cornes devant un arbre géant, dans une lande de bruyère"></div>
+    <div class="texte">
+      <h2>Grandcorne</h2>
+      <p>Jeu de rôle en cubes. Un druide se change en ours ou en lynx et rend ses couleurs à la lande.</p>
+      <a href="grandcorne/" aria-label="Jouer à Grandcorne">Jouer</a>
+    </div>
+  </article>
+  <article id="chevalier">
+    <div class="image"><img src="accueil/chevalier.webp" alt="Un petit chevalier sur un tronc couché, dans une forêt peinte à la gouache"></div>
+    <div class="texte">
+      <h2>Le chevalier et les géants</h2>
+      <p>Plateforme à la gouache. Sautez, combattez, et ne réveillez pas le géant.</p>
+      <a href="chevalier/" aria-label="Jouer au chevalier et les géants">Jouer</a>
+    </div>
+  </article>
+  <article id="larsen">
+    <div class="image"><img src="accueil/larsen.webp" alt="Une table de air hockey bleue et orange au milieu d'un concert, avec un poulpe aux platines"></div>
+    <div class="texte">
+      <h2>Larsen</h2>
+      <p>Air hockey de concert, deux contre deux. Seul ou à plusieurs.</p>
+      <a href="larsen/" aria-label="Jouer à Larsen">Jouer</a>
+    </div>
+  </article>
+  <article id="trois-cristaux">
+    <div class="image"><img src="accueil/trois-cristaux.webp" alt="Le pion chevalier devant un plateau de blocs d'herbe et de pierre"></div>
+    <div class="texte">
+      <h2>Les Trois Cristaux</h2>
+      <p>Plateau, dés et énigmes. Trois boss gardent les cristaux.</p>
+      <a href="trois-cristaux/" aria-label="Jouer aux Trois Cristaux">Jouer</a>
+    </div>
+  </article>
+</main>
+
+<footer>Mis à jour le <time datetime="2026-12-30T13:41+01:00">30 décembre 2026 à 13 h 41</time></footer>
+<script src="accueil/accueil.js"></script>
 </body>
 </html>
