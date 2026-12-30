@@ -36,10 +36,17 @@ const ROUTES = [
   { nom: 'Le sentier de la pierre', large: 1.6, p: [[4380, 1500], [4240, 1590], [4060, 1540], [3880, 1560], [3740, 1500], [3655, 1460]] },
   { nom: 'Le sentier des tourbières', large: 1.6, p: [[6000, 6950], [6150, 7700], [5700, 8300], [5000, 8450], [4540, 8420], [4000, 8300]] },
 ];
+/** Les pays, avec la tranche de niveaux de leurs bêtes. x, z : où écrire leur nom sur la carte. L'ordre compte : cellule() rend ce rang dans o.r. */
 export const REGIONS = [
-  { nom: 'Lac Haldar', x: 5750, z: 4640 }, { nom: 'Forêt de Morven', x: 2150, z: 5000 }, { nom: 'Monts Tholdar', x: 5400, z: 950 }, { nom: 'Landes de Ventsou', x: 7700, z: 6080 },
-  { nom: 'Champ des pierres', x: 8350, z: 3500 }, { nom: 'Prés du sud', x: 7300, z: 8250 }, { nom: 'Tourbières', x: 5080, z: 8800 },
+  { id: 'couchant', nom: 'Les landes du couchant', court: 'Couchant', x: 560, z: 4300, niv: [4, 5] }, { id: 'morven', nom: 'La forêt de Morven', court: 'Morven', x: 2250, z: 4850, niv: [5, 7] },
+  { id: 'carrefour', nom: 'Le pays de Drudar', court: 'Pays de Drudar', x: 4260, z: 6350, niv: [5, 8] }, { id: 'lac', nom: 'Le pays du Haldar', court: 'Haldar', x: 5750, z: 4640, niv: [7, 10] },
+  { id: 'brulis', nom: 'Les brûlis', court: 'Brûlis', x: 1700, z: 8450, niv: [8, 11] }, { id: 'tourbieres', nom: 'Les tourbières', court: 'Tourbières', x: 5080, z: 8700, niv: [11, 13] },
+  { id: 'pres', nom: 'Les prés du sud', court: 'Prés du sud', x: 7500, z: 8250, niv: [10, 13] }, { id: 'ventsou', nom: 'Les landes de Ventsou', court: 'Ventsou', x: 7900, z: 6080, niv: [12, 15] },
+  { id: 'pierres', nom: 'Le champ des pierres', court: 'Champ des pierres', x: 8250, z: 3300, niv: [14, 17] }, { id: 'marches', nom: 'Les marches de Tholnar', court: 'Marches de Tholnar', x: 2450, z: 1800, niv: [9, 12] },
+  { id: 'cimes', nom: 'Les cimes Tholdar', court: 'Cimes Tholdar', x: 6600, z: 800, niv: [16, 20] },
 ];
+// Cœurs des pays ouverts : une case appartient au plus proche. Forêt, tourbières, champ des pierres, prés et monts ont leurs propres contours.
+const COEURS = [[250, 5600, 0], [250, 4000, 0], [350, 3000, 0], [4550, 5700, 2], [4450, 4000, 2], [4500, 6700, 2], [3900, 5000, 2], [5800, 4500, 3], [6450, 3100, 3], [5700, 5400, 3], [1200, 8600, 4], [2600, 8200, 4], [300, 7000, 4], [3600, 8400, 4], [3300, 7400, 4], [7900, 5900, 7], [7600, 4700, 7], [9100, 5000, 7], [9000, 6800, 7], [6300, 6300, 7], [7900, 2700, 8], [1500, 2700, 9], [3800, 2400, 9], [5200, 2500, 9]];
 /** Courbe passant par les points, avec de petits méandres. Rend des points tous les vingt pas environ. */
 function courbe(p, ampleur, g) {
   const r = [], a = i => p[borne(i, 0, p.length - 1)];
@@ -72,6 +79,11 @@ function ranger(lignes, marge) {
   return t;
 }
 const tEau = ranger(ruisseau.map((l, id) => ({ l, large: id ? 3.3 : 2.7, id })), 24), tRoute = ranger(routes.map((r, id) => ({ l: r.l, large: r.large, id })), 26);
+// ---------- Lieux à l'écart des routes : clairières aplanies, reliées par une sente. Remplis par lieux.js. ----------
+export const CLAIRS = [], tClair = new Map(), tSente = new Map(); const CC = 64;
+/** Réserve une clairière. r : terrain plat, marches : butte à gravir en sautant. */
+export function clairiere(c) { c = { r: 7, bord: 10, marches: 0, ...c }; CLAIRS.push(c); const m = c.r + c.bord + 6; for (let i = Math.floor((c.x - m) / CC); i <= (c.x + m) / CC; i++) for (let j = Math.floor((c.z - m) / CC); j <= (c.z + m) / CC; j++) { const k = i * 1000 + j; if (!tClair.has(k)) tClair.set(k, []); tClair.get(k).push(c); } return c; }
+export function sente(l) { for (const [k, v] of ranger([{ l, large: 1.1, id: 0 }], 12)) { if (!tSente.has(k)) tSente.set(k, []); tSente.get(k).push(...v); } }
 const vide = [], trouve = { d: 0, s: 0, large: 0, id: 0 };
 function presDe(t, x, z) {
   trouve.d = 99; for (const g of t.get(Math.floor(x / C) * 1000 + Math.floor(z / C)) || vide) { const k = borne(((x - g.ax) * g.dx + (z - g.az) * g.dz) / g.d2), d = Math.hypot(x - g.ax - g.dx * k, z - g.az - g.dz * k); if (d < trouve.d) { trouve.d = d; trouve.s = g.s + g.d * k; trouve.large = g.large; trouve.id = g.id; } } return trouve;
@@ -102,15 +114,16 @@ export function cellule(x, z, o = {}) {
   if (mont > 0.12) { const e = 9, k = h / e, f = k - Math.floor(k), w = 0.05 + doux(0.35, 0.65, onde(u, v, 75, 9)) * 0.45; h = mel(h, (Math.floor(k) + doux(0.5 - w, 0.5 + w, f)) * e, doux(0.12, 0.4, mont) * doux(60, 200, de)); }
   if (bord < 120) h += doux(120, 0, bord + rug * 26) * 46;
   // pays
+  let r9 = 0; { const X = x + (n4 - 0.5) * 900 + (n1 - 0.5) * 130, Z = z + (n9 - 0.5) * 700 + (t2 - 0.5) * 160; let m = 1e12; for (const c of COEURS) { const d = (c[0] - X) ** 2 + (c[1] - Z) ** 2; if (d < m) { m = d; r9 = c[2]; } } }
   const fx = Math.hypot((x - FORET.x) / FORET.rx, (z - FORET.z) / FORET.rz) + (n4 - 0.5) * 0.5 + (n1 - 0.5) * 0.12, foret = 1 - doux(0.9, 1.02, fx), pierres = 1 - doux(700, 1300, Math.hypot(x - 8350, z - 3350) + (n4 - 0.5) * 700);
-  const tourbe = (1 - doux(420, 900, Math.hypot((x - 4850) * 0.8, z - 8950) + (n4 - 0.5) * 500)) * (1 - doux(60, 380, de - 30)), pre = doux(6000, 7600, z + (n9 - 0.5) * 1300) * doux(4000, 5400, x + (n4 - 0.5) * 1500 + (n1 - 0.5) * 200), lande = onde(u, v, 210, 10) * 0.6 + n1 * 0.25 + 0.15 * rug;
+  const tourbe = 1 - doux(620, 1120, Math.hypot((x - 5050) * 0.75, z - 8800) + (n4 - 0.5) * 500), pre = doux(6000, 7600, z + (n9 - 0.5) * 1300) * doux(4000, 5400, x + (n4 - 0.5) * 1500 + (n1 - 0.5) * 200), lande = onde(u, v, 210, 10) * 0.6 + n1 * 0.25 + 0.15 * rug;
   let s = S.HERBE, a = 0.012, e = 0, m = 0, p = 0;
-  if (pre > 0.5) s = S.PRE; else if (lande > 0.5) s = S.LANDE;
-  const bosquet = onde(u, v, 170, 11); if (bosquet > 0.7) a = 0.3; e = Math.floor(onde(u, v, 300, 12) * 3.99);
-  if (tourbe > 0.4) { s = rug > 0.66 ? S.HERBE : S.VASE; a = 0.07; e = 5; h = Math.min(h, mel(h, 3.4 + rug * 1.2, doux(0.4, 0.7, tourbe))); if (tourbe > 0.55 && onde(x, z, 26, 13) > 0.72 && de > 40) h = 0; }
-  if (foret > 0.5) { s = S.SOUSBOIS; const clair = onde(u, v, 210, 14); a = clair > 0.74 ? 0.03 : 0.44; if (clair > 0.74) s = S.HERBE; e = Math.floor(onde(u, v, 420, 15) * 2.99); }
-  if (pierres > 0.5) { a *= 0.4; if (rug + n1 * 0.6 > 1.0) s = S.ROCHE; if (n1 > 0.6) { a = 0.16; e = 6; } }
-  if (mont > 0.3) { e = 4; a = h < 46 ? 0.1 + 0.28 * doux(0.5, 0.75, bosquet * 0.6 + n1 * 0.5) : 0.02; if (rug * 0.5 + mont * 0.55 + n1 * 0.3 > 0.78) s = S.ROCHE; if (h > 51 + n1 * 10) { s = S.NEIGE; } if (n1 > 0.8) { a = 0.09; e = 6; } }
+  if (pre > 0.5) { s = S.PRE; r9 = 6; e = 1; } else if (r9 === 4) { s = rug + n1 * 0.4 > 1.02 ? S.LANDE : S.CENDRE; e = 7; a = 0.035; } else { if (lande > [0.3, 0, 0.66, 0.74, 0, 0, 0, 0.27, 0.6, 0.55][r9]) s = S.LANDE; e = [1, 0, 0, 3, 7, 5, 1, 2, 6, 4][r9]; }
+  const bosquet = onde(u, v, 170, 11); if (bosquet > (r9 === 0 || r9 === 7 ? 0.8 : 0.72)) { a = r9 === 4 ? 0.16 : 0.3; if (s === S.LANDE) s = S.HERBE; }
+  if (tourbe > 0.4) { lisse = mel(lisse, 4.3, doux(0.4, 0.75, tourbe)); r9 = 5; s = rug > 0.66 ? S.HERBE : S.VASE; a = 0.07; e = 5; h = Math.min(h, mel(h, 3.4 + rug * 1.2, doux(0.4, 0.7, tourbe))); if (tourbe > 0.55 && onde(x, z, 26, 13) > 0.72 && de > 40) h = 0; }
+  if (foret > 0.5) { r9 = 1; s = S.SOUSBOIS; const clair = onde(u, v, 210, 14); a = clair > 0.74 ? 0.03 : 0.44; if (clair > 0.74) s = S.HERBE; e = Math.floor(onde(u, v, 420, 15) * 2.99); }
+  if (pierres > 0.5) { r9 = 8; a *= 0.4; if (rug + n1 * 0.6 > 1.0) s = S.ROCHE; if (n1 > 0.6) { a = 0.16; e = 6; } }
+  if (mont > 0.3) { r9 = x + (n9 - 0.5) * 900 < 4900 && z + (n4 - 0.5) * 260 > 1060 ? 9 : 10; e = 4; a = h < 46 ? 0.1 + 0.28 * doux(0.5, 0.75, bosquet * 0.6 + n1 * 0.5) : 0.02; if (rug * 0.5 + mont * 0.55 + n1 * 0.3 > 0.78) s = S.ROCHE; if (h > 51 + n1 * 10) { s = S.NEIGE; } if (n1 > 0.8) { a = 0.09; e = 6; } }
   if (bord < 70) { s = h > 45 ? S.NEIGE : S.ROCHE; a *= 0.3; }
   // eau
   const b = de < 420 ? bordLac(x, z) : 9;
@@ -123,16 +136,22 @@ export function cellule(x, z, o = {}) {
     const eau = h < EAU, fond = bord < 120 ? lisse + doux(60, 0, bord) * 30 : lisse; if (!eau) h = mel(fond, h, doux(q.large + 1.5, 22, dq));
     if (dq < q.large) { if (eau || m === 2) { p = Math.max(3, Math.round(fond)); m = 1; } else { s = S.CHEMIN; m = 1; } } if (dq < q.large + 2.6) a = 0;
   }
+  const sn = presDe(tSente, x, z), ds = sn.d + (rug - 0.5) * 0.9; // sentes : étroites, à moitié mangées par l'herbe
+  if (ds < 9 && h >= EAU && !p) { h = mel(lisse, h, doux(1.6, 9, ds)); if (ds < 1.15 && rug > 0.3 && m === 0) s = S.CHEMIN; if (ds < 2.4) a = 0; }
+  for (const l of tClair.get(Math.floor(x / CC) * 1000 + Math.floor(z / CC)) || vide) {
+    const d = Math.hypot(x - l.x, z - l.z); if (d > l.r + l.bord) continue; h = mel(l.h, h, doux(l.r, l.r + l.bord, d)); if (p) p = Math.round(h);
+    if (d < l.r + 3) { a = 0; if (s !== S.CHEMIN && d < l.r * (0.35 + rug * 0.5)) s = S.CHEMIN; } if (l.marches && d < 6.6) { h = l.h + 2 * (d < 2.3 ? 3 : d < 4.4 ? 2 : 1); s = S.ROCHE; }
+  }
   for (const l of lesSites) { // sol aplani et dégagé
     const dx = Math.abs(x - l.x), dz = Math.abs(z - l.z); if (dx > l.r + l.bord || dz > l.r + l.bord) continue; const d = Math.hypot(dx, dz) + (n1 - 0.5) * 8; if (d > l.r + l.bord) continue;
     h = mel(l.h, h, doux(l.r, l.r + l.bord, d)); if (p) p = Math.round(h); if (d < l.r + 3) { a = 0; if (s !== S.CHEMIN) s = d < l.r * 0.24 + rug * 5 || rug > 0.74 ? S.CHEMIN : l.h > 20 ? S.ROCHE : S.HERBE; }
   }
-  for (const l of EMBUSCADES) if (Math.abs(l.x - x) < 7 && Math.abs(l.z - z) < 7) a = 0;
-  o.h = Math.max(0, Math.round(h)); o.s = s; o.p = p; o.a = a; o.e = e; o.m = m; return o;
+  for (const l of EMBUSCADES) if (Math.abs(l.x - x) < 18 && Math.abs(l.z - z) < 18) { if (Math.abs(l.x - x) < 7 && Math.abs(l.z - z) < 7) a = 0; if (tourbe > 0.4 && h < EAU && dr > w + 2 && Math.hypot(l.x - x, l.z - z) < 17) h = lisse; }
+  o.h = Math.max(0, Math.round(h)); o.s = s; o.p = p; o.a = a; o.e = e; o.m = m; o.r = r9; o.l = lisse; return o;
 }
 
 // ---------- Morceaux gardés en mémoire ----------
-const garde = new Map(), GARDE = 260, o = {}; export const ESSENCES = ['arbre', 'arbre', 'arbre', 'arbre', 'pin', 'saule', 'rocher'];
+const garde = new Map(), GARDE = 260, o = {}; export const ESSENCES = ['arbre', 'arbre', 'arbre', 'arbre', 'pin', 'saule', 'rocher', 'calcine'];
 export function morceau(cx, cz) {
   const k = cx * 1000 + cz; let c = garde.get(k); if (c) return c;
   c = { cx, cz, H: new Uint8Array(P * P), SOL: new Uint8Array(P * P), PONT: new Uint8Array(P * P), arbres: [], ponts: [] };
@@ -148,13 +167,15 @@ export function morceau(cx, cz) {
 let dernier = { cx: -1 }; const bon = (cx, cz) => dernier.cx === cx && dernier.cz === cz ? dernier : (dernier = morceau(cx, cz));
 const dedans = (x, z) => x >= 0 && z >= 0 && x < L && z < L;
 const lire = (x, z, nom) => { x |= 0; z |= 0; const cx = x / P | 0, cz = z / P | 0; return bon(cx, cz)[nom][(z - cz * P) * P + x - cx * P]; };
+const tFixe = new Map(); let ranges = 0;
 /** Le terrain, tel que monde.js l'attend. */
 export const terrain = {
   N: L, dedans,
   sol: (x, z) => dedans(x, z) ? lire(x, z, 'PONT') || lire(x, z, 'H') : 120,
   estEau: (x, z) => dedans(x, z) && !lire(x, z, 'PONT') && lire(x, z, 'H') < EAU,
   autour(x, z) { const l = [], x0 = (x - 2) / P | 0, x1 = (x + 2) / P | 0, z0 = (z - 2) / P | 0, z1 = (z + 2) / P | 0; for (let i = x0; i <= x1; i++) for (let j = z0; j <= z1; j++) if (i >= 0 && j >= 0 && i < L / P && j < L / P) for (const a of morceau(i, j).arbres) if (Math.abs(a.x - x) < 2 && Math.abs(a.z - z) < 2) l.push(a);
-    if (lesSites.some(s => Math.abs(s.x - x) < s.r + 8 && Math.abs(s.z - z) < s.r + 8) || EMBUSCADES.some(s => Math.abs(s.x - x) < 14 && Math.abs(s.z - z) < 14)) for (const f of fixes) if (Math.abs(f.x - x) < f.r + 1.2 && Math.abs(f.z - z) < f.r + 1.2) l.push(f); return l; },
+    if (ranges < fixes.length) for (; ranges < fixes.length; ranges++) { const f = fixes[ranges], m = f.r + 1.2; for (let i = Math.floor((f.x - m) / 16); i <= (f.x + m) / 16; i++) for (let j = Math.floor((f.z - m) / 16); j <= (f.z + m) / 16; j++) { const k = i * 1000 + j; if (!tFixe.has(k)) tFixe.set(k, []); tFixe.get(k).push(f); } }
+    for (const f of tFixe.get(Math.floor(x / 16) * 1000 + Math.floor(z / 16)) || vide) if (Math.abs(f.x - x) < f.r + 1.2 && Math.abs(f.z - z) < f.r + 1.2) l.push(f); return l; },
 };
 /** Maisons, murs et personnes : obstacles posés une fois pour toutes par sites.js. */
 export const fixes = [];
@@ -164,8 +185,12 @@ export const natureDuSol = (x, z) => lire(x, z, 'SOL');
 export function lieu(x, z) {
   for (const s of lesSites) if (Math.hypot(x - s.x, z - s.z) < s.r) return s.nom;
   const r = presDe(tRoute, x, z); if (r.d < r.large + 3) return routes[r.id].nom; const e = presDe(tEau, x, z); if (e.d < 16) return 'Le ruisseau Halel'; if (bordLac(x, z) < 1.12) return 'Le lac Haldar';
-  const c = cellule(x | 0, z | 0); if (c.s === S.NEIGE || z < 2200 && c.e === 4) return 'Les monts Tholdar'; if (Math.hypot((x - FORET.x) / FORET.rx, (z - FORET.z) / FORET.rz) < 0.95) return 'La forêt de Morven'; if (Math.hypot(x - 8350, z - 3350) < 1000) return 'Le champ des pierres'; if (Math.hypot((x - 4850) * 0.8, z - 8950) < 650) return 'Les tourbières'; return c.s === S.PRE ? 'Les prés du sud' : 'Les landes de Ventsou';
+  return REGIONS[cellule(x | 0, z | 0).r].nom;
 }
+/** Le pays où l'on se trouve. */
+export const region = (x, z) => REGIONS[cellule(x | 0, z | 0).r];
+const jalons = routes.flatMap(r => r.l);
+export const auxRoutes = (x, z) => { let m = 1e12; for (const [a, b] of jalons) { const d = (a - x) ** 2 + (b - z) ** 2; if (d < m) m = d; } return Math.sqrt(m); }; // un point de route tous les vingt pas
 /** La case à pied sec la plus proche d'un point, pour y arriver sans tomber à l'eau ni dans un arbre. */
 export function pied(x, z) {
   for (let r = 0; r < 900; r += r < 20 ? 1 : 8) for (let k = 0, n = Math.max(1, Math.round(r * 1.5)); k < Math.min(n, 60); k++) { const a = k / Math.min(n, 60) * 6.283, X = borne(x + Math.cos(a) * r, 80, L - 80), Z = borne(z + Math.sin(a) * r, 80, L - 80), h = terrain.sol(X, Z); if (h > EAU && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([i, j]) => !terrain.estEau(X + i, Z + j) && Math.abs(terrain.sol(X + i, Z + j) - h) <= 1) && !terrain.autour(X, Z).some(t => Math.hypot(t.x - X, t.z - Z) < t.r + 0.8)) return [X, Z]; }

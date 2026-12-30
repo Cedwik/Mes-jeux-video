@@ -8,7 +8,7 @@ import { L, P, morceau, cellule } from './landes.js';
 
 const LOIN = 120, PAS = 4, NP = L / P, NL = L / LOIN; // côté d'un morceau d'horizon, côté de ses cases
 const ecorce = new THREE.Color('#5a3c28'), eauFond = new THREE.Color('#5a6a5a'), bleu = new THREE.Color('#2f8583'), planche = ['#8a6240', '#79543a', '#9a7049'].map(c => new THREE.Color(c));
-const cimes = [['#e0702a', '#cc5a22'], ['#f0ad3a', '#dd952c'], ['#b93a26', '#9d2f22'], ['#8f9a3c', '#7a8a35'], ['#3f6150', '#345445'], ['#8b9550', '#77843f'], ['#8b8f8a', '#6a6f70']].map(l => l.map(c => new THREE.Color(c)));
+const cimes = [['#e0702a', '#cc5a22'], ['#f0ad3a', '#dd952c'], ['#b93a26', '#9d2f22'], ['#8f9a3c', '#7a8a35'], ['#3f6150', '#345445'], ['#8b9550', '#77843f'], ['#8b8f8a', '#6a6f70'], ['#3a332e', '#4a3f36']].map(l => l.map(c => new THREE.Color(c)));
 const matEau = matiere({ EAU: 1 }, { transparent: true, opacity: 0.86 }), matLoin = matiere({ LOIN: 1 });
 const COTES = [[1, 0, [1, 1], [1, 0]], [-1, 0, [0, 0], [0, 1]], [0, 1, [0, 1], [1, 1]], [0, -1, [1, 0], [0, 0]]];
 const pres = new Map(), loins = new Map(), pays = new THREE.Group(); let centre = null, portee = 3, porteeLoin = 4;
@@ -52,7 +52,7 @@ function semer(o, c) {
   for (let z = 0; z < P; z++) for (let x = 0; x < P; x++) {
     const i = z * P + x, s = c.SOL[i], y = c.H[i], X = X0 + x, Z = Z0 + z, r = hasard(X, 11, Z); if (y < EAU || c.PONT[i]) continue;
     const nom = s === S.NEIGE ? null : s === S.CHEMIN ? (r < 0.012 ? 'caillou' : null) : s === S.ROCHE ? (r < 0.07 ? 'caillou' : r < 0.11 ? 'bruyere' : null) : s === S.SOUSBOIS ? (r < 0.1 ? 'fougere' : r < 0.115 ? 'champi' : r < 0.18 ? 'herbe' : null) : s === S.VASE ? (r < 0.15 ? 'roseau' : r < 0.26 ? 'herbe' : null)
-      : s === S.SABLE ? (r < 0.04 ? 'caillou' : r < 0.1 ? 'roseau' : null) : s === S.LANDE ? (r < 0.22 ? 'bruyere' : r < 0.29 ? 'herbe' : r > 0.992 ? 'caillou' : null) : r < (s === S.PRE ? 0.16 : 0.12) ? 'herbe' : r < 0.18 && s === S.HERBE ? 'bruyere' : r > 0.994 ? 'caillou' : null;
+      : s === S.CENDRE ? (r < 0.02 ? 'caillou' : r < 0.05 ? 'bruyere' : r < 0.075 ? 'fougere' : null) : s === S.SABLE ? (r < 0.04 ? 'caillou' : r < 0.1 ? 'roseau' : null) : s === S.LANDE ? (r < 0.22 ? 'bruyere' : r < 0.29 ? 'herbe' : r > 0.992 ? 'caillou' : null) : r < (s === S.PRE ? 0.16 : 0.12) ? 'herbe' : r < 0.18 && s === S.HERBE ? 'bruyere' : r > 0.994 ? 'caillou' : null;
     if (nom) petites.push([nom, 0, x + 0.2 + hasard(X, 12, Z) * 0.6, y - 0.02, z + 0.2 + hasard(X, 13, Z) * 0.6, (0.8 + hasard(X, 14, Z) * 0.7) * (nom === 'caillou' ? 0.8 : 1), r * 60]);
   }
   o.fins = lots(o.g, arbres, matDecor, 1, true); o.gros = lots(o.g, arbres, matDecor, 2, true); o.petits = lots(o.g, arbres, matDecor, 3, false); o.herbes = lots(o.g, petites, matPlante, 1, false);
@@ -67,7 +67,7 @@ function creerLoin(lx, lz) {
     t.face([[x0, y, z0], [x0, y, z1], [x1, y, z1], [x1, y, z0]], [0, 1, 0], col, mouille ? [1.1, 1.1, 1.1, 1.1] : [0.95, 0.95, 0.95, 0.95]);
     for (const [dx, dz, p, q] of COTES) { const v = B[i + dx + dz * T] - 0.35; if (v < y) t.face([[x0 + p[0] * PAS, v, z0 + p[1] * PAS], [x0 + q[0] * PAS, v, z0 + q[1] * PAS], [x0 + q[0] * PAS, y, z0 + q[1] * PAS], [x0 + p[0] * PAS, y, z0 + p[1] * PAS]], [dx, 0, dz], y - v > 2.5 || s === S.ROCHE ? strates[(x + z) % 4] : col, [0.72, 0.72, 0.9, 0.9]); }
     if (mouille) continue; const r = hasard(X0 + x0, 79, Z0 + z0); if (r > a * 1.45) continue;
-    const c = cimes[e][r * 977 % 1 > 0.5 ? 1 : 0], l = e === 4 ? 1.3 : e === 6 ? 1.1 : 1.75, cx = x0 + 1 + hasard(x0, r * 99, 1) * 2, cz = z0 + 1 + hasard(x0, r * 99, 2) * 2, b = y + [2.6, 2.6, 2.6, 2.6, 1.4, 2.2, 0][e], h = y + [5.7, 5.7, 5.7, 5.7, 6.4, 5.2, 1.6][e] + r * 2, u = cx - l, w = cx + l, f = cz - l, k = cz + l;
+    const c = cimes[e][r * 977 % 1 > 0.5 ? 1 : 0], l = e === 4 ? 1.3 : e === 6 ? 1.1 : e === 7 ? 0.35 : 1.75, cx = x0 + 1 + hasard(x0, r * 99, 1) * 2, cz = z0 + 1 + hasard(x0, r * 99, 2) * 2, b = y + [2.6, 2.6, 2.6, 2.6, 1.4, 2.2, 0, 0][e], h = y + [5.7, 5.7, 5.7, 5.7, 6.4, 5.2, 1.6, 5][e] + r * 2, u = cx - l, w = cx + l, f = cz - l, k = cz + l;
     t.face([[u, h, f], [u, h, k], [w, h, k], [w, h, f]], [0, 1, 0], c, [1, 1, 1, 1]);
     for (const [nx, nz, p, q] of [[1, 0, [w, k], [w, f]], [-1, 0, [u, f], [u, k]], [0, 1, [u, k], [w, k]], [0, -1, [w, f], [u, f]]]) t.face([[p[0], b, p[1]], [q[0], b, q[1]], [q[0], h, q[1]], [p[0], h, p[1]]], [nx, 0, nz], c, [0.6, 0.6, 0.95, 0.95]);
     if (e < 6) for (const [nx, nz, i, j] of [[0, 1, 0.3, 0], [0, -1, -0.3, 0], [1, 0, 0, -0.3], [-1, 0, 0, 0.3]]) t.face([[cx - i, y, cz - j], [cx + i, y, cz + j], [cx + i, b, cz + j], [cx - i, b, cz - j]], [nx, 0, nz], ecorce, [1, 1, 0.8, 0.8]);

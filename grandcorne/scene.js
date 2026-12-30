@@ -36,6 +36,7 @@ const palette = {
   [S.HERBE]: ['#8c9a45', '#a3a24a', '#79904a'], [S.CHEMIN]: ['#b08a58', '#a37d4d', '#bb9765'], [S.ROCHE]: ['#8f918b', '#7f837f', '#9d9c92'],
   [S.SOUSBOIS]: ['#8a7a3e', '#a1733a', '#77803f'], [S.VASE]: ['#6f7648', '#7d7a4c', '#62703f'], [S.SABLE]: ['#c5ad7a', '#b79f6e', '#cdb786'],
   [S.NEIGE]: ['#e6e9e6', '#d8dfe0', '#f1f1ea'], [S.LANDE]: ['#8d7a4a', '#96704f', '#7f8248'], [S.PRE]: ['#9fa84a', '#b0ae52', '#8b9d49'],
+  [S.CENDRE]: ['#675a4d', '#75614d', '#594f47'],
 };
 const T = (c) => new THREE.Color(c);
 export const tons = Object.fromEntries(Object.entries(palette).map(([k, v]) => [k, v.map(T)])), terre = [T('#77543a'), T('#6a4a34')], strates = [T('#80827c'), T('#73746f'), T('#8c877a'), T('#686c6c')], fond = T('#5a6a5a');

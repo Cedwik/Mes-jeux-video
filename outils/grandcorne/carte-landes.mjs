@@ -4,8 +4,8 @@ import './lancement.mjs';
 import { writeFileSync } from 'node:fs';
 const { L, LAC, cellule } = await import('../../grandcorne/landes.js'), { S } = await import('../../grandcorne/monde.js');
 const T = +process.argv[3] || 1600, k = L / T, o = {}, im = Buffer.alloc(T * T * 3), H = new Float32Array(T * T), F = [];
-const teinte = { [S.HERBE]: [146, 156, 78], [S.CHEMIN]: [226, 196, 138], [S.ROCHE]: [150, 150, 144], [S.SOUSBOIS]: [142, 112, 58], [S.VASE]: [112, 118, 76], [S.SABLE]: [206, 184, 132], [S.NEIGE]: [236, 238, 236], [S.LANDE]: [158, 120, 118], [S.PRE]: [156, 166, 88] };
-const arbre = [[206, 112, 48], [218, 150, 56], [178, 72, 46], [146, 146, 62], [66, 98, 80], [122, 132, 74], [122, 124, 120]];
+const teinte = { [S.HERBE]: [146, 156, 78], [S.CHEMIN]: [226, 196, 138], [S.ROCHE]: [150, 150, 144], [S.SOUSBOIS]: [142, 112, 58], [S.VASE]: [112, 118, 76], [S.SABLE]: [206, 184, 132], [S.NEIGE]: [236, 238, 236], [S.LANDE]: [158, 120, 118], [S.PRE]: [186, 180, 98], [S.CENDRE]: [104, 92, 82] };
+const arbre = [[206, 112, 48], [218, 150, 56], [178, 72, 46], [146, 146, 62], [66, 98, 80], [122, 132, 74], [122, 124, 120], [64, 56, 50]];
 for (let z = 0; z < T; z++) for (let x = 0; x < T; x++) {
   cellule(Math.floor(x * k), Math.floor(z * k), o); const i = z * T + x; H[i] = o.h; let c = teinte[o.s]; const b = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453, r = b - Math.floor(b);
   if (o.h < 2 && !o.p) { c = [52, 128, 130]; H[i] = 1; } else if (r < o.a * 1.7 && !o.m) { c = arbre[o.e]; H[i] += 3; }

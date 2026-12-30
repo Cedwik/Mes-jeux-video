@@ -4,24 +4,34 @@ import { Tas, OMBRE, matiere, hasard } from './voxels.js';
 import { scene, matDecor, matVif, geoDecor } from './scene.js';
 import { SITES, EMBUSCADES, terrain } from './landes.js';
 import { BATIS } from './sites.js';
+import { LIEUX } from './lieux.js';
 import * as D from './donjon.js';
 
 // ---------- Villages ----------
-const lieux = [...Object.entries(SITES).map(([id, s]) => ({ id, x: s.x, z: s.z, loin: 460 })), ...EMBUSCADES.map(e => ({ id: e.id, x: e.x, z: e.z, loin: 150 }))];
+const lieux = [...Object.entries(SITES).map(([id, s]) => ({ id, x: s.x, z: s.z, loin: 460 })), ...EMBUSCADES.map(e => ({ id: e.id, x: e.x, z: e.z, loin: 150 })), ...LIEUX], parLieu = new Map();
 const groupes = {}, ailes = new THREE.Group();
 const lot = (g, nom, v, mat, l) => { // l : [x, y, z, rot, taille]
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), haut = new THREE.Vector3(0, 1, 0), im = new THREE.InstancedMesh(geoDecor(nom, v), mat, l.length);
   l.forEach(([x, y, z, r, t], i) => im.setMatrixAt(i, m.compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(haut, r), new THREE.Vector3(t, t, t)))); im.castShadow = im.receiveShadow = true; im.computeBoundingSphere(); g.add(im); return im;
 };
-export function batir() {
-  for (const s of lieux) { const id = s.id;
+const VIFS = { lanterne: 1, menhir: 1, feu: 1, autel: 1, affleure: 1, amer_phare: 1 }; let pris = () => false;
+/** Les lieux se montent à l'approche et se démontent loin derrière. ouvert(id) : ce coffre est-il déjà vidé ? */
+export function batir(ouvert) {
+  pris = ouvert; for (const b of BATIS) { if (!parLieu.has(b.site)) parLieu.set(b.site, []); parLieu.get(b.site).push(b); }
+}
+function monter(s) {
+  { const id = s.id;
     const g = groupes[id] = new THREE.Group(), n = new Map(); g.position.set(s.x, 0, s.z); scene.add(g);
-    for (const b of BATIS) if (b.site === id) { const k = b.n + b.v; if (!n.has(k)) n.set(k, []); n.get(k).push(b); }
-    for (const l of n.values()) lot(g, l[0].n, l[0].v, l[0].n === 'lanterne' || l[0].n === 'menhir' ? matVif : matDecor, l.map(b => [b.x - s.x, terrain.sol(b.x, b.z) - 0.03, b.z - s.z, b.rot, b.t]));
-    const mo = BATIS.find(b => b.site === id && b.n === 'moulin'); if (mo) { const a = new THREE.Mesh(geoDecor('ailes'), matDecor); a.castShadow = true; a.position.z = 3.8; ailes.add(a); const p = new THREE.Group(); p.position.set(mo.x - s.x, terrain.sol(mo.x, mo.z) + 8.6, mo.z - s.z); p.rotation.y = mo.rot; p.add(ailes); g.add(p); }
+    for (const b of parLieu.get(id) || []) { const k = b.n + b.v; if (!n.has(k)) n.set(k, []); n.get(k).push(b); }
+    for (const l of n.values()) lot(g, l[0].n, l[0].v, VIFS[l[0].n] ? matVif : matDecor, l.map(b => [b.x - s.x, terrain.sol(b.x, b.z) - 0.03, b.z - s.z, b.rot, b.t]));
+    const mo = (parLieu.get(id) || []).find(b => b.n === 'moulin'); if (mo) { ailes.clear(); const a = new THREE.Mesh(geoDecor('ailes'), matDecor); a.castShadow = true; a.position.z = 3.8; ailes.add(a); const p = new THREE.Group(); p.position.set(mo.x - s.x, terrain.sol(mo.x, mo.z) + 8.6, mo.z - s.z); p.rotation.y = mo.rot; p.add(ailes); g.add(p); }
+    if (s.coffre) { const c = g.coffre = new THREE.Mesh(geoDecor(pris(id) ? 'coffreOuvert' : 'coffre'), matVif); c.position.set(s.coffre[0] - s.x, terrain.sol(...s.coffre), s.coffre[1] - s.z); c.rotation.y = s.vers || 0; c.scale.setScalar(1.2); c.castShadow = true; g.add(c); }
   }
 }
-export function animerSites(x, z, temps, dehors) { for (const s of lieux) groupes[s.id].visible = dehors && Math.hypot(s.x - x, s.z - z) < s.loin; if (ailes.children[0]) ailes.children[0].rotation.z = temps * 0.5; }
+export const ouvrirCoffre = id => { const c = groupes[id]?.coffre; if (c) c.geometry = geoDecor('coffreOuvert'); };
+export function animerSites(x, z, temps, dehors) {
+  let un = false; for (const s of lieux) { const d = Math.hypot(s.x - x, s.z - z), g = groupes[s.id]; if (!g) { if (!un && dehors && d < s.loin + 20) { un = d > 60; monter(s); } continue; } g.visible = dehors && d < s.loin; if (d > s.loin + 160) { g.traverse(o => o.isInstancedMesh && o.dispose()); g.removeFromParent(); delete groupes[s.id]; } }
+  if (ailes.children[0]) ailes.children[0].rotation.z = temps * 0.5; }
 
 // ---------- Donjon ----------
 const C = c => new THREE.Color(c), sols = [['#5a616a', '#525963', '#636b75'], ['#566150', '#4c5747', '#616d58'], ['#67506a', '#5b4660', '#735b76'], ['#7a746c', '#6e6962', '#857f76']].map(l => l.map(C)), mur = ['#4d5560', '#454c57', '#566069'].map(C), noir = C('#0d1216'), gouffre = C('#1d5f66');

@@ -2,7 +2,7 @@
 import { hasard } from './voxels.js';
 
 export const N = 160, EAU = 2;
-export const S = { HERBE: 0, CHEMIN: 1, ROCHE: 2, SOUSBOIS: 3, VASE: 4, SABLE: 5, NEIGE: 6, LANDE: 7, PRE: 8 };
+export const S = { HERBE: 0, CHEMIN: 1, ROCHE: 2, SOUSBOIS: 3, VASE: 4, SABLE: 5, NEIGE: 6, LANDE: 7, PRE: 8, CENDRE: 9 };
 export const LIEUX = {
   village: [80, 124], arbre: [80, 76], bois: [22, 64], falaises: [118, 24], marais: [139, 108],
 };

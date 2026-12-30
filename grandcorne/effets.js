@@ -18,6 +18,7 @@ export const EFFETS = {
   contretemps: { nom: 'Contretemps', icone: 'esquive', duree: 3, bon: true, texte: 'Esquive au dernier moment : votre prochain coup est critique et porte 30 % de plus.' },
   montee: { nom: 'Sève montante', icone: 'fleur', duree: 8, bon: true, texte: 'Votre prochain sort est gratuit et n\'attend pas sa recharge.' },
   vent: { nom: 'Vent dans le dos', icone: 'vent', duree: 6, bon: true, vitesse: 0.2, crit: 0.1, texte: 'Plus rapide, et plus de coups critiques.' },
+  affute: { nom: 'Pierre à aiguiser', icone: 'griffe', duree: 300, bon: true, force: 0.06, crit: 0.06, texte: 'Armes, griffes et cornes affûtées : force et coups critiques +6 % pendant cinq minutes.' },
   chardon: { nom: 'Infusion de chardon', icone: 'tasse', duree: 300, bon: true, infusion: true, force: 0.15, texte: 'Force +15 % pendant cinq minutes.' },
   tilleul: { nom: 'Infusion de mousse', icone: 'tasse', duree: 300, bon: true, infusion: true, vie: 0.2, texte: 'Vie maximale +20 % pendant cinq minutes.' },
   bruyere: { nom: 'Infusion de bruyère', icone: 'tasse', duree: 300, bon: true, infusion: true, vitesse: 0.1, regen: 0.3, texte: 'Plus rapide, et des jauges qui remontent mieux, pendant cinq minutes.' },
