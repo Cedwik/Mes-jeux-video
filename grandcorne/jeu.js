@@ -19,7 +19,7 @@ import { EFFETS, poser, passer as ecouler, laver, somme, a as porteEffet } from 
 import { QUALITES, PLACES, comparer, depouille, auSort, qualiteAuSort } from './butin.js';
 import { son, musique, reglerMuet, reglerTension } from './sons.js';
 
-const { $ } = U, VERSION = '1.3', CLE = 'grandcorne';
+const { $ } = U, VERSION = '1.4', CLE = 'grandcorne';
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), alea = (a, b) => a + Math.random() * (b - a);
 const ecart = (a, b) => { let d = (b - a) % 6.2832; if (d > Math.PI) d -= 6.2832; if (d < -Math.PI) d += 6.2832; return d; };
 const FEUILLES = ['#e0702a', '#f0ad3a', '#b93a26', '#93ad4c'], SEVE = ['#7ff0d0', '#bff7e6', '#2f9c84'], RONCE = ['#3b2f38', '#574553', '#d63a2f'], TERRE = ['#b08a58', '#77543a', '#8f918b'];
@@ -351,7 +351,7 @@ function installer() {
   for (const [id, g] of Object.entries(HAB)) {
     if (id === 'genet' && E.ajonc >= 2) { g.x = 75.5; g.z = 133; g.dir = 1; }
     const m = grandcorne({ id, ...g.o }); m.racine.position.set(g.x, M.sol(g.x, g.z), g.z); m.racine.rotation.y = g.dir; V.scene.add(m.racine); const p = { id, ...g, m, ob: M.obstacle(g.x, g.z, 0.45) }; gens.push(p);
-    objets.push({ x: () => p.x, z: () => p.z, r: 2.4, verbe: () => `Parler à ${g.nom.split(',')[0]}`, agir: () => parler(id), quand: () => id !== 'genet' || E.ajonc < 3 });
+    objets.push(p.acte = { x: () => p.x, z: () => p.z, r: 2.4, verbe: () => `Parler à ${g.nom.split(',')[0]}`, agir: () => parler(id), quand: () => id !== 'genet' || E.ajonc < 3 });
   }
   pierres.forEach(([x, z], i) => { V.objet('menhir', x, z, { rot: 0.5 * i, vif: true }); M.obstacle(x, z, 0.7); objets.push({ x: () => x, z: () => z, r: 2.2, verbe: () => 'Écouter la pierre', agir: () => enigme(i), quand: () => !E.enigmes[i] }); });
   COFFRES.forEach(([x, z], i) => { let m = V.objet(E.coffres.includes(i) ? 'coffreOuvert' : 'coffre', x, z, { rot: i, vif: true }); M.obstacle(x, z, 0.5); objets.push({ x: () => x, z: () => z, r: 2.3, verbe: () => 'Ouvrir le coffre', quand: () => !E.coffres.includes(i), agir: () => { E.coffres.push(i); m.geometry = V.geoDecor('coffreOuvert'); E.baies += 2; son('coffre'); U.avis('Deux poignées de baies', true); V.eclats(x, M.sol(x, z) + 1, z, ['#f0ad3a', '#f1e7cd'], 20, { haut: 5 }); gagnerXp(30 + E.niveau * 10); sauver(); } }); });
@@ -481,8 +481,8 @@ let proposeur = null, enquete = 0; const voisin = () => { if (performance.now() 
 function peuplerLandes() {
   for (const [id, g] of Object.entries(GENS)) {
     const k = g.o.taille ? g.o.taille / 0.085 : 1; images[id] = V.portrait(grandcorne({ id, ...g.o }), { y: 2.15 * k, d: 5.2 * k });
-    const m = grandcorne({ id, ...g.o }); m.racine.position.set(g.x, g.y, g.z); m.racine.rotation.y = g.dir; V.scene.add(m.racine); gens.push({ id, ...g, m }); W.fixes.push({ x: g.x, z: g.z, r: 0.45 });
-    objets.push({ x: () => g.x, z: () => g.z, r: 2.4, verbe: () => `Parler à ${g.nom.split(',')[0]}`, agir: () => bavarder(id), quand: () => !sousTerre });
+    const m = grandcorne({ id, ...g.o }); m.racine.position.set(g.x, g.y, g.z); m.racine.rotation.y = g.dir; V.scene.add(m.racine); const p = { id, ...g, m }; gens.push(p); W.fixes.push({ x: g.x, z: g.z, r: 0.45 });
+    objets.push(p.acte = { x: () => g.x, z: () => g.z, r: 2.4, verbe: () => `Parler à ${g.nom.split(',')[0]}`, agir: () => bavarder(id), quand: () => !sousTerre });
   }
   for (const e of W.EMBUSCADES) if (BUTINS[e.id]) { const [verbe, dit, n] = BUTINS[e.id], c = BATIS.find(b => b.site === e.id && b.n === 'caisse'); objets.push({ x: () => c.x, z: () => c.z, r: 2.6, verbe: () => verbe, quand: () => !sousTerre && landes.libres.includes(e.id) && !landes.butins.includes(e.id), agir: () => { landes.butins.push(e.id); E.baies += n; son('objet'); U.avis(`${dit} : ${n} poignées de baies`, true); sauver(); } }); }
   for (const p of LIEUX) actionsDuLieu(p); Q.installer(); T.installer(); T.elaguer();
@@ -644,7 +644,7 @@ function definirPages() {
   }
   const carte = () => [U.grandeCarte(J, but()[2], [['Village', 80, 119], ['Arbre-cœur', 80, 74], ['Bois roux', 30, 94], ['Falaises', 118, 26], ['Marais', 136, 100]])];
   const langue = () => [h('h2', {}, 'L\'ohram, la langue des aînés'), h('p', {}, `${E.mots.length} mots appris sur ${Object.keys(LEXIQUE).length}. L'action vient d'abord : « oum ma tou », entends moi toi, je t'entends.`), !E.mots.includes('nar') && h('div', { className: 'ligne' }, h('span', { className: 'mot' }, 'Nar ma'), h('div', {}, h('b', {}, 'Entendu en rêve'), h('span', {}, 'Personne ne veut dire ce que cela signifie.'))), ...Object.keys(LEXIQUE).filter(m => E.mots.includes(m)).map(m => h('div', { className: 'ligne' }, h('span', { className: 'mot' }, m), h('div', {}, LEXIQUE[m]))), E.mots.length < 20 && h('p', { style: 'margin-top:14px' }, 'Les habitants, les pierres levées et les gardiens délivrés connaissent d\'autres mots.')].filter(Boolean);
-  function aide() { const L = U.lettres, tac = document.body.classList.contains('tactile'); return [h('h2', {}, 'Commandes'), ...(tac ? [['Se déplacer', 'Posez le pouce gauche sur l\'écran et glissez.'], ['Tourner la vue', 'Glissez un doigt sur la moitié droite, dans tous les sens. Deux doigts pour s\'approcher. Le héros garde son cap.'], ['Sauter', 'Le bouton à la flèche. Deux cubes de haut, et par-dessus les coups au sol.'], ['Attaquer', 'Gardez le grand bouton appuyé. De près, l\'arme frappe ; de loin, la fronde. L\'arme se choisit dans le Sac.'], ['Esquiver', 'Le bouton de la roulade. Aucun dégât pendant qu\'elle dure, deux d\'avance. Au dernier moment, votre prochain coup est critique.'], ['Coup final', 'Chaque coup porté donne un point d\'entrain. À trois, les cornes s\'allument ; à cinq, elles frappent le plus fort.'], ['Interrompre', 'Quand une barre bleue se remplit sous le nom d\'une bête : troisième coup d\'arme, charge, bond ou coup final.'], ['Changer de forme', 'Touchez un portrait. Touchez-le encore pour redevenir druide.']] : [['Se déplacer', `${L.KeyW} ${L.KeyA} ${L.KeyS} ${L.KeyD} ou les flèches.`], ['Sauter', 'Espace. Deux cubes de haut, et par-dessus les coups au sol.'], ['Attaquer', 'Clic gauche sans bouger la souris, ou R. Gardez appuyé pour enchaîner. De près, l\'arme frappe ; de loin, la fronde. L\'arme se choisit dans le Sac.'], ['Esquiver', `V, un clic droit bref, ou deux appuis sur une direction. Aucun dégât pendant la roulade, deux d'avance. Au dernier moment, votre prochain coup est critique.`], ['Coup final', `${L.KeyF}, dès trois points d'entrain. Chaque coup porté en donne un ; à cinq, il frappe le plus fort.`], ['Interrompre', 'Quand une barre bleue se remplit sous le nom d\'une bête : troisième coup d\'arme, charge, bond ou coup final.'], ['Changer de cible', 'Tabulation.'], ['Sorts et baies', '1, 2, 3 et 4.'], ['Formes', `${L.KeyQ} pour l'ours, ${L.KeyE} pour le lynx. Encore une fois pour redevenir druide.`], ['Agir', `${L.KeyF} ou Entrée.`], ['Tourner la vue', 'Clic gauche ou droit, et glissez dans tous les sens. Le héros garde son cap. Molette pour s\'approcher.'], ['Carnet', `${L.KeyC} ou Échap.`]]).map(([a, b]) => h('div', { className: 'ligne' }, h('div', {}, h('b', {}, a), h('span', {}, b)))),
+  function aide() { const L = U.lettres, tac = document.body.classList.contains('tactile'); return [h('h2', {}, 'Commandes'), ...(tac ? [['Se déplacer', 'Posez le pouce gauche sur l\'écran et glissez.'], ['Tourner la vue', 'Glissez un doigt sur la moitié droite, dans tous les sens. Deux doigts pour s\'approcher. Le héros garde son cap.'], ['Sauter', 'Le bouton à la flèche. Deux cubes de haut, et par-dessus les coups au sol.'], ['Parler', 'Touchez la personne : le héros s\'en approche.'], ['Attaquer', 'Gardez le grand bouton appuyé. De près, l\'arme frappe ; de loin, la fronde. L\'arme se choisit dans le Sac.'], ['Esquiver', 'Le bouton de la roulade. Aucun dégât pendant qu\'elle dure, deux d\'avance. Au dernier moment, votre prochain coup est critique.'], ['Coup final', 'Chaque coup porté donne un point d\'entrain. À trois, les cornes s\'allument ; à cinq, elles frappent le plus fort.'], ['Interrompre', 'Quand une barre bleue se remplit sous le nom d\'une bête : troisième coup d\'arme, charge, bond ou coup final.'], ['Changer de forme', 'Touchez un portrait. Touchez-le encore pour redevenir druide.']] : [['Se déplacer', `${L.KeyW} ${L.KeyA} ${L.KeyS} ${L.KeyD} ou les flèches.`], ['Sauter', 'Espace. Deux cubes de haut, et par-dessus les coups au sol.'], ['Attaquer', 'Clic gauche sans bouger la souris, ou R. Gardez appuyé pour enchaîner. De près, l\'arme frappe ; de loin, la fronde. L\'arme se choisit dans le Sac.'], ['Esquiver', `V, un clic droit bref, ou deux appuis sur une direction. Aucun dégât pendant la roulade, deux d'avance. Au dernier moment, votre prochain coup est critique.`], ['Coup final', `${L.KeyF}, dès trois points d'entrain. Chaque coup porté en donne un ; à cinq, il frappe le plus fort.`], ['Interrompre', 'Quand une barre bleue se remplit sous le nom d\'une bête : troisième coup d\'arme, charge, bond ou coup final.'], ['Changer de cible', 'Tabulation.'], ['Sorts et baies', '1, 2, 3 et 4.'], ['Formes', `${L.KeyQ} pour l'ours, ${L.KeyE} pour le lynx. Encore une fois pour redevenir druide.`], ['Parler', `Cliquez sur la personne : le héros s'en approche. Ou ${L.KeyF} une fois devant elle.`], ['Agir', `${L.KeyF} ou Entrée.`], ['Tourner la vue', 'Clic gauche ou droit, et glissez dans tous les sens. Le héros garde son cap. Molette pour s\'approcher.'], ['Carnet', `${L.KeyC} ou Échap.`]]).map(([a, b]) => h('div', { className: 'ligne' }, h('div', {}, h('b', {}, a), h('span', {}, b)))),
     h('h3', {}, 'Réglages'), h('div', { className: 'ligne' }, h('div', {}, h('b', {}, 'Son et musique')), h('button', { type: 'button', className: 'petit', onclick: () => { options.muet = !options.muet; reglerMuet(options.muet); garderOptions(); U.rafraichir(); } }, options.muet ? 'Coupés' : 'Activés')),
     h('div', { className: 'ligne' }, h('div', {}, h('b', {}, 'Finesse de l\'image'), h('span', {}, 'Baissez-la si le jeu saccade.')), h('button', { type: 'button', className: 'petit', onclick: () => { options.qualite = (options.qualite + 2) % 3; V.reglerQualite(options.qualite); if (landes) VL.ouvrir(); garderOptions(); U.rafraichir(); } }, ['Légère', 'Moyenne', 'Haute'][options.qualite])),
     h('div', { className: 'ligne' }, h('div', {}, h('b', {}, landes ? 'Revenir au départ' : 'Revenir au village'), h('span', {}, landes ? 'Au bout ouest de la grand-route, ou hors du donjon.' : 'Si vous êtes bloqué. Rien n\'est perdu.')), h('button', { type: 'button', className: 'petit calme', disabled: J.combat > 0 || !!J.mort, onclick: () => { U.fermerCarnet(); if (landes) voyager(...W.DEPART); else revenir([80, 128.5]); } }, 'Rentrer')),
@@ -657,6 +657,25 @@ function definirPages() {
 const touches = new Set(), manche = { x: 0, y: 0, id: null }, regard = { id: null }, pince = { id: null }; let tape = false, coup = 0, marche = null, proche = null, derniere = 0;
 const bloque = () => !enJeu || U.enDialogue() || U.carnetOuvert();
 function agir() { if (proche && !bloque() && !J.mort) { const p = proche; son('page'); p.agir(); } }
+/** La personne sous le doigt ou la souris (le corps et le signe au-dessus), si elle est à portée de voix et qu'aucun relief ne la cache. */
+function sousPointeur(x, y, large = 12) {
+  if (bloque() || J.mort || J.combat) return null; let v = null, s = 1e9; const o = V.camera.position;
+  for (const g of gens) {
+    const d = dist(g, J); if (d > 24 || !g.acte.quand()) continue; const p = g.m.racine.position, [x0, y0, a] = V.ecran(p.x, p.y, p.z), [x1, y1, b] = V.ecran(p.x, p.y + g.m.haut, p.z); if (!a || !b) continue;
+    const h = Math.abs(y0 - y1), l = Math.max(large, h * 0.36); if (Math.abs(x - (x0 + x1) / 2) > l || y > y0 + large / 2 || y < y1 - Math.max(large, h * 0.45)) continue;
+    let cache = false; for (let t = 0.1; t < 0.95 && !cache; t += 0.1) cache = M.sol(o.x + (p.x - o.x) * t, o.z + (p.z - o.z) * t) > o.y + (p.y + g.m.haut - o.y) * t; if (!cache && d < s) { s = d; v = g; }
+  }
+  return v;
+}
+/** On clique sur quelqu'un : on lui parle, en s'approchant d'abord s'il le faut. */
+let visite = null; const aborder = g => { visite = { g, t: 0, pres: 1e9, cale: 0, cote: 1 }; };
+function approcher(dt) {
+  const v = visite, g = v.g, d = dist(g, J); if (J.combat || J.mort || !g.acte.quand()) { visite = null; return [0, 0]; }
+  if (d < 2.3 && !J.air) { visite = null; J.dir = Math.atan2(g.x - J.x, g.z - J.z); son('page'); g.acte.agir(); return [0, 0]; }
+  v.t += dt; if (v.t > 12) { visite = null; U.avis(`Approchez-vous de ${g.nom.split(',')[0]} pour lui parler`); return [0, 0]; }
+  if (d < v.pres - 0.05) { v.pres = d; v.cale = 0; } else if ((v.cale += dt) > 0.35) { v.cale = 0; v.pres = d + 1; v.ecart = 0.9; v.cote *= -1; } v.ecart = Math.max(0, (v.ecart || 0) - dt); // un muret, un étal : on le contourne
+  const a = Math.atan2(g.x - J.x, g.z - J.z) + (v.ecart > 0 ? 1.35 * v.cote : 0); return [Math.sin(a), Math.cos(a)];
+}
 const tactile = v => { if (document.body.classList.toggle('tactile', v)) $('manche').hidden = manche.id == null; else $('manche').hidden = true; };
 function brancher() {
   U.creerActions([
@@ -676,15 +695,18 @@ function brancher() {
   });
   addEventListener('keyup', e => touches.delete(e.code)); addEventListener('blur', () => { touches.clear(); tape = false; coup = 0; regard.id = pince.id = null; lacherManche(); });
   const s = $('scene');
+  let doigt = null; s.addEventListener('touchend', e => e.preventDefault(), { passive: false }); // sans quoi le toucher cliquerait aussi sur le dialogue qui s'ouvre
   s.addEventListener('pointerdown', e => {
+    visite = null; const personne = e.pointerType === 'touch' || e.button === 0 ? sousPointeur(e.clientX, e.clientY, e.pointerType === 'touch' ? 24 : 12) : null; doigt = !doigt && personne && { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), g: personne };
     if (e.pointerType === 'touch') { tactile(true); if (e.clientX < innerWidth / 2 && manche.id == null) { Object.assign(manche, { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: 0, y: 0 }); $('manche').hidden = false; $('manche').style.left = e.clientX + 'px'; $('manche').style.top = e.clientY + 'px'; } else if (regard.id == null) Object.assign(regard, { id: e.pointerId, x: e.clientX, y: e.clientY, etat: 'vue' }); else if (pince.id == null) Object.assign(pince, { id: e.pointerId, x: e.clientX, y: e.clientY }); }
     else { // clic gauche bref ou immobile : on frappe ; clic qui glisse, à gauche comme à droite : on regarde
       tactile(false); const r = Object.assign(regard, { id: e.pointerId, x: e.clientX, y: e.clientY, etat: e.button === 0 ? 'attend' : 'vue', n: 0, debut: {}, t0: performance.now(), glisse: false }), moi = r.debut;
-      if (e.button === 0) setTimeout(() => { if (regard.debut === moi && regard.id != null && regard.etat === 'attend') { regard.etat = 'frappe'; tape = true; } }, 130);
+      if (e.button === 0 && !doigt) setTimeout(() => { if (regard.debut === moi && regard.id != null && regard.etat === 'attend') { regard.etat = 'frappe'; tape = true; } }, 130);
     }
     try { s.setPointerCapture(e.pointerId); } catch { /* pointeur déjà levé */ }
   });
   s.addEventListener('pointermove', e => {
+    if (doigt?.id === e.pointerId && Math.hypot(e.clientX - doigt.x, e.clientY - doigt.y) > (e.pointerType === 'touch' ? 12 : 6)) doigt = null; if (e.pointerType !== 'touch' && !e.buttons) s.style.cursor = sousPointeur(e.clientX, e.clientY) ? 'pointer' : '';
     if (e.pointerId === manche.id) { let x = (e.clientX - manche.ox) / 48, y = (e.clientY - manche.oy) / 48; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } manche.x = x; manche.y = y; $('manche').firstElementChild.style.transform = `translate(${x * 42}px,${y * 42}px)`; }
     if (e.pointerType !== 'touch' && e.button === 0 && regard.etat === 'vue') tape = !!(e.buttons & 1); // frapper en gardant le clic droit pour regarder
     if (pince.id != null && (e.pointerId === pince.id || e.pointerId === regard.id)) { const o = e.pointerId === pince.id ? pince : regard, l = () => Math.hypot(pince.x - regard.x, pince.y - regard.y), a = l(); o.x = e.clientX; o.y = e.clientY; zoomer(V.vue.dist * a / Math.max(20, l())); return; }
@@ -693,7 +715,7 @@ function brancher() {
       V.vue.angle -= dx * 0.006; V.vue.pente = Math.min(1.5, Math.max(sousTerre ? 0.3 : -0.4, V.vue.pente + dy * 0.005)); regard.x = e.clientX; regard.y = e.clientY;
     }
   });
-  const fin = e => { if (e.pointerId === manche.id) lacherManche(); if (e.pointerId === pince.id) pince.id = null; if (e.pointerId === regard.id) { if (regard.etat === 'attend' && e.type === 'pointerup') coup = 0.25; if (e.pointerType !== 'touch' && e.button === 2 && e.type === 'pointerup' && performance.now() - regard.t0 < 220 && !regard.glisse && !bloque()) rouler(); regard.id = null; if (pince.id != null) { Object.assign(regard, pince, { etat: 'vue' }); pince.id = null; } } if (e.pointerType !== 'touch') tape = false; }; s.addEventListener('pointerup', fin); s.addEventListener('pointercancel', fin); s.addEventListener('contextmenu', e => e.preventDefault());
+  const fin = e => { const d = doigt?.id === e.pointerId ? doigt : null; if (d) { doigt = null; if (e.type === 'pointerup' && performance.now() - d.t < 600) { if (regard.id === e.pointerId) regard.etat = 'vue'; aborder(d.g); } } if (e.pointerId === manche.id) lacherManche(); if (e.pointerId === pince.id) pince.id = null; if (e.pointerId === regard.id) { if (regard.etat === 'attend' && !d && e.type === 'pointerup') coup = 0.25; if (e.pointerType !== 'touch' && e.button === 2 && e.type === 'pointerup' && performance.now() - regard.t0 < 220 && !regard.glisse && !bloque()) rouler(); regard.id = null; if (pince.id != null) { Object.assign(regard, pince, { etat: 'vue' }); pince.id = null; } } if (e.pointerType !== 'touch') tape = false; }; s.addEventListener('pointerup', fin); s.addEventListener('pointercancel', fin); s.addEventListener('contextmenu', e => e.preventDefault());
   s.addEventListener('wheel', e => { zoomer(V.vue.dist + Math.sign(e.deltaY) * 1.2); }, { passive: true });
   addEventListener('pagehide', sauver); document.addEventListener('visibilitychange', () => { if (document.hidden) sauver(); });
 }
@@ -722,7 +744,7 @@ export function maj(dt) {
   let mx = 0, mz = 0; J.sauf = Math.max(0, (J.sauf || 0) - dt); J.repos9 = Math.max(0, (J.repos9 || 0) - dt); J.finale = Math.max(0, (J.finale || 0) - dt); J.heurt = Math.max(0, (J.heurt || 0) - dt * 6); if (J.esquives < 2 && (J.retour += dt) >= 3.5) { J.esquives++; J.retour = 0; } if (J.entrain && !J.combat && (J.oubli = (J.oubli || 9) - dt) < 0) { J.entrain--; J.oubli = 1.5; }
   if (J.cible && (J.cible.mort || J.cible.etat === 'retour' || dist(J.cible, J) > 20)) J.cible = null;
   if (!J.mort && !bloque()) {
-    [mx, mz] = vouloir();
+    [mx, mz] = vouloir(); if (visite) { if (Math.hypot(mx, mz) > 0.15) visite = null; else [mx, mz] = approcher(dt); }
     if (tape || touches.has('KeyR') || pilote.tape) attaquer(); else if (coup > 0) { const r = J.rep; coup -= dt; attaquer(); if (J.rep > r) coup = 0; }
   }
   if (J.veutSauter > 0 && !J.air && !J.reposSaut && !J.mort && !J.elan && !J.saut && !bloque()) decoller();
@@ -829,5 +851,5 @@ function demarrer() {
   if (p) { $('continuer').hidden = false; $('continuer').textContent = `Continuer au niveau ${p.niveau}`; $('continuer').onclick = () => commencerPartie(p); }
   $('landes').onclick = commencerLandes; let sur = !p; $('nouvelle').onclick = () => { if (!sur) { sur = true; $('nouvelle').textContent = 'Effacer et recommencer'; return; } commencerPartie(null); }; requestAnimationFrame(boucle);
 }
-window.jeu = { Q, T, QUETES, pvMax, puissance: () => force(), rouler, finir, couper, get ralenti() { return ralenti; }, poser, laisser, recevoir, porter, auSol, OBJETS, bavarder, subir, blesser, get piege() { return piege; }, hardes, basculer, get landes() { return landes; }, D, habiller, creer: creerBete, afficher, sauver, modele: () => modele, get E() { return E; }, J, M, V, U, W, VL, commencerLandes, voyager, betes, pilote, horloge, maj, image, changer, finirReve, lancer, attaquer, sauter, manger, agir, commencerPartie, but, objets, rochers, pontsFaits, zones, tirs, get proche() { return proche; }, FICHES };
+window.jeu = { sousPointeur, gens, Q, T, QUETES, pvMax, puissance: () => force(), rouler, finir, couper, get ralenti() { return ralenti; }, poser, laisser, recevoir, porter, auSol, OBJETS, bavarder, subir, blesser, get piege() { return piege; }, hardes, basculer, get landes() { return landes; }, D, habiller, creer: creerBete, afficher, sauver, modele: () => modele, get E() { return E; }, J, M, V, U, W, VL, commencerLandes, voyager, betes, pilote, horloge, maj, image, changer, finirReve, lancer, attaquer, sauter, manger, agir, commencerPartie, but, objets, rochers, pontsFaits, zones, tirs, get proche() { return proche; }, FICHES };
 setTimeout(() => { try { demarrer(); } catch (e) { console.error(e); $('attente').textContent = 'La 3D ne démarre pas sur ce navigateur. Essayez avec une version récente de Chrome, Firefox ou Safari.'; } }, 30);

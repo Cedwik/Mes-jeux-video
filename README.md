@@ -103,6 +103,7 @@ node effets.cjs 5           # butin, effets, talents, un duel contre chaque bêt
 node combat.cjs              # esquive, coups finaux, incantations coupées, bêtes qui bougent et se relaient
 node quetes.cjs              # les 26 quêtes, les récoltes, la pêche et les 15 recettes, jouées de bout en bout
 node solitude.cjs            # une bête à la fois : écarts, combats sans renfort, retour chez elle
+node outils/grandcorne/parler.cjs   # cliquer ou toucher chaque personnage, de près et de loin, ouvre son dialogue
 node voyage.cjs              # lieux des landes : repos, camps, perchoirs, niveau fixe par pays, retour à la halte
 node lieux.mjs               # rythme des routes, accès à pied de chaque lieu
 node donjon.cjs 0.6 4       # joue la quête de Tholnar (adresse, niveau du héros)
