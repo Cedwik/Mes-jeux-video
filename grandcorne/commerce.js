@@ -15,7 +15,7 @@ const GENRES = ['baton', 'masse', 'deuxmains'];
 export function brancherCommerce(c) {
   const E = () => c.E(), L = () => c.landes(), O = c.OBJETS, jour = () => { const d = new Date(); return d.getFullYear() * 400 + d.getMonth() * 31 + d.getDate(); };
   const pris = qui => { const l = L(); if (l.achats?.jour !== jour()) l.achats = { jour: jour() }; return l.achats[qui] ??= []; };
-  const etal = qui => ETALS[qui].l.map((place, i) => { const j = jour() + qui.length * 97 + qui.charCodeAt(0), r = hasard(j, i, 3), q = r < 0.12 ? 2 : r < 0.6 ? 1 : 0, n = E().niveau; return { i, id: `~${q}.${place}.${place === 'baton' ? GENRES[(i + j) % 3] : '-'}.${n}.${Math.floor(hasard(i, j, 8) * 1e5)}`, prix: [5, 16, 48][q] + Math.round(n * [0.5, 1, 2.5][q]) }; });
+  const etal = qui => ETALS[qui].l.map((place, i) => { const j = jour() + qui.length * 97 + qui.charCodeAt(0), r = hasard(j, i, 3), q = r < 0.12 ? 2 : r < 0.6 ? 1 : 0, n = E().niveau; return { i, id: `~${q}.${place}.${place === 'baton' ? GENRES[(i + j) % 3] : '-'}.${n}.${Math.floor(hasard(i, j, 8) * 1e5)}`, prix: Math.ceil(([5, 16, 48][q] + Math.round(n * [0.5, 1, 2.5][q])) * (1 - c.remise(qui))) }; });
   const C = {
     etal, jour, places: () => SACS[E().besace || 0].n, revente: id => 2 * c.valeur(O[id]),
     acheter(qui, i) { const o = etal(qui)[i], e = E(); if (!o || pris(qui).includes(i) || e.glands < o.prix || e.sac.includes(o.id)) return false; if (c.libres().length >= C.places()) { avis('Votre sac est plein'); return false; } e.glands -= o.prix; pris(qui).push(i); e.sac.push(o.id); return true; },
@@ -25,7 +25,7 @@ export function brancherCommerce(c) {
     ranger(id) { const e = E(), b = L().coffre ??= []; if (!c.libres().includes(id) || b.length >= COFFRE) return false; e.sac = e.sac.filter(s => s !== id); b.push(id); return true; },
     reprendre(id) { const b = L().coffre ??= []; if (!b.includes(id) || c.libres().length >= C.places()) return false; L().coffre = b.filter(s => s !== id); E().sac.push(id); return true; },
     ouvrir(qui) {
-      const m = ETALS[qui], T = c.T, bourse = () => h('p', {}, `Vous avez ${E().glands} gland${E().glands > 1 ? 's' : ''}. Sac : ${c.libres().length} sur ${C.places()}.`), rien = t => h('p', {}, t);
+      const m = ETALS[qui], T = c.T, bourse = () => h('p', {}, `${c.remise(qui) ? `Votre renom vous vaut ${Math.round(c.remise(qui) * 100)} % de moins. ` : ''}Vous avez ${E().glands} gland${E().glands > 1 ? 's' : ''}. Sac : ${c.libres().length} sur ${C.places()}.`), rien = t => h('p', {}, t);
       const b = (t, f, o = {}) => h('button', { type: 'button', className: 'petit' + (o.calme ? ' calme' : ''), disabled: !!o.non, onclick: () => { if (f() === false) c.son('refus'); else { c.son('objet'); c.sauver(); } c.U.rafraichir(); } }, t);
       const ligne = (id, texte, ...bs) => { const o = O[id], d = h('div', { className: 'ligne objet' }, h('img', { src: icone(o.arme ? c.ARMES[o.arme].icone : o.place), alt: '' }), h('div', {}, h('b', {}, o.nom), h('span', {}, texte ?? o.texte)), h('div', { className: 'deux' }, ...bs)); d.style.setProperty('--q', o.q != null ? QUALITES[o.q].c : '#f1e7cd'); return d; };
       const mieux = o => { const t = comparer(o, O[E().porte[o.place]]); return `${PLACES[o.place]}. ${o.texte}${t ? ` Si vous le portez : ${t}.` : ''}`; }, mien = () => c.libres().sort((a, z) => O[a].q - O[z].q);

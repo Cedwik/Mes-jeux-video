@@ -116,5 +116,6 @@ kbd { font: 700 13px/20px Mukta, sans-serif; min-width: 20px; padding: 0 5px; te
 .tactile .act.s3 { position: absolute; right: calc(100% + 8px); bottom: 0; }
 .tactile .act.assis { position: absolute; right: calc(100% + 8px); bottom: 84px; }
 .tactile .act.forme.cerf { position: absolute; right: calc(100% + 8px); bottom: 152px; }
+.renom i { display: block; height: 10px; margin: 6px 0; background: var(--encre); } .renom u { display: block; height: 100%; background: var(--miel); }
 /* En esprit : la lande se décolore */
 #scene { transition: filter .8s; } body.esprit #scene { filter: saturate(.3) brightness(.88) hue-rotate(-12deg); }
