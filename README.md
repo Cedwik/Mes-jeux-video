@@ -54,3 +54,19 @@ node formats.cjs            # captures dans /tmp
 ```
 
 Le serveur ci-dessus doit tourner depuis la racine du dépôt.
+
+# La forêt des géants
+
+Jeu de plateforme peint à la gouache, dans `chevalier/`. Le chevalier et les objets viennent de la planche fournie par Ced ; le décor est peint par programme. Aucune bibliothèque : canevas 2D et modules JavaScript. Deux niveaux d'environ 31 000 unités (cinq fois la première forêt) : « La table du géant » et « La forêt des géants ».
+
+- `chevalier/niveaux.js` : textes, énigmes et réglages de chaque niveau. À modifier à la main.
+- `chevalier/jeu.js` : physique, commandes, monstres, sommeil du géant, énigmes, dessin, écrans. `monde.js` : images chargées par morceaux, terrain et collisions. `sons.js` : sons synthétisés.
+- `chevalier/sprites.js`, `chevalier/niveaux/` et `chevalier/images/` : **générés**, ne pas modifier à la main.
+- `outils/chevalier/niveau_table.py`, `niveau_foret.py` : peignent un niveau et y posent tout le reste (monstres, pièces, plateformes, bougeoirs, paroles). `atelier.py` : la mécanique commune (tronçons peints en parallèle, collisions). `gouache.py` : les pinceaux. `chevalier.py` : anime le chevalier et repeint les objets de `planche/`. `decouper.py` : le script qui a détouré la planche d'origine (chemins à adapter).
+- `outils/chevalier/essais/faisable.cjs table|foret` : cherche avec la vraie physique tout ce que le chevalier peut atteindre et liste ce qui est hors de portée. À relancer après tout changement de terrain. `regles.cjs` : vérifie le géant, les bougeoirs, la reprise, le coffre, les énigmes et la fin.
+
+```
+pip install numpy opencv-python-headless pillow
+cd outils/chevalier && python3 chevalier.py && python3 niveau_table.py && python3 niveau_foret.py
+node essais/faisable.cjs table && node essais/faisable.cjs foret && node essais/regles.cjs   # serveur lancé à la racine, Playwright installé
+```

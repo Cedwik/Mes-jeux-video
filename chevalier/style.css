@@ -1,0 +1,68 @@
+@font-face { font-family: Almendra; src: url(polices/almendra-latin-400-normal.woff2); font-weight: 400; }
+@font-face { font-family: Almendra; src: url(polices/almendra-latin-700-normal.woff2); font-weight: 700; }
+:root { --nuit: #1c3036; --papier: #ece6bd; --mousse: #94a744; --brique: #a8493c; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--nuit); color: var(--papier); font: 400 19px/1.35 Almendra, Georgia, serif; user-select: none; -webkit-user-select: none; touch-action: none; }
+[hidden] { display: none !important; }
+#scene { position: absolute; inset: 0; }
+#vue { position: absolute; width: 100%; height: 100%; display: block; }
+#etat { position: absolute; inset: env(safe-area-inset-top) env(safe-area-inset-right) auto env(safe-area-inset-left); padding: 10px 14px; display: flex; align-items: center; gap: 14px; }
+#vies { margin-right: auto; }
+#butin { box-sizing: content-box; padding: 3px 10px; background: rgb(236 230 189 / .9); border-radius: 18px 24px 16px 22px / 22px 16px 24px 18px; }
+button { font: 700 21px/1 Almendra, Georgia, serif; color: var(--papier); background: var(--nuit); border: 0; padding: 15px 24px 16px; min-height: 50px; border-radius: 26px 20px 28px 18px / 22px 28px 20px 26px; cursor: pointer; touch-action: manipulation; }
+button:active { transform: translateY(2px); }
+button:focus-visible { outline: 3px solid var(--papier); outline-offset: 3px; }
+#jouer, #niveaux, #reprendre { background: var(--brique); }
+#pause { font-size: 17px; padding: 0 16px; min-height: 44px; }
+#parole { position: absolute; left: 50%; top: 17%; transform: translateX(-50%); width: max-content; max-width: min(88%, 560px); margin: 0; padding: 12px 22px 14px; background: var(--papier); color: var(--nuit); text-align: center; text-wrap: balance; border-radius: 20px 30px 18px 26px / 26px 18px 28px 20px; }
+#parole.dessous { top: auto; bottom: 3%; }
+#porte { position: absolute; left: max(4%, env(safe-area-inset-left)); top: 18%; width: min(48%, 470px); padding: 16px 20px 14px; background: var(--papier); color: var(--nuit); text-align: center; border-radius: 22px 34px 20px 30px / 30px 20px 32px 22px; }
+#porte.non { animation: non .4s; }
+#devinette { margin: 0 0 8px; font-size: 21px; text-wrap: balance; }
+#choix { display: flex; justify-content: center; gap: 10px; margin-bottom: 8px; }
+#choix button { background: none; padding: 6px 12px; color: var(--nuit); font-size: 17px; font-weight: 400; display: grid; justify-items: center; gap: 4px; min-width: 76px; }
+#choix button:focus-visible, #reculer:focus-visible { outline-color: var(--nuit); }
+#choix button.pose { opacity: .28; }
+#choix.heure { align-items: center; }
+#choix.heure button { background: var(--nuit); color: var(--papier); font: 700 24px/1 Almendra, Georgia, serif; min-width: 52px; min-height: 52px; padding: 6px 14px 8px; place-content: center; }
+#choix.heure button:last-child { background: var(--brique); font-size: 20px; }
+#choix output { font: 700 32px/1 Almendra, Georgia, serif; min-width: 2.4em; text-align: center; }
+#lesquels { display: flex; gap: 14px; margin-top: 6px; }
+#lesquels button { background: none; color: var(--nuit); padding: 0; min-height: 0; font-size: 17px; line-height: 1.15; width: 132px; display: grid; gap: 6px; text-align: left; border-radius: 12px; opacity: .72; }
+#lesquels button[aria-pressed=true] { opacity: 1; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+#lesquels img { width: 132px; height: 74px; object-fit: cover; border-radius: 16px 12px 18px 11px / 12px 17px 11px 16px; }
+#lesquels button[aria-pressed=true] img { box-shadow: 0 0 0 3px var(--papier), 0 0 0 6px var(--brique); }
+#lesquels button:focus-visible { outline-color: var(--nuit); }
+.discret { background: none; font-weight: 400; text-decoration: underline; text-underline-offset: 4px; }
+#debut { color: var(--nuit); min-height: 44px; padding: 0 4px; font-size: 18px; }
+#arret .discret, #fin .discret { padding-left: 4px; }
+#porte .discret { color: var(--nuit); font-size: 17px; min-height: 44px; padding: 0 16px; }
+@keyframes non { 25% { translate: -9px 0; } 60% { translate: 7px 0; } }
+#touches { position: absolute; inset: auto env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); padding: 0 14px 12px; display: flex; justify-content: space-between; align-items: end; pointer-events: none; }
+#marche, #actions { display: flex; align-items: end; gap: 8px; pointer-events: auto; touch-action: none; }
+#touches canvas { width: clamp(66px, 19vmin, 96px); height: clamp(66px, 19vmin, 96px); opacity: .82; }
+#touches canvas.appui { opacity: 1; scale: .93; }
+#actions [data-t=saut] { margin-bottom: 16px; }
+#actions .petit { width: 62px; height: 62px; }
+#accueil, #arret, #fin { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 14px; padding: 24px max(24px, 7vw) 9vh; text-align: left; }
+#arret, #fin { background: rgb(28 48 54 / .72); }
+#accueil { color: var(--nuit); background: linear-gradient(90deg, rgb(236 230 189 / .94) 0, rgb(236 230 189 / .82) 34%, transparent 66%); }
+h1 { margin: 0; max-width: 7.5em; font: 700 clamp(50px, 13vmin, 116px)/.92 Almendra, Georgia, serif; text-wrap: balance; }
+h2 { margin: 0; font: 700 clamp(38px, 9vmin, 68px)/1 Almendra, Georgia, serif; }
+#accueil p, #bilan, #ou { margin: 0; max-width: 22em; font-size: 20px; text-wrap: balance; }
+@media (hover: hover) and (pointer: fine) { #touches { display: none; } }
+@media (orientation: portrait) {
+  #scene { bottom: auto; height: 65%; }
+  #touches { padding: 0 16px 6vh; }
+  #touches canvas { width: 21vw; height: 21vw; max-width: 110px; max-height: 110px; opacity: 1; }
+  #actions { display: grid; grid-template-columns: auto auto; justify-items: center; }
+  #actions [data-t=bas] { grid-area: 1 / 1; } #actions [data-t=epee] { grid-area: 2 / 1; } #actions [data-t=saut] { grid-area: 2 / 2; }
+  #porte { left: 4%; width: 92%; top: calc(100% + 12px); }
+  #accueil { justify-content: flex-start; padding-top: 6vh; background: linear-gradient(rgb(236 230 189 / .96) 0, rgb(236 230 189 / .9) 34%, transparent 50%); }
+  #lesquels { position: absolute; left: max(24px, 7vw); top: calc(65% + 22px); }
+  #lesquels button { color: var(--papier); } #lesquels button:focus-visible { outline-color: var(--papier); }
+  #etat { gap: 6px; padding-inline: 8px; } #pause { padding: 0 12px; } #parole { top: 26%; }
+  #sommeil { position: absolute; left: 12px; top: calc(100% - 4px); }
+}
+@media (max-height: 420px) and (orientation: landscape) { #accueil { gap: 8px; padding-block: 12px; } #accueil h1 { font-size: 44px; max-width: none; } #lesquels button { width: auto; grid-template-columns: auto auto; align-items: center; } #lesquels img { width: 92px; height: 52px; } #arret { gap: 6px; padding-block: 8px; } #parole { max-width: 46%; } #porte { top: 16%; padding-block: 10px 6px; } #devinette { margin-bottom: 2px; } }
+@media (prefers-reduced-motion: reduce) { #porte.non { animation: none; outline: 4px solid var(--brique); } }
