@@ -1,7 +1,7 @@
 // Sculptures de la vallée : peuple des Grandcornes, bêtes, gardiens, plantes et bâtisses.
 // Toutes regardent vers +z. Un être = un groupe de pièces articulées, animées dans animer().
 import * as THREE from 'three';
-import { Sculpture, matiere, hasard } from './voxels.js';
+import { cle, Sculpture, matiere, hasard } from './voxels.js';
 
 const C = {
   roux: '#b5622d', rouxS: '#8f4722', rouxC: '#d88b4a', creme: '#ecd9b0', museau: '#e0b48f', nuit: '#1f1a1c', corne: '#e9dfc4', corneS: '#8d7a5c',
@@ -239,6 +239,16 @@ BETES.escargot = () => {
   e.genre = 'escargot'; e.haut = 1.9; return e;
 };
 /** Le Bourdon : une limace de vase logée dans la grosse cloche du clocher. */
+/** Narthol : un grand bœuf devenu pierre, gercé de soif, la neige aux épaules. */
+const roche = mele('#7d8288', '#6b7077', '#8e939a', '#757a80'), CORNE_PIERRE = mele('#b9b6ac', '#a5a299');
+BETES.narthol = () => {
+  const e = new Etre(0.15), k = 'narthol';
+  const t = e.piece('torse', 0, 11, 0, s => { s.boule(0, 10, -1, 9, 8, 6.4, roche).boule(0, 3, 0, 6.4, 5.4, 5, roche); s.boite(-7, 17, -4, 7, 17, 1, (x, y, z) => hasard(x, 2, z) < 0.35 ? null : '#e8ebe9'); s.trait([[-5, 14, 5, 0.6], [-1, 9, 5.4, 0.6], [-3, 4, 5, 0.6], [1, 0, 4.6, 0.6]], '#2a2d33').trait([[4, 15, 4.6, 0.6], [2, 10, 5.4, 0.6], [5, 6, 4.6, 0.6]], '#2a2d33'); s.boule(0, 8, 5, 2, 2, 1, '#c39bff'); }, null, k);
+  e.piece('tete', 0, 14, 5, s => { s.boule(0, 2, 2, 5, 5, 5, roche).boite(-3, -3, 6, 3, 2, 10, roche).boite(-2, -2, 11, 2, -1, 11, '#2a2d33'); for (const c of [-1, 1]) s.boite(c * 3 - (c > 0 ? 0 : 1), 3, 7, c * 3 + (c > 0 ? 1 : 0), 4, 7, '#c39bff').trait([[c * 5, 5, 1, 2], [c * 12, 6, 1, 1.7], [c * 17, 10, 2, 1.3], [c * 18, 17, 3, 0.8]], CORNE_PIERRE); s.boite(-3, 7, 0, 3, 7, 4, (x, y, z) => hasard(x, 4, z) < 0.3 ? null : '#e8ebe9'); s.trait([[-2, -4, 7, 1.4], [0, -10, 6, 0.8]], '#5f646b'); }, t, k + 'tete');
+  for (const [n, c] of [['brasG', 1], ['brasD', -1]]) e.piece(n, c * 11, 12, 0, s => s.boule(0, 0, 0, 3.6, 3.6, 3.6, roche).boite(-2, -9, -2, 2, -3, 2, roche).boite(-3, -15, -3, 3, -9, 3, (x, y, z) => Math.abs(x) === 3 && Math.abs(z) === 3 ? null : y === -12 && hasard(x, z) < 0.4 ? '#c39bff' : roche(x, y, z)), t, k + n);
+  for (const [n, c] of [['jambeG', 1], ['jambeD', -1]]) e.piece(n, c * 4, 10, 0, s => s.boite(-2, -7, -3, 2, 0, 3, roche).boite(-3, -10, -3, 3, -7, 4, mele('#4a4e55', '#3f434a')), null, k + n);
+  e.piece('queue', 0, 2, -6, s => s.trait([[0, 0, 0, 0.9], [0, -7, -2, 0.6]], '#6b7077'), t, k + 'queue'); e.arme = 'baton'; e.genre = 'bipede'; e.haut = 37 * 0.15; return e;
+};
 BETES.bourdon = () => {
   const e = new Etre(0.2), p = mele('#5f7a6c', '#4d655c', '#718b78'), m = mele('#b9803f', '#a06c33', '#c9924c');
   const t = e.piece('torse', 0, 0, 0, s => { s.boule(0, 1, 0, 5, 2.6, 11, p).boule(0, 3, 8, 3.6, 3.8, 3.2, p); const R = [9.2, 8.8, 8, 7.4, 7, 6.7, 6.5, 6.4, 6.3, 6.2, 6.1, 6, 5.9, 5.7, 5.3, 4.5, 3]; for (let y = 0; y < 17; y++) for (let x = -10; x <= 10; x++) for (let z = -12; z <= 8; z++) { const d = Math.hypot(x, z + 2); if (d < R[y] && (d > R[y] - 2 || y === 16)) s.poser(x, y + 3, z, y === 1 || y === 11 || y === 13 ? '#e3b04b' : y < 6 && hasard(x >> 1, y >> 1, z >> 1) < 0.22 ? '#5f9a86' : y > 13 && hasard(x, 3, z) < 0.4 ? C.mousse : hasard(x, y, z) < 0.12 ? '#8a5a2c' : '#a06c33'); }
@@ -388,6 +398,19 @@ export const DECOR = {
   passage: () => { const s = new Sculpture(), p = mele('#8b8f8a', '#7a7f7a', '#9a9e92'); for (const c of [-1, 1]) { s.trait([[c * 13, 0, 0, 4.2], [c * 12.5, 8, 0, 3.6], [c * 12, 18, 0, 3], [c * 11, 24, 0, 2.6]], p); for (let y = 6; y < 20; y += 5) s.boite(c * 12.5 - 1, y, 3, c * 12.5 + 1, y + 2, 4, '#7ff0d0'); s.trait([[c * 4, 28, 0, 1.8], [c * 13, 29, 0, 1.6], [c * 18, 33, 0, 1.2], [c * 18, 38, 0, 0.7]], C.corne); s.boule(c * 13, 1, 0, 5, 1.6, 4.4, C.mousse); } s.trait([[-13, 26, 0, 2.6], [0, 28, 0, 3], [13, 26, 0, 2.6]], p).boite(-1, 25, 2, 1, 30, 4, C.feuilleJ); return s.geometrie(0.16, 0.12); },
   clochette: v => { const s = new Sculpture(), m = v ? mele('#f0c04a', '#ffd97a', '#d99a2e') : mele('#5f7a6c', '#4f685e', '#6f8a78'); for (const x of [-6, 6]) s.boite(x, 0, -1, x, 14, 1, mele('#4f5d58', '#43504c')); s.boite(-7, 14, -1, 7, 15, 1, mele('#4f5d58', '#43504c')); s.trait([[0, 13, 0, 1], [0, 11, 0, 2], [0, 8, 0, 2.8], [0, 5, 0, 3.6]], m).boule(0, 4, 0, 4.4, 0.9, 4.4, m).boule(0, 2.6, 0, 1, 1, 1, v ? '#fff3b8' : '#3a4a44'); return s.geometrie(0.18, 0.1); },
   trappe: () => { const s = new Sculpture(), p = mele('#7c8a6a', '#6a7560', '#8a8f7c'); for (let x = -9; x <= 9; x++) for (let z = -9; z <= 9; z++) { const b = Math.max(Math.abs(x), Math.abs(z)); if (b > 6) s.boite(x, 0, z, x, b === 9 ? 1 : 3, z, p); else s.poser(x, 0, z, z > 2 ? '#2a3a3a' : '#0d1216'); } s.boite(-6, 0, 5, 6, 2, 6, p).boite(-6, 0, 3, 6, 1, 4, p); for (const x of [-8, 8]) s.boite(x, 3, -8, x, 9, -8, C.boisS).poser(x, 10, -8, '#7ff0d0'); return s.geometrie(0.16, 0.12); },
+  motte: () => new Sculpture().boule(0, 0, 0, 3, 1.2, 3, mele('#6d4a30', '#5a3a24', '#7d573a')).geometrie(0.12, 0.14),
+  fagot: () => { const s = new Sculpture(); for (const [y, z] of [[1, -2], [1, 0], [1, 2], [3, -1], [3, 1], [5, 0]]) s.boite(-6 + (y + z & 1), y, z, 6 - (z & 1), y, z, mele(C.bois, C.boisS, '#8a5c38')); s.boite(-1, 0, -2, 0, 6, -2, C.cuir).boite(-1, 6, -1, 0, 6, 1, C.cuir).boite(-1, 0, 3, 0, 5, 3, C.cuir); return s.geometrie(0.09, 0.14); },
+  pousse: () => { const s = new Sculpture(); s.boule(0, 0, 0, 3, 1.2, 3, mele('#6d4a30', '#5a3a24')).boite(0, 1, 0, 0, 5, 0, C.mousseC); for (const [x, y, z] of [[1, 4, 0], [2, 5, 0], [-1, 3, 0], [-2, 4, 0], [0, 6, 0], [0, 5, 1], [0, 6, 2]]) s.poser(x, y, z, '#a9c95a'); return s.geometrie(0.12, 0.14); },
+  planches: () => { const s = new Sculpture(); for (let k = -1; k <= 1; k++) s.boite(-11 + (k & 1) * 2, 1, k * 4 - 1, 11 - (k & 1), 1, k * 4 + 1, mele('#8a6a44', '#7a5c3a', '#9a7a50')); for (const x of [-7, 7]) s.boite(x, 0, -6, x + 1, 0, 6, C.boisS); return s.geometrie(0.13, 0.14); },
+  grelot: () => new Sculpture().boule(0, 3, 0, 2.8, 2.6, 2.8, mele('#f0c04a', '#d99a2e', '#ffd97a')).boite(-2, 2, 0, 2, 2, 0, C.nuit).boite(0, 1, -3, 0, 2, 3, C.nuit).boite(-1, 6, 0, 1, 7, 0, C.cuir).poser(0, 8, 0, C.cuir).geometrie(0.09, 0.14),
+  gourde: () => new Sculpture().boule(0, 3, 0, 3, 3.4, 2.6, mele('#a8623a', '#8f4f2c', '#b87248')).boite(-1, 7, -1, 1, 8, 1, C.cuir).poser(0, 9, 0, C.bois).boite(-3, 4, 0, 3, 4, 0, '#7ff0d0').boite(0, 4, -3, 0, 4, 3, '#7ff0d0').geometrie(0.1, 0.14),
+  /** Ohrdou, assis au pied de l'Escalier. v : 0 à bout de soif, 1 désaltéré, 2 endormi sous la neige. */
+  ohrdou: v => { const s = new Sculpture(), bas = v === 2 ? -3 : v ? 1 : -1, y0 = 18 + bas, m = v === 1 ? (x, y, z) => hasard(x, y, z) < 0.16 && y > 6 ? (hasard(z, x) < 0.5 ? C.mousse : C.mousseC) : roche(x, y, z) : roche, haut = v === 1 ? '#93ad4c' : '#e8ebe9';
+    s.boule(0, 5, 0, 8, 6, 7, m).boule(0, 12, -1, 9, 8, 6.4, m); for (const c of [-1, 1]) s.trait([[c * 4, 3, 3, 3], [c * 6, 3, 11, 2.6]], m).boite(c * 6 - 2, 0, 12, c * 6 + 2, 4, 14, (x, y, z) => y < 2 ? '#4a4e55' : m(x, y, z)).trait([[c * 9, 14, 0, 3], [c * 10, 8, 5, 2.4], [c * 5, 6, 10, 2.4]], m).trait([[c * 4, y0 + 4, 5, 2], [c * 12, y0 + 5, 5, 1.7], [c * 17, y0 + 9, 6, 1.3], [c * 18, y0 + 16, 7, 0.8]], CORNE_PIERRE);
+    s.boule(0, y0, 6, 5, 5, 5, m).boite(-3, y0 - 5, 10, 3, y0, 14, m); for (const c of [-1, 1]) s.boite(c * 3 - (c > 0 ? 0 : 1), y0 + 1, 11, c * 3 + (c > 0 ? 1 : 0), y0 + (v === 2 ? 1 : 2), 11, v === 2 ? '#3f434a' : v ? '#7ff0d0' : '#c39bff');
+    for (const c of [-1, 1]) s.poser(c * 2, y0 - 1, 14, '#2a2d33'); s.boite(-2, y0 - 4, 14, 2, y0 - 4, 14, '#2a2d33'); for (const [x, y, z] of [...s.cubes.values()]) if (y > 5 && !s.cubes.has(cle(x, y + 1, z)) && hasard(x, 9, z) < [0.4, 0.55, 0.92][v]) s.poser(x, y, z, haut); // neige ou mousse, sur tout ce qui regarde le ciel
+    if (v === 1) { for (const [x, z] of [[-9, 6], [10, 3], [-7, -7], [8, -6], [0, 17]]) s.boite(x, 0, z, x, 3, z, C.mousse).boite(x - 1, 4, z, x + 1, 4, z, C.seve).poser(x, 5, z, '#fff3b8'); s.boite(-4, 0, 15, 4, 0, 21, (x, y, z) => Math.hypot(x, z - 18) > 4 ? null : '#7fd0c4'); }
+    return s.geometrie(0.15, 0.16, true); },
   boisier: () => new Sculpture().boite(-6, 0, 0, 6, 0, 0, C.bois).boite(-6, 5, 0, 6, 5, 0, C.bois).boite(-5, 0, 0, -5, 7, 0, C.boisS).boite(5, 0, 0, 5, 7, 0, C.boisS).geometrie(0.16),
 };
 export function coeurTronc() { // le grand arbre, en cubes d'un demi-pas

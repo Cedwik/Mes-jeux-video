@@ -7,7 +7,7 @@ import { PAYS } from './faune.js';
 import { BETES } from './donnees.js';
 import { hasard } from './voxels.js';
 export const RANGS = [['Étranger', 0], ['Connu', 150], ['Bienvenu', 450], ['Ami', 1000], ['Chez vous', 2000]];
-export const CLANS = { drudar: { nom: 'Drudar', lieux: ['drudar'] }, halrouh: { nom: 'Halrouh', lieux: ['halrouh'] }, haltes: { nom: 'Les gens des haltes', lieux: ['chez_fougere', 'chez_merisier', 'chez_suie'] } };
+export const CLANS = { drudar: { nom: 'Drudar', lieux: ['drudar'] }, halrouh: { nom: 'Halrouh', lieux: ['halrouh'] }, haltes: { nom: 'Les gens des haltes', lieux: ['chez_fougere', 'chez_merisier', 'chez_suie'], aussi: ['chez_meule', 'chez_sphaigne', 'chez_genevrier', 'chez_quartz', 'chez_airelle', 'chez_lichen'] } }; // aussi : le même panneau, dans les haltes plus lointaines
 export const clanDe = qui => CLANS[GENS[qui]?.site] ? GENS[qui].site : 'haltes';
 const PAR_JOUR = 3, N_BETES = 6;
 /** c : { E(), J, U, V, objets, relais, connu(r), landes(), sousTerre(), sauver, son, gagnerXp, xpNiveau(), offrir(qualité), jour() } */
@@ -37,7 +37,7 @@ export function brancherRenom(c) {
     tuee(b) { for (const t of Object.values(taches())) if (t.e === 1 && t.g === 'tuer' && t.b === b.type && W.region(b.x, b.z).id === t.r && ++t.n >= N_BETES) fini(t); },
     maj() { for (const t of Object.values(taches())) if (t.e === 1 && t.g !== 'tuer') { const p = lieu(t); if (p && Math.hypot(p.x - c.J.x, p.z - c.J.z) < (t.g === 'voir' ? 26 : 9)) fini(t); } },
     installer() {
-      for (const r of c.relais()) { if (!Object.values(CLANS).some(k => k.lieux.includes(r.id))) continue; const [x, z] = W.pied(r.x - 3.2, r.z + 3.4); c.V.objet('panneau', x, z, { rot: 0.5, vif: true }); c.objets.push({ x: () => x, z: () => z, r: 2.6, verbe: () => 'Lire le panneau', quand: () => !c.sousTerre(), agir: () => R.ouvrir(Object.keys(CLANS).find(k => CLANS[k].lieux.includes(r.id))) }); }
+      for (const r of c.relais()) { const clan = Object.keys(CLANS).find(k => [...CLANS[k].lieux, ...(CLANS[k].aussi || [])].includes(r.id)); if (!clan) continue; const [x, z] = W.pied(r.x - 3.2, r.z + 3.4); c.V.objet('panneau', x, z, { rot: 0.5, vif: true }); c.objets.push({ x: () => x, z: () => z, r: 2.6, verbe: () => 'Lire le panneau', quand: () => !c.sousTerre(), agir: () => R.ouvrir(clan) }); }
     },
     /** Panneau d'un village : ses tâches, puis celles à se faire payer, d'où qu'elles viennent. */
     ouvrir(clan) {
