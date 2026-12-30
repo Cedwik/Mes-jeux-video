@@ -14,25 +14,26 @@ import { METIERS, MATIERES, RECETTES, brancherMetiers, suite, compte } from './m
 import * as D from './donjon.js';
 import * as VS from './sites-vue.js';
 import { FORMES, grandcorne, bete, animer, frapper } from './modeles.js';
-import { FICHES, ARMES, FINALES, INCANTATIONS, BETES, OBJETS, TALENTS, ENIGMES, LEXIQUE, PROLOGUE, NIVEAU_MAX, xpPour } from './donnees.js';
+import { FICHES, ARMES, FINALES, INCANTATIONS, BETES, OBJETS, rangSort, forceSort, ENIGMES, LEXIQUE, PROLOGUE, NIVEAU_MAX, xpPour } from './donnees.js';
+import { pageTalents, rendre } from './talents.js';
 import { EFFETS, poser, passer as ecouler, laver, somme, a as porteEffet } from './effets.js';
 import { QUALITES, PLACES, comparer, depouille, auSort, qualiteAuSort } from './butin.js';
 import { son, musique, reglerMuet, reglerTension } from './sons.js';
 
-const { $ } = U, VERSION = '1.4', CLE = 'grandcorne';
+const { $ } = U, VERSION = '1.5', CLE = 'grandcorne';
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), alea = (a, b) => a + Math.random() * (b - a);
 const ecart = (a, b) => { let d = (b - a) % 6.2832; if (d > Math.PI) d -= 6.2832; if (d < -Math.PI) d += 6.2832; return d; };
 const FEUILLES = ['#e0702a', '#f0ad3a', '#b93a26', '#93ad4c'], SEVE = ['#7ff0d0', '#bff7e6', '#2f9c84'], RONCE = ['#3b2f38', '#574553', '#d63a2f'], TERRE = ['#b08a58', '#77543a', '#8f918b'];
 
 // ---------- Partie ----------
-const neuve = () => ({ v: 1, etape: 0, niveau: 1, xp: 0, points: 0, talents: {}, sac: ['baton1', 'masse1', 'grande1', 'cape1', 'talisman1'], porte: { baton: 'baton1', cape: 'cape1', talisman: 'talisman1' }, baies: 3, glands: 0, fleurs: 0, crocs: 0, tues: 0, tisane: 0, silex: 0, ajonc: 0, sources: [false, false, false], vaincus: [], enigmes: [false, false, false], coffres: [], rochers: false, ponts: false, mots: [], aveu: false, fin: '', x: 80, z: 128.5, temps: 0 });
+const neuve = () => ({ v: 1, etape: 0, niveau: 1, xp: 0, points: 0, talents: {}, arbres: 2, sac: ['baton1', 'masse1', 'grande1', 'cape1', 'talisman1'], porte: { baton: 'baton1', cape: 'cape1', talisman: 'talisman1' }, baies: 3, glands: 0, fleurs: 0, crocs: 0, tues: 0, tisane: 0, silex: 0, ajonc: 0, sources: [false, false, false], vaincus: [], enigmes: [false, false, false], coffres: [], rochers: false, ponts: false, mots: [], aveu: false, fin: '', x: 80, z: 128.5, temps: 0 });
 export let E = neuve();
 const options = { muet: false, qualite: matchMedia('(pointer: coarse)').matches ? 1 : 2 };
 try { Object.assign(options, JSON.parse(localStorage.getItem(CLE + '-options') || '{}')); } catch { /* réglages indisponibles */ }
-const lire = () => { try { const p = JSON.parse(localStorage.getItem(CLE) || 'null'); return p?.v === 1 ? { ...neuve(), ...p, sac: [...new Set([...p.sac, 'masse1', 'grande1'])] } : null; } catch { return null; } };
+const lire = () => { try { const p = JSON.parse(localStorage.getItem(CLE) || 'null'); return p?.v === 1 ? { ...neuve(), ...rendre(p), sac: [...new Set([...p.sac, 'masse1', 'grande1'])] } : null; } catch { return null; } };
 let enJeu = false;
 let landes = null, sousTerre = false; // landes : { x, z, reperes, vers, quete, donjon, heros } quand on est dans les grandes landes
-const HEROS = ['niveau', 'xp', 'points', 'talents', 'sac', 'porte', 'baies', 'crocs', 'glands']; // ce que le druide emporte d'un pays à l'autre
+const HEROS = ['niveau', 'xp', 'points', 'talents', 'arbres', 'sac', 'porte', 'baies', 'crocs', 'glands']; // ce que le druide emporte d'un pays à l'autre
 const extraire = e => Object.fromEntries(HEROS.map(k => [k, e[k]]));
 function sauver() { if (!enJeu) return; if (landes) { if (!sousTerre) Object.assign(landes, { x: +J.x.toFixed(1), z: +J.z.toFixed(1) }); landes.heros = extraire(E); try { localStorage.setItem(CLE + '-landes', JSON.stringify(landes)); const v = lire(); if (v) localStorage.setItem(CLE, JSON.stringify({ ...v, ...landes.heros })); } catch { /* stockage indisponible */ } return; } E.x = +J.x.toFixed(1); E.z = +J.z.toFixed(1); try { localStorage.setItem(CLE, JSON.stringify(E)); } catch { /* stockage indisponible */ } }
 const garderOptions = () => { try { localStorage.setItem(CLE + '-options', JSON.stringify(options)); } catch { /* stockage indisponible */ } };
@@ -40,6 +41,7 @@ const garderOptions = () => { try { localStorage.setItem(CLE + '-options', JSON.
 /** Ajoute des mots d'ohram au carnet, et les annonce une seule fois. */
 function apprendre(...mots) { const n = mots.filter(m => !E.mots.includes(m)); if (!n.length) return; E.mots.push(...n); U.avis(`${n.length > 1 ? 'Mots appris' : 'Mot appris'} : ${n.join(', ')}`, true); }
 
+const SORT = Object.fromEntries(Object.values(FICHES).flatMap(f => f.sorts.map(s => [s.id, s]))), pui = id => forceSort(SORT[id], E.niveau);
 const tal = id => E.talents[id] || 0, bonus = k => Object.values(E.porte).reduce((s, id) => s + (OBJETS[id]?.[k] || 0), 0);
 const genreArme = () => OBJETS[E.porte.baton].arme;
 const formes = () => ['taureau', ...(E.etape >= 3 ? ['ours'] : []), ...(E.etape >= 4 ? ['lynx'] : [])];
@@ -98,7 +100,7 @@ export function blesser(b, n, { crit = Math.random() < critique(), son: bruit = 
   const blinde = b.d.dur && !(b.etourdi > 0), saigne = porteEffet(b, 'entaille'); if (blinde && direct && !(b.dit > E.temps)) { b.dit = E.temps + 5; U.chiffre(b.x, b.y + b.haut + 0.5, b.z, 'Carapace : assommez-le', 'info'); }
   const dos = direct && b.etat !== 'repos' && Math.abs(ecart(b.dir, Math.atan2(J.x - b.x, J.z - b.z))) > 2.1; if (dos) n *= 1.25;
   if (direct && J.effets.contretemps) { crit = true; n *= 1.3; delete J.effets.contretemps; }
-  n = Math.max(1, Math.round(n * alea(0.9, 1.1) * (crit ? 1.9 : 1) * (1 + somme(b, 'subit')) * (blinde ? b.d.dur : 1) * (saigne ? 1 + tal('griffe5') * 0.1 : 1))); b.pv -= n; b.eclair = 0.12; if (direct) { b.heurt = 1; J.cible = b; if (recul) repousser(b, recul); if (crit) figer(0.05); } b.vu = 6; if (bruit) son('touche');
+  n = Math.max(1, Math.round(n * alea(0.9, 1.1) * (crit ? 1.9 * (1 + 0.1 * tal('griffe11')) : 1) * (1 + somme(b, 'subit')) * (blinde ? b.d.dur : 1) * (saigne ? 1 + tal('griffe5') * 0.1 : 1))); b.pv -= n; b.eclair = 0.12; if (direct) { b.heurt = 1; J.cible = b; if (recul) repousser(b, recul); if (crit) { figer(0.05); if (tal('griffe12')) entrainer(); } } b.vu = 6; if (bruit) son('touche');
   U.chiffre(b.x, b.y + b.haut * 0.9, b.z, dos ? `${n} dans le dos` : n, crit ? 'crit' : dos ? 'dos' : ''); V.eclats(b.x, b.y + b.haut * 0.5, b.z, RONCE, crit ? 14 : 7, { force: 3.5 });
   if (direct && b.pv > 0) {
     if (crit && tal('griffe4') || don('sang') && Math.random() < 0.2) poser(b, 'entaille', { mal: force() * (0.12 + 0.1 * tal('griffe4')) });
@@ -120,12 +122,16 @@ function tuer(b) {
 }
 /** Une bête bien plus faible que vous n'apprend plus rien ; une plus forte rapporte un peu plus. */
 const ecartXp = b => { if (!landes || b.d.boss) return 1; const e = b.niveau - E.niveau; return e >= 0 ? 1 + Math.min(5, e) * 0.06 : e > -3 ? 1 : Math.max(0.05, 1.5 + e * 0.25); };
+/** Dans les landes on progresse deux fois moins vite que dans la vallée. */
+const RYTHME = 0.5;
 function gagnerXp(n) {
-  if (E.niveau >= NIVEAU_MAX) return; E.xp += n; U.chiffre(J.x, J.y + J.haut + 0.3, J.z, `+${n} exp.`, 'info');
-  while (E.niveau < NIVEAU_MAX && E.xp >= xpPour(E.niveau)) { E.xp -= xpPour(E.niveau); E.niveau++; E.points++; J.pv = pvMax(); son('niveau'); U.annoncer(`Niveau ${E.niveau}`, E.niveau === 4 ? 'Un point de talent, et un troisième sort pour chaque forme.' : 'Un point de talent à placer dans le carnet.'); V.eclats(J.x, J.y + 1, J.z, SEVE, 50, { force: 3, haut: 7, vie: 1.3, grav: 4 }); sauver(); }
+  if (E.niveau >= NIVEAU_MAX) return; if (landes) n = Math.max(1, Math.round(n * RYTHME)); E.xp += n; U.chiffre(J.x, J.y + J.haut + 0.3, J.z, `+${n} exp.`, 'info');
+  while (E.niveau < NIVEAU_MAX && E.xp >= xpPour(E.niveau)) { E.xp -= xpPour(E.niveau); E.niveau++; E.points++; J.pv = pvMax(); son('niveau'); U.annoncer(`Niveau ${E.niveau}`, ['Un point de talent', nouveautes()].filter(Boolean).join('. '), 4200); V.eclats(J.x, J.y + 1, J.z, SEVE, 50, { force: 3, haut: 7, vie: 1.3, grav: 4 }); sauver(); }
 }
+/** Ce que le niveau atteint apporte aux sorts des formes connues. */
+function nouveautes() { const l = formes().flatMap(f => FICHES[f].sorts).filter(s => s.rangs.includes(E.niveau)), neufs = l.filter(s => s.rangs[0] === E.niveau).map(s => s.nom), mieux = l.filter(s => s.rangs[0] !== E.niveau).map(s => s.nom); return [neufs.length && `Appris : ${neufs.join(', ')}`, mieux.length && `Améliorés : ${mieux.join(', ')}`].filter(Boolean).join('. '); }
 /** Pose un effet sur le héros et l'annonce au-dessus de lui. */
-function sentir(id, o) { if (poser(J, id, o)) U.chiffre(J.x, J.y + J.haut + 0.5, J.z, EFFETS[id].nom, EFFETS[id].bon ? 'soin' : 'recu'); }
+function sentir(id, o) { const pose = poser(J, id, o); if (tal('ecorce11') && J.effets[id] && !EFFETS[id].bon && !EFFETS[id].neutre) J.effets[id].t *= 1 - 0.2 * tal('ecorce11'); if (pose) U.chiffre(J.x, J.y + J.haut + 0.5, J.z, EFFETS[id].nom, EFFETS[id].bon ? 'soin' : 'recu'); }
 function vieilleSouche() { if (!tal('ecorce6') || porteEffet(J, 'souchelasse') || J.pv > pvMax() * 0.2) return false; J.pv = Math.max(1, J.pv); sentir('souche'); poser(J, 'souchelasse'); soigner(pvMax() * 0.2); son('ecorce'); V.eclats(J.x, J.y + 1.2, J.z, ['#8a5c38', '#5a3a24', '#93ad4c'], 40, { large: 2 }); return true; }
 /** Dégâts d'un effet qui dure : ni recul ni secousse. */
 function ronger(n) { if (J.mort) return; n = Math.max(1, Math.round(n * (1 + somme(J, 'subit')))); J.pv -= n; J.combat = Math.max(J.combat, 1.5); U.chiffre(J.x, J.y + J.haut, J.z, n, 'recu'); if (J.pv <= 0 && !vieilleSouche()) mourir(); }
@@ -142,6 +148,7 @@ export function rouler() {
   if (J.mort || J.roule || J.elan || J.saut || J.air || J.esquives < 1) { if (J.esquives < 1 && !J.roule) son('refus'); return; } J.esquives--; J.jeton++; J.rep = J.frappe = 0; modele.geste = null; J.pousse = null;
   const [x, z] = vouloir(), v = J.forme === 'lynx' ? 17 : 14.5; J.roule = { t: 0, d: 0.34, v, dir: Math.hypot(x, z) > 0.15 ? Math.atan2(x, z) : J.cible && !J.cible.mort ? Math.atan2(J.x - J.cible.x, J.z - J.cible.z) : J.dir + Math.PI }; son('roule'); V.eclats(J.x, J.y + 0.1, J.z, TERRE, 8, { force: 2.4, haut: 1.4 });
 }
+const delaiEsquive = () => 3.5 * (1 - 0.15 * tal('griffe9'));
 /** Vrai si le coup passe à côté. Au dernier moment, l'esquive donne l'avantage. */
 function esquive() {
   if (!J.roule && !(J.sauf > 0)) return false; U.chiffre(J.x, J.y + J.haut, J.z, 'Esquivé', 'info');
@@ -155,7 +162,7 @@ function couper(b, t = 0) {
 export function finir() {
   const n = J.entrain, f = J.forme; if (J.mort || J.elan || J.saut || J.air || J.roule || J.finale > 0) return; if (n < 3) { son('refus'); U.avis('Il faut trois points d\'entrain. Chaque coup porté en donne un.'); return; }
   const c = viser(f === 'taureau' ? 8 : f === 'ours' ? 6 : 6.5); if (!c && f === 'lynx') { son('refus'); U.avis('Aucune bête à portée'); return; } if (c) J.dir = Math.atan2(c.x - J.x, c.z - J.z);
-  J.entrain = 0; J.finale = 0.8; J.jeton++; const jeton = J.jeton, base = force() * n; son(FINALES[f].son); U.chiffre(J.x, J.y + J.haut + 0.5, J.z, FINALES[f].nom, 'info');
+  J.entrain = f === 'ours' && tal('ecorce12') ? 2 : 0; J.finale = 0.8; J.jeton++; const jeton = J.jeton, base = force() * n; son(FINALES[f].son); U.chiffre(J.x, J.y + J.haut + 0.5, J.z, FINALES[f].nom, 'info');
   if (f === 'lynx') { // tourne autour de la proie, une griffe à chaque passage
     J.rep = 0.62; J.sauf = 0.62; for (let i = 0; i < 5; i++) apres.push([i * 0.11, () => { if (c.mort || J.mort || J.jeton !== jeton) return; const a = Math.atan2(J.x - c.x, J.z - c.z) + 2.2, x = c.x + Math.sin(a) * (c.r + 1), z = c.z + Math.cos(a) * (c.r + 1); if (!M.estEau(x, z) && Math.abs(M.sol(x, z) - J.y) < 1.6 && !M.gene(x, z, 0.4)) { J.x = x; J.z = z; } J.dir = Math.atan2(c.x - J.x, c.z - J.z); modele.coup = 1; son('griffe'); V.trainee(J.x, J.y + 0.9, J.z, J.dir, 2.4, 1, i % 2 ? 1 : -1, '#7ff0d0'); blesser(c, base * 0.2 * (c.pv < c.pvMax * 0.35 ? 1.5 : 1), { son: false, recul: 0 }); }]); return;
   }
@@ -170,7 +177,7 @@ export function subir(n, de, effet) {
   if (J.mort || J.repit > 0 || J.saut) return; arreter(); n *= (1 - tal('ecorce1') * 0.08) * (J.forme === 'ours' ? 0.72 : 1) * (J.ecorce > 0 ? 0.4 : 1) * Math.max(0.2, 1 + somme(J, 'subit')); n = Math.max(1, Math.round(n * alea(0.9, 1.1)));
   if (J.effets.mousse) { const p = Math.min(n, J.mousse); J.mousse -= p; n -= p; U.chiffre(J.x, J.y + J.haut, J.z, `Mousse ${Math.round(p)}`, 'soin'); if (J.mousse <= 0) delete J.effets.mousse; if (n <= 0) { J.combat = 6; J.repit = 0.25; return; } }
   if (effet && Math.random() < effet[1]) sentir(effet[0], { mal: Math.max(1, n * 0.14) }); if (tal('ecorce4')) sentir('colere', { k: tal('ecorce4') }); if (don('mousse') && Math.random() < 0.15) manteau(0.12);
-  J.pv -= n; J.combat = 6; J.ombre = 0; J.eclair = 0.14; J.heurt = 1; J.repit = 0.25; if (J.forme === 'ours') J.jauge.ours = Math.min(100, J.jauge.ours + 9); son('mal'); V.vue.secousse = Math.min(1, V.vue.secousse + 0.4); U.chiffre(J.x, J.y + J.haut, J.z, n, 'recu'); if (!vieilleSouche() && J.pv <= 0) mourir();
+  J.pv -= n; J.combat = 6; J.ombre = 0; J.eclair = 0.14; J.heurt = 1; J.repit = 0.25; if (J.forme === 'ours') J.jauge.ours = Math.min(100, J.jauge.ours + 9 * (1 + 0.2 * tal('ecorce8'))); son('mal'); V.vue.secousse = Math.min(1, V.vue.secousse + 0.4); U.chiffre(J.x, J.y + J.haut, J.z, n, 'recu'); if (!vieilleSouche() && J.pv <= 0) mourir();
 }
 function manteau(part) { J.mousse = Math.round(pvMax() * part); sentir('mousse'); }
 function soigner(n) { const p = Math.min(pvMax() - J.pv, n * Math.max(0.2, 1 + bonus('soin') + somme(J, 'soin'))); J.pv += Math.max(0, p); return p; }
@@ -229,14 +236,14 @@ function melee(cible, k) {
 function avancer(b, portee, t) { if (!b || J.air) return; const d = dist(b, J) - b.r - Math.min(1.3, portee * 0.45); if (d > 0.15) J.pousse = { t, v: Math.min(2, d) / t, dir: Math.atan2(b.x - J.x, b.z - J.z) }; }
 export function attaquer() {
   if (J.rep > 0 || J.mort || J.elan || J.saut || J.roule) return; const a = FICHES[J.forme].attaque, cible = viser(a.portee + (J.forme === 'taureau' ? 0 : 1.8), J.forme === 'taureau' ? 9 : 2.4);
-  const k = J.ombre > 0 ? 3 : 1;
+  const k = (J.ombre > 0 ? 3 : 1), kf = 1 + 0.06 * tal({ taureau: 'seve7', ours: 'ecorce7', lynx: 'griffe7' }[J.forme]);
   if (J.forme === 'taureau') { const pres = viser(ARMES[genreArme()].coups[0].portee + 1.2); if (pres || !cible) { J.ombre = 0; return melee(pres, k); } } // de près ou sans cible, l'arme ; de loin, la fronde
   J.rep = a.recharge; modele.coup = 1; son(a.son); if (cible) J.dir = Math.atan2(cible.x - J.x, cible.z - J.z); J.ombre = 0; const jeton = J.jeton, i3 = J.temps - (J.dernierCoup ?? -9) < a.recharge + 0.4 ? ((J.suite || 0) + 1) % 3 : 0; J.suite = i3; J.dernierCoup = J.temps; if (J.forme !== 'taureau') avancer(cible, a.portee, 0.09);
-  if (J.forme === 'taureau') { const n = 1 + tal('seve3'); for (let i = 0; i < n; i++) apres.push([0.12 + i * 0.12, () => tirer({ x: J.x + Math.sin(J.dir), y: J.y + 1.7, z: J.z + Math.cos(J.dir), dir: J.dir, v: 17, cible, ami: true, n: force() * a.force * k * (i ? 0.4 : 1) })]); return; }
+  if (J.forme === 'taureau') { const n = 1 + tal('seve3'); for (let i = 0; i < n; i++) apres.push([0.12 + i * 0.12, () => tirer({ x: J.x + Math.sin(J.dir), y: J.y + 1.7, z: J.z + Math.cos(J.dir), dir: J.dir, v: 17, cible, ami: true, n: force() * a.force * k * kf * (i ? 0.4 : 1) })]); return; }
   apres.push([0.09, () => {
-    if (J.jeton !== jeton) return; let touches = 0; const gros = i3 === 2 && J.forme === 'ours'; if (i3 === 2) V.trainee(J.x, J.y + 1, J.z, J.dir, a.portee + 0.4, a.arc, 1); for (const b of visables(a.portee)) if (Math.abs(ecart(J.dir, Math.atan2(b.x - J.x, b.z - J.z))) < a.arc || dist(b, J) < b.r + 0.4) { if (gros) couper(b); blesser(b, force() * a.force * k * (i3 === 2 ? 1.45 : 1), { ...(k > 1 ? { crit: false } : {}), recul: gros ? 1 : 0.18 }); touches++; }
+    if (J.jeton !== jeton) return; let touches = 0; const gros = i3 === 2 && J.forme === 'ours'; if (i3 === 2) V.trainee(J.x, J.y + 1, J.z, J.dir, a.portee + 0.4, a.arc, 1); for (const b of visables(a.portee)) if (Math.abs(ecart(J.dir, Math.atan2(b.x - J.x, b.z - J.z))) < a.arc || dist(b, J) < b.r + 0.4) { if (gros) couper(b); blesser(b, force() * a.force * k * kf * (i3 === 2 ? 1.45 : 1), { ...(k > 1 ? { crit: false } : {}), recul: gros ? 1 : 0.18 }); touches++; }
     V.eclats(J.x + Math.sin(J.dir) * 1.6, J.y + 1, J.z + Math.cos(J.dir) * 1.6, ['#f1e7cd', '#fff'], 5, { taille: 0.09, vie: 0.3 });
-    if (touches) { touche(); if (gros) figer(0.05); } if (touches && J.forme === 'ours') { J.jauge.ours = Math.min(100, J.jauge.ours + 13 + touches * 3); J.combat = 6; if (tal('ecorce3')) soigner(pvMax() * 0.03); V.vue.secousse = Math.max(V.vue.secousse, 0.25); }
+    if (touches) { touche(); if (gros) figer(0.05); } if (touches && J.forme === 'ours') { J.jauge.ours = Math.min(100, J.jauge.ours + (13 + touches * 3) * (1 + 0.2 * tal('ecorce8'))); J.combat = 6; if (tal('ecorce3')) soigner(pvMax() * 0.03); V.vue.secousse = Math.max(V.vue.secousse, 0.25); }
   }]);
 }
 // ---------- Saut : deux cubes de haut, trois à quatre pas de long ----------
@@ -249,15 +256,21 @@ function atterrir(h) {
   J.y = h; son('pas'); V.eclats(J.x, J.y + 0.1, J.z, TERRE, 8, { force: 2.4, haut: 1.4 });
 }
 const SORTS = {
-  racines() { const c = viser(12) || { x: J.x + Math.sin(J.dir) * 4, z: J.z + Math.cos(J.dir) * 4 }, p = { x: c.x, z: c.z }, t = 3 + tal('seve2'); J.lancer = 0.5; for (const b of betes) if (!b.mort && dist(b, p) < 4 + b.r) { b.cloue = b.d.boss ? t * 0.5 : t; if (b.elan) b.elan = null; couper(b); blesser(b, force() * (0.7 + tal('seve2') * 0.5)); } for (let k = 0; k < 12; k++) { const a = k * 0.52, x = p.x + Math.cos(a) * 3, z = p.z + Math.sin(a) * 3; V.eclats(x, M.sol(x, z) + 0.2, z, ['#6d4a30', '#93ad4c', '#4c3323'], 5, { haut: 5, force: 1, vie: 0.9 }); } fugaces('racines', p, t); },
-  floraison() { J.lancer = 0.5; J.soin = 4; if (tal('seve5')) { laver(J, 1); manteau(0.12 * tal('seve5')); } },
-  pluie() { const c = viser(12) || { x: J.x + Math.sin(J.dir) * 4, z: J.z + Math.cos(J.dir) * 4 }; J.lancer = 0.6; for (let k = 0; k < 7; k++) apres.push([0.2 + k * 0.42, () => { for (let i = 0; i < 9; i++) V.eclats(c.x + alea(-3.5, 3.5), M.sol(c.x, c.z) + 6, c.z + alea(-3.5, 3.5), FEUILLES, 1, { force: 0.6, haut: -5, taille: 0.26, vie: 0.8 }); for (const b of betes) if (!b.mort && dist(b, c) < 4.2 + b.r) { if (tal('seve6')) { poser(b, 'engourdi'); soigner(pvMax() * 0.008); } blesser(b, force() * 0.62); } }]); },
+  racines() { const c = viser(12) || { x: J.x + Math.sin(J.dir) * 4, z: J.z + Math.cos(J.dir) * 4 }, p = { x: c.x, z: c.z }, t = 3 + tal('seve2'); J.lancer = 0.5; for (const b of betes) if (!b.mort && dist(b, p) < 4 + b.r) { b.cloue = b.d.boss ? t * 0.5 : t; if (b.elan) b.elan = null; couper(b); blesser(b, force() * (0.7 + tal('seve2') * 0.5) * pui('racines') * (1 + 0.12 * tal('seve10'))); } for (let k = 0; k < 12; k++) { const a = k * 0.52, x = p.x + Math.cos(a) * 3, z = p.z + Math.sin(a) * 3; V.eclats(x, M.sol(x, z) + 0.2, z, ['#6d4a30', '#93ad4c', '#4c3323'], 5, { haut: 5, force: 1, vie: 0.9 }); } fugaces('racines', p, t); },
+  floraison() { J.lancer = 0.5; J.soin = 4; J.fleur = pui('floraison') * (1 + 0.15 * tal('seve8')); if (tal('seve5')) { laver(J, 1); manteau(0.12 * tal('seve5')); } },
+  pluie() { const c = viser(12) || { x: J.x + Math.sin(J.dir) * 4, z: J.z + Math.cos(J.dir) * 4 }; J.lancer = 0.6; for (let k = 0; k < 7; k++) apres.push([0.2 + k * 0.42, () => { for (let i = 0; i < 9; i++) V.eclats(c.x + alea(-3.5, 3.5), M.sol(c.x, c.z) + 6, c.z + alea(-3.5, 3.5), FEUILLES, 1, { force: 0.6, haut: -5, taille: 0.26, vie: 0.8 }); for (const b of betes) if (!b.mort && dist(b, c) < 4.2 + b.r) { if (tal('seve6')) { poser(b, 'engourdi'); soigner(pvMax() * 0.008); } blesser(b, force() * 0.62 * pui('pluie') * (1 + 0.12 * tal('seve10'))); } }]); },
   charge() { const c = viser(9, 1.1); if (c) J.dir = Math.atan2(c.x - J.x, c.z - J.z); J.elan = { t: 0.48, dir: J.dir, v: 19, touches: new Set() }; J.jauge.ours = Math.min(100, J.jauge.ours + 25); },
-  ecorce() { J.ecorce = 5; V.eclats(J.x, J.y + 1.2, J.z, ['#8a5c38', '#5a3a24', '#93ad4c'], 26, { large: 2, force: 1.5 }); },
-  secousse() { modele.coup = 1; V.vue.secousse = 0.9; for (let k = 0; k < 16; k++) { const a = k * 0.393; V.eclats(J.x + Math.cos(a) * 3, J.y + 0.2, J.z + Math.sin(a) * 3, TERRE, 3, { haut: 5, force: 2, taille: 0.2 }); } for (const b of visables(5)) { if (tal('ecorce5')) poser(b, 'intimide'); couper(b, 2); blesser(b, force() * 1.9, { recul: 1.2 }); } briser(5); },
+  ecorce() { J.ecorce = 4.5 + rangSort(SORT.ecorce, E.niveau) * 0.5 + tal('ecorce9'); V.eclats(J.x, J.y + 1.2, J.z, ['#8a5c38', '#5a3a24', '#93ad4c'], 26, { large: 2, force: 1.5 }); },
+  secousse() { modele.coup = 1; V.vue.secousse = 0.9; for (let k = 0; k < 16; k++) { const a = k * 0.393; V.eclats(J.x + Math.cos(a) * 3, J.y + 0.2, J.z + Math.sin(a) * 3, TERRE, 3, { haut: 5, force: 2, taille: 0.2 }); } for (const b of visables(5)) { if (tal('ecorce5')) poser(b, 'intimide'); couper(b, 2); blesser(b, force() * 1.9 * pui('secousse') * (1 + 0.15 * tal('ecorce10')), { recul: 1.2 }); } briser(5); },
   bond() { const [x, z] = M.arriveeBond(J.x, J.z, J.dir, 7, (a, b) => E.etape < 6 && Math.hypot(a - 80, b - 78) < 18.5); J.saut = { t: 0, x0: J.x, z0: J.z, y0: M.sol(J.x, J.z), x, z, d: 0.26 + Math.hypot(x - J.x, z - J.z) * 0.035 }; },
-  ombre() { J.ombre = 6; for (const b of betes) if (b.etat === 'chasse' && !b.d.boss) b.etat = 'retour'; V.eclats(J.x, J.y + 1, J.z, ['#22302f', '#3d5552', '#574553'], 34, { large: 1.6, force: 2, grav: 1, vie: 1 }); },
-  lacerer() { const b = viser(3.4); if (!b) return 'Aucune bête à portée'; J.dir = Math.atan2(b.x - J.x, b.z - J.z); modele.coup = 1; const k = J.ombre > 0 ? 3 : 1; J.ombre = 0; poser(b, 'entaille', { mal: force() * 0.45 }); blesser(b, force() * 2 * k); },
+  ombre() { J.ombre = 5 + rangSort(SORT.ombre, E.niveau); for (const b of betes) if (b.etat === 'chasse' && !b.d.boss) b.etat = 'retour'; V.eclats(J.x, J.y + 1, J.z, ['#22302f', '#3d5552', '#574553'], 34, { large: 1.6, force: 2, grav: 1, vie: 1 }); },
+  lacerer() { const b = viser(3.4); if (!b) return 'Aucune bête à portée'; J.dir = Math.atan2(b.x - J.x, b.z - J.z); modele.coup = 1; const k = J.ombre > 0 ? 3 : 1; J.ombre = 0; const q = pui('lacerer') * (1 + 0.15 * tal('griffe10')); poser(b, 'entaille', { mal: force() * 0.45 * q }); blesser(b, force() * 2 * k * q); },
+  menthe() { const c = { x: J.x, z: J.z }, q = pui('menthe'); J.lancer = 0.5; fugaces('fougere', c, 6); for (let i = 0; i < 12; i++) apres.push([0.4 + i * 0.5, () => { for (let k = 0; k < 6; k++) { const a = Math.random() * 6.28, d = Math.sqrt(Math.random()) * 3.4; V.eclats(c.x + Math.cos(a) * d, M.sol(c.x, c.z) + 0.3, c.z + Math.sin(a) * d, ['#7ff0d0', '#a3c25a', '#d2f4ec'], 1, { force: 0.3, haut: 2, grav: 0.5, vie: 0.9 }); } if (!J.mort && dist(J, c) < 3.8) soulager(0.03 * q, i % 2); for (const b of betes) if (!b.mort && dist(b, c) < 3.8 + b.r) poser(b, 'engourdi'); }]); },
+  miel() { const q = pui('miel'); for (let i = 0; i < 6; i++) apres.push([0.3 + i, () => !J.mort && soulager(0.05 * q)]); V.eclats(J.x, J.y + 1.4, J.z, ['#a8641a', '#f0ad3a', '#5a3a24'], 24, { large: 1.6, force: 1.5 }); },
+  perchoir() {
+    const b = viser(10); if (!b) return 'Aucune bête à portée'; J.dir = Math.atan2(b.x - J.x, b.z - J.z); const [x, z] = M.arriveeBond(J.x, J.z, J.dir, Math.max(0.5, dist(b, J) - b.r - 1), (a, c) => E.etape < 6 && !landes && Math.hypot(a - 80, c - 78) < 18.5);
+    J.saut = { t: 0, x0: J.x, z0: J.z, y0: M.sol(J.x, J.z), x, z, d: 0.3 + Math.hypot(x - J.x, z - J.z) * 0.03, proie: b };
+  },
 };
 export function lancer(i) {
   const f = FICHES[J.forme], s = f.sorts[i]; if (!s || J.mort || J.elan || J.saut || J.air) return;
@@ -265,8 +278,10 @@ export function lancer(i) {
   const offert = !!J.effets.montee; if (J.roule) return;
   if (s.niveau > E.niveau) return non(`${s.nom} s'apprend au niveau ${s.niveau}`); if (J.rech[s.id] > 0 && !offert) return; if (!offert && J.jauge[J.forme] < s.cout) return non(`Pas assez de ${f.jauge.toLowerCase()}`);
   const refus = SORTS[s.id](); if (refus) return non(refus);
-  if (offert) delete J.effets.montee; else J.jauge[J.forme] -= s.cout; J.rech[s.id] = s.recharge * (s.id === 'ombre' ? 1 - tal('griffe2') * 0.2 : 1); son({ floraison: 'soin', lacerer: 'griffe' }[s.id] || s.id);
+  if (offert) delete J.effets.montee; else J.jauge[J.forme] -= s.cout; J.rech[s.id] = s.recharge * (s.id === 'ombre' ? 1 - tal('griffe2') * 0.2 : J.forme === 'taureau' ? 1 - tal('seve11') * 0.08 : 1); if (tal('seve12') && J.forme === 'taureau' && !offert && Math.random() < 0.25) { sentir('montee'); son('pret'); } son({ floraison: 'soin', lacerer: 'griffe', menthe: 'soin', miel: 'soin', perchoir: 'bond' }[s.id] || s.id);
 }
+/** Une bouffée de soin, avec son chiffre de temps en temps. */
+function soulager(part, muet) { const n = soigner(pvMax() * part); if (n > 0.5 && !muet) U.chiffre(J.x, J.y + J.haut, J.z, `+${Math.round(n)}`, 'soin'); }
 function manger() { if (J.mort || J.rech.baie > 0) return; if (!E.baies) { son('refus'); U.avis('Plus de baies. Les buissons rouges en donnent.'); return; } if (J.pv >= pvMax()) return; E.baies--; J.rech.baie = 9; const n = soigner(pvMax() * 0.35); son('soin'); U.chiffre(J.x, J.y + J.haut, J.z, `+${Math.round(n)}`, 'soin'); }
 const passagers = [];
 function fugaces(nom, p, t) { for (let k = 0; k < 6; k++) { const a = k * 1.047, x = p.x + Math.cos(a) * 1.9, z = p.z + Math.sin(a) * 1.9; const m = V.objet('fougere', x, z, { taille: 1.7, rot: a }); passagers.push({ m, t }); } }
@@ -609,18 +624,21 @@ function carteLandes() {
       h('p', { style: 'margin-top:14px' }, 'À copier dans la conversation pour y placer villages et donjons :'), h('textarea', { className: 'liste', readOnly: true, value: texte, onclick: e => e.target.select() })] : [])];
 }
 export function commencerLandes() {
-  let g = null; try { g = JSON.parse(localStorage.getItem(CLE + '-landes') || 'null'); } catch { /* stockage indisponible */ }
+  let g = null; try { g = JSON.parse(localStorage.getItem(CLE + '-landes') || 'null'); if (g?.heros) g.heros = rendre(g.heros); } catch { /* stockage indisponible */ }
   const vallee = lire(), rang = q => q ? q.niveau * 1e5 + q.xp : -1, h0 = rang(g?.heros) > rang(vallee) ? g.heros : vallee || { niveau: 4, points: 3 }; // le druide le plus avancé
   E = { ...neuve(), mots: vallee?.mots || [], ...extraire({ ...neuve(), ...h0 }), etape: 5, silex: 2, ajonc: 3 }; if (E.niveau < 4) { E.points += 4 - E.niveau; E.niveau = 4; E.xp = 0; }
   E.sac = [...new Set([...E.sac, ...[...(vallee?.sac || []), ...(g?.heros?.sac || [])].filter(id => id[0] !== '~')])]; landes = { reperes: [], vers: null, quete: 0, libres: [], butins: [], vus: [], lus: [], coffres: [], cueilli: {}, halte: null, quetes: {}, faites: [], suivie: null, metiers: {}, reserve: {}, produits: {}, recolte: {}, ...g, donjon: { pierres: [false, false, false], vaincu: false, coffre: false, ...g?.donjon } };
   gens.length = objets.length = rochers.length = 0; // ceux de la vallée ont leurs propres cases
   imageLandes.src = 'carte-landes.webp'; M.changerDePays(W.terrain); V.vallee.visible = false; [J.x, J.z] = g?.x ? W.pied(g.x, g.z) : W.DEPART; J.y = M.sol(J.x, J.z); J.dir = Math.PI / 2; J.pv = pvMax(); VL.ouvrir(); VL.suivre(J.x, J.z, true); VS.batir(id => landes.coffres.includes(id)); peuplerLandes(); habiller(); refaireVisage(); definirPages();
-  Object.assign(V.vue, { angle: -Math.PI / 2, pente: 0.3, dist: innerWidth < innerHeight ? 20 : 17 }); V.recaler(); $('accueil').hidden = true; $('hud').hidden = false; enJeu = true; son('quete'); U.annoncer('Rouhdar, les grandes landes', 'La grand-route mène à l\'autre bout en 30 minutes de marche.', 5200); sauver();
+  Object.assign(V.vue, { angle: -Math.PI / 2, pente: 0.3, dist: innerWidth < innerHeight ? 20 : 17 }); V.recaler(); $('accueil').hidden = true; $('hud').hidden = false; enJeu = true; son('quete'); U.annoncer('Rouhdar, les grandes landes', 'La grand-route mène à l\'autre bout en 30 minutes de marche.', 5200); prevenir(h0.rendus); sauver();
 }
 
 // ---------- Carnet ----------
+/** Les arbres ont changé : on rend les points, et on le dit. */
+function prevenir(n) { if (n && E.points) apres.push([6, () => U.avis(`Nouveaux arbres de talents : vos ${E.points} points sont à replacer dans le carnet`, true)]); delete E.rendus; }
 function definirPages() {
-  if (landes) return U.definirPages([['Quêtes', quetesLandes], ['Druide', () => druide()], ['Sac', () => sac()], ['Carte', carteLandes], ['Métiers', pageMetiers], ['Aide', () => aide()]]);
+  const talents = () => pageTalents({ E, combat: J.combat > 0, refaire: () => { son('page'); U.rafraichir(); }, apprendre: id => { E.talents[id] = tal(id) + 1; E.points--; son('objet'); sauver(); U.rafraichir(); }, reprendre: () => { E.points += Object.values(E.talents).reduce((s, n) => s + n, 0); E.talents = {}; J.pv = Math.min(J.pv, pvMax()); son('page'); sauver(); U.rafraichir(); } });
+  if (landes) return U.definirPages([['Quêtes', quetesLandes], ['Talents', talents], ['Druide', () => druide()], ['Sac', () => sac()], ['Carte', carteLandes], ['Métiers', pageMetiers], ['Aide', () => aide()]]);
   const quetes = () => {
     const [t, x] = but(), l = [];
     if (E.tisane) l.push(['Cinq fleurs de sève', E.tisane === 2 ? 'Tisane a de quoi soigner tout le monde.' : `Pour Tisane, dans le bois à l'ouest : ${Math.min(5, E.fleurs)} sur 5.`, E.tisane === 2]);
@@ -630,9 +648,7 @@ function definirPages() {
     return [h('h2', {}, t), h('p', {}, x), h('h3', {}, 'À côté'), ...l.map(([a, b, f]) => h('div', { className: 'ligne' + (f ? ' fait' : '') }, h('div', {}, h('b', {}, a), h('span', {}, b)))), l.length < 4 && h('p', { style: 'margin-top:14px' }, 'Des habitants du village ont encore quelque chose à vous demander.')].filter(Boolean);
   };
   function druide() { return [h('h2', {}, `Druide de niveau ${E.niveau}`), h('div', { className: 'fiches' }, ...[['Vie', pvMax()], ['Force', Math.round(force())], ['Coups critiques', Math.round(critique() * 100) + ' %'], ['Expérience', E.niveau >= NIVEAU_MAX ? 'au plus haut' : `${E.xp} sur ${xpPour(E.niveau)}`]].map(([a, b]) => h('span', {}, a + ' ', h('b', {}, String(b))))),
-    h('h3', {}, E.points ? `Talents : ${E.points} point${E.points > 1 ? 's' : ''} à placer` : 'Talents'), h('div', { className: 'branches' }, ...TALENTS.map(b => h('div', {}, h('b', {}, b.branche), ...b.l.map((t, i) => { const n = tal(t.id), ouvert = i === 0 || tal(b.l[i - 1].id) > 0; return h('div', { className: 'ligne' }, h('div', {}, h('b', {}, `${t.nom} ${n}/${t.max}`), h('span', {}, t.texte)), h('button', { type: 'button', className: 'petit', disabled: !E.points || n >= t.max || !ouvert, onclick: () => { E.talents[t.id] = n + 1; E.points--; son('objet'); sauver(); U.rafraichir(); } }, n >= t.max ? 'Acquis' : ouvert ? 'Apprendre' : 'Verrouillé')); })))),
-    Object.keys(E.talents).length > 0 && h('div', { className: 'ligne' }, h('div', {}, h('b', {}, 'Tout reprendre'), h('span', {}, 'Rend tous vos points de talent, pour essayer autre chose.')), h('button', { type: 'button', className: 'petit calme', disabled: J.combat > 0, onclick: () => { E.points += Object.values(E.talents).reduce((s, n) => s + n, 0); E.talents = {}; J.pv = Math.min(J.pv, pvMax()); son('page'); sauver(); U.rafraichir(); } }, 'Reprendre')),
-    h('h3', {}, 'Sorts'), ...formes().flatMap(f => FICHES[f].sorts.map(s => h('div', { className: 'ligne' }, h('img', { src: U.icone(s.icone), alt: '' }), h('div', {}, h('b', {}, `${s.nom} (${FICHES[f].nom.toLowerCase()}${s.niveau ? ', niveau ' + s.niveau : ''})`), h('span', {}, s.texte))))),
+    h('h3', {}, 'Sorts'), ...formes().flatMap(f => FICHES[f].sorts.map(s => h('div', { className: 'ligne' }, h('img', { src: U.icone(s.icone), alt: '' }), h('div', {}, h('b', {}, `${s.nom} (${FICHES[f].nom.toLowerCase()}), ${rangSort(s, E.niveau) ? 'rang ' + rangSort(s, E.niveau) + ' sur ' + s.rangs.length : 'à apprendre'}`), h('span', {}, s.texte, ' ', s.rangs.find(r => r > E.niveau) ? `${rangSort(s, E.niveau) ? 'Rang suivant' : 'S\'apprend'} au niveau ${s.rangs.find(r => r > E.niveau)}.` : 'Au plus haut.'))))),
     ...[['Bons effets', e => e.bon && !e.bete], ['Mauvais effets', e => !e.bon && !e.bete && !e.neutre], ['Effets sur les bêtes', e => e.bete]].flatMap(([t, f]) => [h('h3', {}, t), ...(t === 'Mauvais effets' ? [h('p', {}, 'Sauter dans l\'eau les emporte tous.')] : []), ...Object.values(EFFETS).filter(f).map(e => h('div', { className: 'ligne' }, h('img', { src: U.icone(e.icone), alt: '' }), h('div', {}, h('b', {}, e.nom), h('span', {}, e.texte))))])].filter(Boolean); }
   function sac() {
     const agir = f => () => { f(); son('objet'); sauver(); U.rafraichir(); }, image = o => h('img', { src: U.icone(o.arme ? ARMES[o.arme].icone : o.place), alt: '' }), ligne = (id, o, texte, ...boutons) => { const d = h('div', { className: 'ligne objet' }, image(o), h('div', {}, h('b', {}, o.nom), h('span', {}, texte), ...boutons.splice(0, 1).filter(Boolean)), ...boutons); d.style.setProperty('--q', o.q != null ? QUALITES[o.q].c : '#f1e7cd'); return d; };
@@ -650,7 +666,7 @@ function definirPages() {
     h('div', { className: 'ligne' }, h('div', {}, h('b', {}, landes ? 'Revenir au départ' : 'Revenir au village'), h('span', {}, landes ? 'Au bout ouest de la grand-route, ou hors du donjon.' : 'Si vous êtes bloqué. Rien n\'est perdu.')), h('button', { type: 'button', className: 'petit calme', disabled: J.combat > 0 || !!J.mort, onclick: () => { U.fermerCarnet(); if (landes) voyager(...W.DEPART); else revenir([80, 128.5]); } }, 'Rentrer')),
     h('div', { className: 'ligne' }, h('div', {}, h('b', {}, 'Retour à l\'accueil'), h('span', {}, landes ? 'Pour reprendre l\'histoire dans la vallée.' : 'La partie est gardée.')), h('button', { type: 'button', className: 'petit calme', onclick: () => { sauver(); enJeu = false; location.reload(); } }, 'Quitter')),
     h('p', { style: 'margin-top:16px' }, `Grandcorne ${VERSION}, 30 décembre 2026. La partie se garde toute seule dans ce navigateur.`)]; }
-  U.definirPages([['Quêtes', quetes], ['Druide', druide], ['Sac', sac], ['Carte', carte], ['Langue', langue], ['Aide', aide]]);
+  U.definirPages([['Quêtes', quetes], ['Talents', talents], ['Druide', druide], ['Sac', sac], ['Carte', carte], ['Langue', langue], ['Aide', aide]]);
 }
 
 // ---------- Commandes ----------
@@ -695,14 +711,14 @@ function brancher() {
     { id: 'finale', classe: 'finale', touche: U.lettres.KeyF, debut: () => !bloque() && finir() },
     { id: 'esquive', classe: 'esquive', touche: 'V', debut: () => !bloque() && rouler() },
     { id: 'saut', classe: 'saut', touche: 'Espace', debut: () => !bloque() && sauter() },
-    ...[0, 1, 2].map(i => ({ id: 's' + i, touche: String(i + 1), debut: () => !bloque() && lancer(i) })), { id: 'baie', classe: 'baie', touche: '4', debut: () => !bloque() && manger() },
+    ...[0, 1, 2].map(i => ({ id: 's' + i, touche: String(i + 1), debut: () => !bloque() && lancer(i) })), { id: 'baie', classe: 'baie', touche: '4', debut: () => !bloque() && manger() }, { id: 's3', classe: 's3', touche: '5', debut: () => !bloque() && lancer(3) },
   ]);
-  $('agir').onclick = agir; $('ouvrir').onclick = () => enJeu && U.ouvrirCarnet(E.points ? 1 : 0); $('quete').onclick = () => enJeu && U.ouvrirCarnet(0); $('mini').style.pointerEvents = 'auto'; $('mini').onclick = () => enJeu && U.ouvrirCarnet(3);
+  $('agir').onclick = agir; $('ouvrir').onclick = () => enJeu && U.ouvrirCarnet(E.points ? 1 : 0); $('quete').onclick = () => enJeu && U.ouvrirCarnet(0); $('mini').style.pointerEvents = 'auto'; $('mini').onclick = () => enJeu && U.ouvrirCarnet(4);
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return; const c = e.code; if (U.enDialogue()) { const n = +c.replace('Digit', '') - 1, b = $('d-choix').children[n]; if (b && !e.repeat) b.click(); return; }
     if (c === 'Escape' || c === 'KeyC') { if (e.repeat || !enJeu) return; if (U.carnetOuvert()) U.fermerCarnet(); else U.ouvrirCarnet(E.points ? 1 : 0); return; }
     if (bloque()) return; if (e.pointerType !== 'touch') tactile(false); touches.add(c); if (/^Arrow|Space/.test(c)) e.preventDefault(); if (e.repeat) return; if (c === 'Space') sauter(); if (c === 'KeyV') rouler(); if (c === 'Tab') { e.preventDefault(); viserSuivante(); } if (DIR[c]) { const t = performance.now(); if (pasde?.c === c && t - pasde.t < 260) { rouler(); pasde = null; } else pasde = { c, t }; }
-    if (/^Digit[123]$/.test(c)) lancer(+c[5] - 1); if (c === 'Digit4') manger(); if (c === 'KeyQ') changer('ours'); if (c === 'KeyE') changer('lynx'); if (c === 'KeyF' || c === 'Enter') { e.preventDefault(); if (proche) agir(); else finir(); }
+    if (/^Digit[123]$/.test(c)) lancer(+c[5] - 1); if (c === 'Digit5') lancer(3); if (c === 'Digit4') manger(); if (c === 'KeyQ') changer('ours'); if (c === 'KeyE') changer('lynx'); if (c === 'KeyF' || c === 'Enter') { e.preventDefault(); if (proche) agir(); else finir(); }
   });
   addEventListener('keyup', e => touches.delete(e.code)); addEventListener('blur', () => { touches.clear(); tape = false; coup = 0; regard.id = pince.id = null; lacherManche(); });
   const s = $('scene');
@@ -748,11 +764,13 @@ export const pilote = { x: 0, z: 0, tape: false, actif: false }; // commandes de
 export function maj(dt) {
   E.temps += dt; J.temps += dt; for (let i = apres.length - 1; i >= 0; i--) { apres[i][0] -= dt; if (apres[i][0] <= 0) apres.splice(i, 1)[0][1](); }
   const f = FICHES[J.forme]; for (const k in J.rech) J.rech[k] = Math.max(0, J.rech[k] - dt); for (const k of ['rep', 'frappe', 'lancer', 'ecorce', 'ombre', 'combat', 'repit', 'eclair', 'veutSauter', 'reposSaut']) J[k] = Math.max(0, (J[k] || 0) - dt);
-  ecouler(J, dt, ronger); const v = Math.max(0.1, 1 + bonus('regen') + somme(J, 'regen')); J.jauge.taureau = Math.min(100, J.jauge.taureau + dt * 7 * v * (1 + tal('seve1') * 0.25)); J.jauge.lynx = Math.min(100, J.jauge.lynx + dt * 15 * v); if (!J.combat) J.jauge.ours = Math.max(J.forme === 'ours' ? 20 : 0, J.jauge.ours - dt * 4);
-  if (J.soin > 0 && !J.mort) { const a = Math.ceil(J.soin); J.soin -= dt; soigner(pvMax() * 0.1 * dt); if (Math.ceil(J.soin) < a) { U.chiffre(J.x, J.y + J.haut, J.z, `+${Math.round(pvMax() * 0.1 * (1 + bonus('soin')))}`, 'soin'); V.eclats(J.x, J.y + 1, J.z, ['#a6f0a0', '#dd92bd', '#7ff0d0'], 8, { grav: -1, haut: 2, force: 1, large: 1.4 }); } }
-  if (J.mort) J.mort += dt; else if (!J.combat) J.pv = Math.min(pvMax(), J.pv + pvMax() * 0.045 * dt);
+  // Vie et sève remontent toujours : un filet en combat, puis de plus en plus vite pendant les huit premières secondes de calme
+  ecouler(J, dt, ronger); J.calme = J.combat > 0 || J.mort ? 0 : Math.min(8, (J.calme || 0) + dt); const v = Math.max(0.1, 1 + bonus('regen') + somme(J, 'regen')), repos = J.calme / 8, rosee = 1 + 0.3 * tal('seve9');
+  J.jauge.taureau = Math.min(100, J.jauge.taureau + dt * (J.combat > 0 ? 4 : 4 + repos * 5) * v * rosee * (1 + tal('seve1') * 0.25)); J.jauge.lynx = Math.min(100, J.jauge.lynx + dt * 13 * v * (1 + 0.2 * tal('griffe8'))); if (!J.combat) J.jauge.ours = Math.max(J.forme === 'ours' ? 20 : 0, J.jauge.ours - dt * 4);
+  if (J.soin > 0 && !J.mort) { const a = Math.ceil(J.soin); J.soin -= dt; soigner(pvMax() * 0.1 * (J.fleur || 1) * dt); if (Math.ceil(J.soin) < a) { U.chiffre(J.x, J.y + J.haut, J.z, `+${Math.round(pvMax() * 0.1 * (J.fleur || 1) * (1 + bonus('soin')))}`, 'soin'); V.eclats(J.x, J.y + 1, J.z, ['#a6f0a0', '#dd92bd', '#7ff0d0'], 8, { grav: -1, haut: 2, force: 1, large: 1.4 }); } }
+  if (J.mort) J.mort += dt; else J.pv = Math.min(Math.max(J.pv, pvMax()), J.pv + pvMax() * (J.combat > 0 ? 0.004 : 0.012 + repos * 0.023) * rosee * dt);
   // déplacement
-  let mx = 0, mz = 0; J.sauf = Math.max(0, (J.sauf || 0) - dt); J.repos9 = Math.max(0, (J.repos9 || 0) - dt); J.finale = Math.max(0, (J.finale || 0) - dt); J.heurt = Math.max(0, (J.heurt || 0) - dt * 6); if (J.esquives < 2 && (J.retour += dt) >= 3.5) { J.esquives++; J.retour = 0; } if (J.entrain && !J.combat && (J.oubli = (J.oubli || 9) - dt) < 0) { J.entrain--; J.oubli = 1.5; }
+  let mx = 0, mz = 0; J.sauf = Math.max(0, (J.sauf || 0) - dt); J.repos9 = Math.max(0, (J.repos9 || 0) - dt); J.finale = Math.max(0, (J.finale || 0) - dt); J.heurt = Math.max(0, (J.heurt || 0) - dt * 6); if (J.esquives < 2 && (J.retour += dt) >= delaiEsquive()) { J.esquives++; J.retour = 0; } if (J.entrain && !J.combat && (J.oubli = (J.oubli || 9) - dt) < 0) { J.entrain--; J.oubli = 1.5; }
   if (J.cible && (J.cible.mort || J.cible.etat === 'retour' || dist(J.cible, J) > 20)) J.cible = null;
   if (!J.mort && !bloque()) {
     [mx, mz] = vouloir(); if (visite) { if (Math.hypot(mx, mz) > 0.15) visite = null; else [mx, mz] = approcher(dt); }
@@ -763,13 +781,13 @@ export function maj(dt) {
   let l = Math.hypot(mx, mz); if (l < 0.15) l = 0; else { mx /= l; mz /= l; l = Math.min(1, l); }
   if (J.elan) {
     const e = J.elan; e.t -= dt; const bouge = M.bouger(J, Math.sin(e.dir) * e.v * dt, Math.cos(e.dir) * e.v * dt, J.r); J.vitesse = 14; V.eclats(J.x, J.y + 0.3, J.z, TERRE, 2, { force: 1.5, haut: 2.5 });
-    for (const b of visables(1.6)) if (!e.touches.has(b)) { e.touches.add(b); couper(b, 1.8); blesser(b, force() * 1.5, { recul: 0.8 }); entrainer(); if (!b.mort) { V.vue.secousse = Math.max(V.vue.secousse, 0.5); } }
+    for (const b of visables(1.6)) if (!e.touches.has(b)) { e.touches.add(b); couper(b, 1.8); blesser(b, force() * 1.5 * pui('charge') * (1 + 0.15 * tal('ecorce10')), { recul: 0.8 }); entrainer(); if (!b.mort) { V.vue.secousse = Math.max(V.vue.secousse, 0.5); } }
     briser(3); if (e.t <= 0 || !bouge) J.elan = null;
   } else if (J.roule) {
     const r = J.roule; r.t += dt; M.bouger(J, Math.sin(r.dir) * r.v * dt * (1.25 - r.t / r.d * 0.5), Math.cos(r.dir) * r.v * dt * (1.25 - r.t / r.d * 0.5), J.r); J.dir += ecart(J.dir, r.dir) * Math.min(1, dt * 30); J.vitesse = 9; if (r.t >= r.d) { J.roule = null; J.sauf = 0.05; V.eclats(J.x, J.y + 0.1, J.z, TERRE, 5, { force: 1.6, haut: 1.2 }); }
   } else if (J.saut) {
     const s = J.saut; s.t += dt; const k = Math.min(1, s.t / s.d); J.x = s.x0 + (s.x - s.x0) * k; J.z = s.z0 + (s.z - s.z0) * k; J.vitesse = 3; const y1 = M.sol(s.x, s.z); J.y = s.y0 + (y1 - s.y0) * k + Math.sin(k * Math.PI) * 2.2;
-    if (k >= 1) { J.saut = null; J.y = y1; J.repit = 0.15; const m = (J.ombre > 0 ? 3 : 1) * (1 + tal('griffe3')); let t = 0; for (const b of visables(2.2)) { blesser(b, force() * 1.2 * m); t = 1; } if (t) J.ombre = 0; V.eclats(J.x, J.y + 0.1, J.z, FEUILLES, 10, { force: 4, haut: 2 }); }
+    if (k >= 1) { J.saut = null; J.y = y1; J.repit = 0.15; const m = (J.ombre > 0 ? 3 : 1) * (1 + tal('griffe3')); let t = 0; for (const b of visables(2.2)) { blesser(b, force() * 1.2 * m * pui(s.proie ? 'perchoir' : 'bond')); t = 1; } if (s.proie && !s.proie.mort && dist(s.proie, J) < s.proie.r + 3) { couper(s.proie, 1.5); entrainer(2); } if (t) J.ombre = 0; V.eclats(J.x, J.y + 0.1, J.z, FEUILLES, 10, { force: 4, haut: 2 }); }
   } else {
     const vit = f.vitesse * (1 + bonus('vitesse') + (J.forme === 'lynx' ? tal('griffe2') * 0.08 : 0)) * Math.max(0.25, 1 + somme(J, 'vitesse')) * (J.lancer > 0 ? 0.35 : 1) * (J.frappe > 0 && genreArme() === 'deuxmains' ? 0.55 : 1) * (J.rep > 0 && J.forme !== 'lynx' ? 0.8 : 1) * l, ox = J.x, oz = J.z;
     if (l) { if (J.frappe <= 0 && J.rep <= f.attaque.recharge * 0.5) J.dir += ecart(J.dir, Math.atan2(mx, mz)) * Math.min(1, dt * 13); if (J.air) M.voler(J, mx * vit * dt, mz * vit * dt, J.r, J.y, rochers.length ? M.creuxDuBois : undefined); else M.bouger(J, mx * vit * dt, mz * vit * dt, J.r); }
@@ -807,9 +825,9 @@ let mini = 0;
 function afficher(dt) {
   const f = FICHES[J.forme]; U.montrerEtat({ nom: `${f.nom}, niveau ${E.niveau}`, visage: visages[J.forme], forme: J.forme, pv: J.pv, pvMax: pvMax(), jauge: J.jauge[J.forme], nomJauge: f.jauge, xp: E.niveau >= NIVEAU_MAX ? 1 : E.xp / xpPour(E.niveau), points: E.points });
   const [t, x, b] = but(); U.montrerQuete(t, x); const ouvertes = formes(); for (const k of ['taureau', 'ours', 'lynx']) U.montrerAction(k, { image: visages[k], nom: FICHES[k].nom, actif: J.forme === k, cache: !ouvertes.includes(k) || ouvertes.length === 1 });
-  const arme = J.forme === 'taureau' && (viser(3.4) || !viser(f.attaque.portee)) ? ARMES[genreArme()] : f.attaque; U.montrerAction('saut', { image: U.icone('saut'), nom: 'Sauter' }); U.montrerAction('attaque', { image: U.icone(arme.icone), nom: arme.nom }); f.sorts.forEach((s, i) => U.montrerAction('s' + i, { image: U.icone(s.icone), nom: s.nom, reste: J.rech[s.id] || 0, total: s.recharge, manque: J.jauge[J.forme] < s.cout && !J.effets.montee, verrou: s.niveau > E.niveau, brille: !!J.effets.montee && !(s.niveau > E.niveau) })); U.montrerAction('baie', { image: U.icone('baie'), nom: 'Manger des baies', reste: J.rech.baie || 0, total: 9, manque: !E.baies, nombre: String(E.baies) });
+  const arme = J.forme === 'taureau' && (viser(3.4) || !viser(f.attaque.portee)) ? ARMES[genreArme()] : f.attaque; U.montrerAction('saut', { image: U.icone('saut'), nom: 'Sauter' }); U.montrerAction('attaque', { image: U.icone(arme.icone), nom: arme.nom }); f.sorts.forEach((s, i) => U.montrerAction('s' + i, { image: U.icone(s.icone), nom: s.nom, reste: J.rech[s.id] || 0, total: s.recharge, manque: J.jauge[J.forme] < s.cout && !J.effets.montee, verrou: s.niveau > E.niveau, cache: i === 3 && s.niveau > E.niveau, brille: !!J.effets.montee && !(s.niveau > E.niveau) })); U.montrerAction('baie', { image: U.icone('baie'), nom: 'Manger des baies', reste: J.rech.baie || 0, total: 9, manque: !E.baies, nombre: String(E.baies) });
   U.montrerAgir(proche && !bloque() && !J.geste ? proche.verbe() : ''); U.montrerGeste(J.geste && !bloque() ? J.geste : null); const boss = betes.find(a => a.d.boss && !a.mort && !['repos', 'retour'].includes(a.etat)); for (const q of betes) { const e = q.niveau - E.niveau; q.danger = !landes || sousTerre ? 1 : e > 2 ? 3 : e > 0 ? 2 : e < -4 ? 0 : 1; } for (const q of betes) q.visee = q === J.cible; const vise = boss || J.cible; U.montrerCible(vise, vise?.incante); U.montrerEntrain(J.entrain); V.cercler(J.cible && !J.cible.mort ? J.cible : null, E.temps);
-  U.montrerAction('finale', { image: U.icone(FINALES[J.forme].icone), nom: FINALES[J.forme].nom, manque: J.entrain < 3, brille: J.entrain >= 3, nombre: J.entrain ? String(J.entrain) : '' }); U.montrerAction('esquive', { image: U.icone('esquive'), nom: 'Esquiver', reste: J.esquives ? 0 : 3.5 - J.retour, total: 3.5, nombre: String(J.esquives) }); reglerTension(J.combat > 0 ? 1 : 0);
+  U.montrerAction('finale', { image: U.icone(FINALES[J.forme].icone), nom: FINALES[J.forme].nom, manque: J.entrain < 3, brille: J.entrain >= 3, nombre: J.entrain ? String(J.entrain) : '' }); U.montrerAction('esquive', { image: U.icone('esquive'), nom: 'Esquiver', reste: J.esquives ? 0 : delaiEsquive() - J.retour, total: delaiEsquive(), nombre: String(J.esquives) }); reglerTension(J.combat > 0 ? 1 : 0);
   U.montrerEffets(Object.keys(J.effets).map(id => ({ id, ...EFFETS[id], reste: J.effets[id].t, n: id === 'mousse' ? Math.round(J.mousse) : J.effets[id].n })));
   for (const q of betes) if (!q.mort) q.icones = [...Object.keys(q.effets).map(id => EFFETS[id].icone), q.etourdi > 0 && 'secousse', q.cloue > 0 && 'racines'].filter(Boolean).join(' ');
   const signes = gens.filter(g => (g.id === 'bruyere' && (E.etape === 0 || E.etape === 2 || E.etape === 6 && !E.aveu)) || (g.id === 'tisane' && (E.tisane === 0 || E.tisane === 1 && E.fleurs >= 5)) || (g.id === 'silex' && (E.silex === 0 || E.silex === 1 && E.crocs >= 6)) || (g.id === 'ajonc' && (E.ajonc === 0 || E.ajonc === 2)) || (g.id === 'genet' && E.ajonc < 2) || (g.id === 'sorbier' && landes && (!landes.quete || landes.quete === 2)) || landes && Q.signe(g.id)).filter(() => !sousTerre).filter(g => Math.hypot(g.x - J.x, g.z - J.z) < 34).map(g => ({ x: g.x, y: M.sol(g.x, g.z) + g.m.haut + 0.7, z: g.z, t: landes && Q.signe(g.id) === '?' ? '?' : '!' }));
@@ -847,7 +865,7 @@ export function image(dt) {
 export function commencerPartie(p) {
   E = p || neuve(); peupler(); installer(); J.x = E.x; J.z = E.z; J.y = M.sol(J.x, J.z); if (M.estEau(J.x, J.z) || J.y > 14) { J.x = 80; J.z = 128.5; } J.dir = Math.PI; J.pv = pvMax(); E.sources.forEach((s, i) => s && guerir(i, true)); if (E.etape >= 7) guerir(3, true);
   if (E.etape === 6 && E.vaincus.includes('mere')) { E.vaincus = E.vaincus.filter(v => v !== 'mere'); creerBete('mere', 80, 82, 9, { source: 3 }); }
-  habiller(); refaireVisage(); definirPages(); V.recaler(); if (p) entrer(true); else ouvrirReve();
+  habiller(); refaireVisage(); definirPages(); V.recaler(); if (p) { entrer(true); prevenir(p.rendus); } else ouvrirReve();
 }
 function entrer(p) {
   V.vue.angle = 0; V.vue.pente = 0.54; V.vue.dist = innerWidth < innerHeight ? 19 : 17; V.recaler(); $('accueil').hidden = true; $('hud').hidden = false; enJeu = true; son('quete');
@@ -862,5 +880,5 @@ function demarrer() {
   if (p) { $('continuer').hidden = false; $('continuer').textContent = `Continuer au niveau ${p.niveau}`; $('continuer').onclick = () => commencerPartie(p); }
   $('landes').onclick = commencerLandes; let sur = !p; $('nouvelle').onclick = () => { if (!sur) { sur = true; $('nouvelle').textContent = 'Effacer et recommencer'; return; } commencerPartie(null); }; requestAnimationFrame(boucle);
 }
-window.jeu = { sousPointeur, gens, Q, T, QUETES, pvMax, puissance: () => force(), rouler, finir, couper, get ralenti() { return ralenti; }, poser, laisser, recevoir, porter, auSol, OBJETS, bavarder, subir, blesser, get piege() { return piege; }, hardes, basculer, get landes() { return landes; }, D, habiller, creer: creerBete, afficher, sauver, modele: () => modele, get E() { return E; }, J, M, V, U, W, VL, commencerLandes, voyager, betes, pilote, horloge, maj, image, changer, finirReve, lancer, attaquer, sauter, manger, agir() { agir(); while (J.geste) maj(1 / 30); }, geste: agir, commencerPartie, but, objets, rochers, pontsFaits, zones, tirs, get proche() { return proche; }, FICHES };
+window.jeu = { sentir, gagnerXp, sousPointeur, gens, Q, T, QUETES, pvMax, puissance: () => force(), rouler, finir, couper, get ralenti() { return ralenti; }, poser, laisser, recevoir, porter, auSol, OBJETS, bavarder, subir, blesser, get piege() { return piege; }, hardes, basculer, get landes() { return landes; }, D, habiller, creer: creerBete, afficher, sauver, modele: () => modele, get E() { return E; }, J, M, V, U, W, VL, commencerLandes, voyager, betes, pilote, horloge, maj, image, changer, finirReve, lancer, attaquer, sauter, manger, agir() { agir(); while (J.geste) maj(1 / 30); }, geste: agir, commencerPartie, but, objets, rochers, pontsFaits, zones, tirs, get proche() { return proche; }, FICHES };
 setTimeout(() => { try { demarrer(); } catch (e) { console.error(e); $('attente').textContent = 'La 3D ne démarre pas sur ce navigateur. Essayez avec une version récente de Chrome, Firefox ou Safari.'; } }, 30);
