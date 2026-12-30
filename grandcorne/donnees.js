@@ -21,6 +21,9 @@ export const FICHES = {
       { id: 'lacerer', rangs: [4, 10, 15, 20], nom: 'Lacération', icone: 'lacere', cout: 45, recharge: 5, niveau: 4, texte: 'Une plaie profonde : gros dégâts, puis la bête perd de la vie 4 secondes.' },
       { id: 'perchoir', rangs: [10, 14, 18], nom: 'Chute du pin', icone: 'plume', cout: 40, recharge: 14, niveau: 10, texte: 'Vous tombez sur une bête à dix pas, l\'assommez et gagnez deux points d\'entrain.' }] },
 };
+// Le cerf ne se bat pas : il court deux fois plus vite que le druide. Frapper ou lancer un sort rend d'abord la forme du druide.
+export const NIVEAU_CERF = 6;
+FICHES.cerf = { ...FICHES.taureau, nom: 'Cerf', vitesse: 11 };
 // Coups d'arme du druide. duree : temps du coup ; touche : moment de l'impact, en part de la durée ; arc : demi-angle ; choc : étourdissement en secondes ; recul : en pas
 const coup = (duree, touche, portee, force, arc, o = {}) => ({ duree, touche, portee, force, arc, choc: 0, recul: 0, ...o });
 export const ARMES = {
@@ -31,6 +34,7 @@ export const ARMES = {
 /** Coup final de chaque forme. Il dépense tout l'entrain, trois points au moins. */
 export const FINALES = {
   taureau: { nom: 'Coup de cornes', icone: 'cornes', son: 'charge', texte: 'Vous plongez cornes en avant et projetez les bêtes devant vous.' },
+  get cerf() { return this.taureau; },
   ours: { nom: 'Avalanche', icone: 'secousse', son: 'secousse', texte: 'Vous retombez de tout votre poids : gros dégâts autour de vous, et 3 % de vie rendue par point.' },
   lynx: { nom: 'Curée', icone: 'griffe', son: 'griffe', texte: 'Une rafale de griffes en tournant autour d\'une bête. Moitié plus fort si elle est à bout.' },
 };
