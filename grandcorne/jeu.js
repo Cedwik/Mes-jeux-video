@@ -9,6 +9,7 @@ import * as VL from './landes-vue.js';
 import { GENS, DITS, PORTE, BATIS, BUTINS } from './sites.js';
 import { harde, place, CARRE, PAYS } from './faune.js';
 import { LIEUX, PAROLES } from './lieux.js';
+import { QUETES, brancherQuetes } from './quetes.js';
 import * as D from './donjon.js';
 import * as VS from './sites-vue.js';
 import { FORMES, grandcorne, bete, animer, frapper } from './modeles.js';
@@ -17,7 +18,7 @@ import { EFFETS, poser, passer as ecouler, laver, somme, a as porteEffet } from 
 import { QUALITES, PLACES, comparer, depouille, auSort, qualiteAuSort } from './butin.js';
 import { son, musique, reglerMuet, reglerTension } from './sons.js';
 
-const { $ } = U, VERSION = '1.0', CLE = 'grandcorne';
+const { $ } = U, VERSION = '1.1', CLE = 'grandcorne';
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), alea = (a, b) => a + Math.random() * (b - a);
 const ecart = (a, b) => { let d = (b - a) % 6.2832; if (d > Math.PI) d -= 6.2832; if (d < -Math.PI) d += 6.2832; return d; };
 const FEUILLES = ['#e0702a', '#f0ad3a', '#b93a26', '#93ad4c'], SEVE = ['#7ff0d0', '#bff7e6', '#2f9c84'], RONCE = ['#3b2f38', '#574553', '#d63a2f'], TERRE = ['#b08a58', '#77543a', '#8f918b'];
@@ -107,6 +108,7 @@ function tuer(b) {
   if (tal('griffe6')) { J.rech.ombre = 0; sentir('vent'); } else if (don('brise')) sentir('vent'); if (don('gorgee')) soigner(pvMax() * 0.06);
   if (!b.enfant) for (const l of depouille(b, genreArme())) laisser(b, l);
   if (b.d.boss) { E.vaincus.push(b.type); V.vue.secousse = 1; for (const a of betes) if (a.enfant && !a.mort) { a.pv = 0; tuer(a); } finBoss(b); }
+  if (landes && !sousTerre) Q.tuee(b);
   if (b.type === 'sanglier' && E.etape === 1) { E.tues++; if (E.tues >= 4) { E.etape = 2; son('quete'); U.avis('Le pré respire. Retournez voir Bruyère.', true); } }
   if (b.type === 'loup' && Math.random() < 0.75) { E.crocs++; if (E.silex === 1) U.avis(`Croc de loup (${Math.min(6, E.crocs)} sur 6)`); }
 }
@@ -304,7 +306,7 @@ function majBete(b, dt) {
     } else if (b.etat === 'retour') { b.pv = Math.min(b.pvMax, b.pv + b.pvMax * dt * 0.6); const r = Math.hypot(b.x0 - b.x, b.z0 - b.z); b.t += dt; if (r < 1.2 || b.t > 9) { if (r > 1.2) { b.x = b.x0; b.z = b.z0; } b.etat = 'repos'; b.pv = b.pvMax; b.t = 0; } else avance(Math.atan2(b.x0 - b.x, b.z0 - b.z), Math.max(v, 4)); }
     else if (b.etat === 'chasse') {
       if (b.vain < 3) J.combat = Math.max(J.combat, 2.5); const loin = Math.hypot(b.x - b.x0, b.z - b.z0);
-      if (J.mort || (b.d.boss ? d > 24 : loin > 24 || d > 22 || (b.vain += dt) > 7)) { if (b.d.boss) apaiser(b, true); else { if (b.vain > 7) b.lasse = 9; b.etat = 'retour'; b.t = 0; } return; }
+      if (J.mort || (b.d.boss ? d > 24 : loin > (b.quete ? 60 : 24) || d > (b.quete ? 34 : 22) || (b.vain += dt) > 7)) { if (b.d.boss) apaiser(b, true); else { if (b.vain > 7) b.lasse = 9; b.etat = 'retour'; b.t = 0; } return; }
       const liste = b.d.attaques.filter(a => d - b.r < a.portee && d - b.r >= (a.pmin || 0) && !(a.g === 'galvanise' && !betes.some(q => q !== b && !q.mort && !q.effets.fureur && dist(q, b) < 10)) && !(a.max && betes.filter(x => x.enfant && !x.mort).length + a.n > a.max)), dir = Math.atan2(J.x - b.x, J.z - b.z);
       const occupees = b.d.boss || b.enfant && b.d.vitesse === 0 ? 0 : betes.filter(q => !q.mort && !q.d.boss && (q.etat === 'prep' || q.etat === 'agit')).length;
       if (b.rep <= 0 && liste.length && occupees < 2 && Math.abs(J.y - b.y) < 5) { b.tour++; b.vain = 0; commencer(b, b.d.boss || b.d.varie ? liste[b.tour % liste.length] : liste[Math.floor(Math.random() * liste.length)]); if (b.d.boss && b.pv < b.pvMax * 0.4) b.colere = true; }
@@ -369,7 +371,7 @@ const ondes = [null, null, null, null];
 function guerir(i, vite) { const z = commun.uZones.value[i]; if (vite) z.w = z.z + 12; else ondes[i] = 0; }
 
 // ---------- Récit ----------
-const but = () => sousTerre ? butDonjon() : landes ? [W.lieu(J.x, J.z), landes.quete === 1 ? 'Trouvez Tholnar, dans les monts, à l\'ouest de la route du nord.' : landes.quete === 2 ? 'Racontez Tholnar à Sorbier, au bourg de Drudar.' : `${pays ? `Bêtes de niveau ${pays.niv[0]} à ${pays.niv[1]}. ` : ''}Case ${Math.round(J.x)}, ${Math.round(J.z)}`, landes.vers || (landes.quete === 1 ? [PORTE.x, PORTE.z] : landes.quete === 2 ? [GENS.sorbier.x, GENS.sorbier.z] : null)] : [
+const but = () => sousTerre ? butDonjon() : landes && Q.suivie() && !landes.vers ? [Q.suivie().nom, Q.texte(Q.suivie()), Q.visee(Q.suivie())] : landes ? [W.lieu(J.x, J.z), landes.quete === 1 ? 'Trouvez Tholnar, dans les monts, à l\'ouest de la route du nord.' : landes.quete === 2 ? 'Racontez Tholnar à Sorbier, au bourg de Drudar.' : `${pays ? `Bêtes de niveau ${pays.niv[0]} à ${pays.niv[1]}. ` : ''}${voisin() ? `${voisin().nom.split(',')[0]} a quelque chose à vous demander.` : `Case ${Math.round(J.x)}, ${Math.round(J.z)}`}`, landes.vers || (voisin() ? [voisin().x, voisin().z] : landes.quete === 1 ? [PORTE.x, PORTE.z] : landes.quete === 2 ? [GENS.sorbier.x, GENS.sorbier.z] : null)] : [
   ['Le conseil de l\'ancienne', 'Parlez à Bruyère, près du feu du village.', [80, 120.5]],
   ['Le pré malade', `Chassez les sangliers ronceux du pré (${E.tues} sur 4).`, sanglierProche()],
   ['Le pré malade', 'Retournez voir Bruyère au village.', [80, 120.5]],
@@ -468,6 +470,8 @@ async function fin() {
 // ---------- Les grandes landes : la carte seule, pour choisir où tout placer ----------
 const { h } = U, REPERES = { Village: '#f0ad3a', Donjon: '#cf3f35', Autre: '#7ff0d0' }, imageLandes = new Image();
 /** Villageois des grandes landes, et la porte de Tholnar. */
+/** Sans quête en cours : la personne la plus proche qui en propose une, à moins de quatre cents pas. */
+let proposeur = null, enquete = 0; const voisin = () => { if (performance.now() > enquete) { enquete = performance.now() + 900; proposeur = Object.keys(GENS).filter(id => Math.hypot(GENS[id].x - J.x, GENS[id].z - J.z) < 400 && Q.signe(id) === '!').map(id => GENS[id]).sort((a, b) => dist(a, J) - dist(b, J))[0]; } return proposeur; };
 function peuplerLandes() {
   for (const [id, g] of Object.entries(GENS)) {
     const k = g.o.taille ? g.o.taille / 0.085 : 1; images[id] = V.portrait(grandcorne({ id, ...g.o }), { y: 2.15 * k, d: 5.2 * k });
@@ -475,7 +479,7 @@ function peuplerLandes() {
     objets.push({ x: () => g.x, z: () => g.z, r: 2.4, verbe: () => `Parler à ${g.nom.split(',')[0]}`, agir: () => bavarder(id), quand: () => !sousTerre });
   }
   for (const e of W.EMBUSCADES) if (BUTINS[e.id]) { const [verbe, dit, n] = BUTINS[e.id], c = BATIS.find(b => b.site === e.id && b.n === 'caisse'); objets.push({ x: () => c.x, z: () => c.z, r: 2.6, verbe: () => verbe, quand: () => !sousTerre && landes.libres.includes(e.id) && !landes.butins.includes(e.id), agir: () => { landes.butins.push(e.id); E.baies += n; son('objet'); U.avis(`${dit} : ${n} poignées de baies`, true); sauver(); } }); }
-  for (const p of LIEUX) actionsDuLieu(p);
+  for (const p of LIEUX) actionsDuLieu(p); Q.installer();
   objets.push({ x: () => PORTE.x, z: () => PORTE.z, r: 3, verbe: () => 'Descendre à Tholnar', agir: () => passer(true), quand: () => !sousTerre });
   objets.push({ x: () => D.SORTIE[0], z: () => D.SORTIE[1], r: 2.4, verbe: () => 'Remonter au jour', agir: () => passer(false), quand: () => sousTerre });
   D.PIERRES.forEach((p, i) => objets.push({ x: () => p.x, z: () => p.z, r: 2.4, verbe: () => 'Donner à boire à la pierre', quand: () => sousTerre && !landes.donjon.pierres[i], agir: () => {
@@ -487,6 +491,7 @@ function peuplerLandes() {
 // ---------- Bêtes sauvages et embuscades ----------
 // ---------- Lieux de passage : repos, camps gardés, perchoirs, pierres à lire ----------
 let pays = null, paysVu = null, camp = null;
+const Q = brancherQuetes({ E: () => E, J, U, V, M, son, objets, betes, landes: () => landes, sousTerre: () => sousTerre, creer: creerBete, retirer: b => retirer(b), gagnerXp, recevoir, sauver, apprendre, dire, genre: genreArme, objetDe: id => OBJETS[id], butin: b => { for (const l of depouille(b, genreArme())) laisser(b, l); } });
 const autour = (p, x, z, r, verbe, agir, quand = () => true) => objets.push({ x: () => x, z: () => z, r, verbe: () => verbe, quand: () => !sousTerre && quand(), agir });
 const niveauDu = p => { const [a, b] = W.REGIONS.find(r => r.id === p.region).niv; return a + (Math.abs(Math.round(p.x * 7 + p.z)) % (b - a + 1)); };
 function actionsDuLieu(p) {
@@ -527,9 +532,9 @@ function veillerLandes(dt) {
     if (piege.l.length) { son('racines'); V.vue.secousse = 0.4; U.annoncer('Embuscade !', '', 1800); } else piege = null; break;
   }
 }
-function oublierBetes() { hardes.clear(); piege = camp = null; }
+function oublierBetes() { Q.oublier(); hardes.clear(); piege = camp = null; }
 async function bavarder(id) {
-  gens.find(g => g.id === id).vise = 4; const l = landes;
+  gens.find(g => g.id === id).vise = 4; const l = landes; if (await Q.parler(id, ['galet', 'nenuphar'].includes(id) || id === 'sorbier' && l.quete !== 3 || id === 'chardon')) { sauver(); return; }
   if (id === 'sorbier') {
     if (!l.quete) { await dire(id, 'Oum ma tou, voyageur. Bienvenue à Drudar. Pose ton bâton, prends l\'eau du puits. Tant qu\'il en reste.', ['Le puits baisse ?']); const c = await dire(id, 'Depuis que la porte de Tholnar s\'est rouverte, là-haut, dans les monts. Thol, la pierre. Nar, la soif. Quelque chose boit notre ruisseau sous la montagne. Irais-tu voir ?', ['J\'irai', 'Pas maintenant']); apprendre('thol', 'nar'); if (c === 0) { l.quete = 1; son('quete'); if (l.donjon.vaincu) { l.quete = 2; return bavarder(id); } await dire(id, 'Prends la route du nord. Avant le col, un sentier part vers l\'ouest. C\'est à plus de dix minutes, garde ta sève pour la fin.'); } }
     else if (l.quete === 1) await dire(id, 'La route du nord, puis le sentier vers l\'ouest. La porte est entre deux pierres levées.');
@@ -565,11 +570,19 @@ let choisi = null, loupe = { x: W.L / 2, z: W.L / 2, k: 1 };
 function voyager(x, z) {
   $('voile').classList.add('la'); setTimeout(() => { if (sousTerre) basculer(false); [J.x, J.z] = W.pied(x, z); J.y = M.sol(J.x, J.z); Object.assign(J, { elan: null, saut: null, air: null, vitesse: 0 }); VL.suivre(J.x, J.z, true); V.recaler(); sauver(); $('voile').classList.remove('la'); U.annoncer(W.lieu(J.x, J.z), '', 2600); }, 620);
 }
+function quetesLandes() {
+  const b = (t, onclick, calme) => h('button', { type: 'button', className: 'petit' + (calme ? ' calme' : ''), onclick: () => { onclick(); sauver(); U.rafraichir(); } }, t), l = Q.actives(), nom = id => W.REGIONS.find(r => r.id === id).nom, suivie = !landes.vers && Q.suivie();
+  const offres = [...new Set(QUETES.filter(Q.offerte).map(q => q.de))].map(id => ({ id, g: GENS[id], n: QUETES.filter(q => q.de === id && Q.offerte(q)).length })).sort((a, c) => dist(a.g, J) - dist(c.g, J)), pas = QUETES.filter(q => q.fil), chap = [1, 2, 3, 4].filter(k => pas.filter(q => q.fil === k).every(q => landes.faites.includes(q.id))).length;
+  return [h('h2', {}, 'Les pas d\'Ohrdar'), h('p', {}, chap === 4 ? 'Les quatre pas sont pleins. La flamme du phare montre le sud. La suite viendra.' : `Le premier bœuf a laissé quatre empreintes pleines d'eau. Quelque chose les vide. ${chap} sur 4 retrouvée${chap > 1 ? 's' : ''}.`),
+    h('h3', {}, 'En cours'), ...(l.length ? l.map(q => h('div', { className: 'ligne' }, h('div', {}, h('b', {}, q.nom), h('span', {}, `${Q.texte(q)} ${nom(q.pays)}, niveau ${q.niv}.`)), b(suivie === q ? 'Suivie' : 'Suivre', () => { landes.suivie = q.id; landes.vers = null; }, suivie !== q), b('Laisser', () => Q.abandonner(q), true))) : [h('p', {}, 'Rien pour l\'instant.')]),
+    ...(offres.length ? [h('h3', {}, 'On vous attend'), ...offres.map(({ id, g, n }) => h('div', { className: 'ligne' }, h('div', {}, h('b', {}, g.nom), h('span', {}, `${n} quête${n > 1 ? 's' : ''}. ${W.SITES[g.site]?.nom || nom(W.region(g.x, g.z).id)}, à ${Math.max(1, Math.round(dist(g, J) / FICHES.taureau.vitesse / 60))} min de marche.`)), b(landes.vers?.[2] === id ? 'Suivi' : 'Y aller', () => { landes.vers = landes.vers?.[2] === id ? null : [g.x, g.z, id]; }, landes.vers?.[2] !== id)))] : []),
+    h('h3', {}, 'Terminées'), ...['couchant', 'morven', 'carrefour', 'lac'].map(p => { const t = QUETES.filter(q => q.pays === p), f = t.filter(q => landes.faites.includes(q.id)); return h('div', { className: 'ligne' + (f.length === t.length ? ' fait' : '') }, h('div', {}, h('b', {}, nom(p)), h('span', {}, `${f.length} sur ${t.length}${f.length ? ' : ' + f.map(q => q.nom).join(', ') : ''}`))); })];
+}
 function carteLandes() {
   const ici = sousTerre ? { x: PORTE.x, z: PORTE.z, dir: Math.PI } : J;
   const liste = landes.reperes, texte = liste.map(r => `${r.nom} : case ${r.x}, ${r.z} (${W.lieu(r.x, r.z)})`).join('\n'), b = (t, onclick, calme) => h('button', { type: 'button', className: 'petit' + (calme ? ' calme' : ''), onclick }, t);
   const poser = type => b(type + ' ici', () => { const n = Math.max(0, ...liste.filter(r => r.type === type).map(r => +r.nom.split(' ')[1])) + 1; liste.push({ type, nom: `${type} ${n}`, c: REPERES[type], x: choisi.x, z: choisi.z }); choisi = null; son('objet'); sauver(); U.rafraichir(); });
-  return [U.carteDuPays(imageLandes, W.L, loupe, ici, loupe.k > 1 ? [] : W.REGIONS, Object.values(W.SITES).map(s => ({ nom: s.nom, x: s.x, z: s.z, c: s.nom === 'Tholnar' ? '#c39bff' : '#f1e7cd' })).concat(LIEUX.filter(p => landes.vus.includes(p.id)).map(p => ({ nom: p.nom, x: p.x, z: p.z, c: { amer: '#f0ad3a', halte: '#ff8f5a' }[p.type] || '#d8c9a2', petit: p.type !== 'amer' || loupe.k === 1 }))), liste.filter(r => !Object.values(W.SITES).some(s => Math.hypot(s.x - r.x, s.z - r.z) < 60)), choisi, (x, z) => { choisi = { x: Math.round(x), z: Math.round(z) }; U.rafraichir(); }),
+  return [U.carteDuPays(imageLandes, W.L, loupe, ici, loupe.k > 1 ? [] : W.REGIONS, Object.values(W.SITES).map(s => ({ nom: s.nom, x: s.x, z: s.z, c: s.nom === 'Tholnar' ? '#c39bff' : '#f1e7cd' })).concat(LIEUX.filter(p => landes.vus.includes(p.id)).map(p => ({ nom: p.nom, x: p.x, z: p.z, c: { amer: '#f0ad3a', halte: '#ff8f5a' }[p.type] || '#d8c9a2', petit: p.type !== 'amer' || loupe.k === 1 })), Object.entries(GENS).filter(([id]) => Q.signe(id)).map(([id, g]) => ({ nom: '', x: g.x, z: g.z, c: Q.signe(id) === '?' ? '#7ff0d0' : '#f0ad3a', signe: Q.signe(id) })), Q.suivie() && !landes.vers ? [(([x, z]) => ({ nom: '', x, z, c: '#cf3f35' }))(Q.visee(Q.suivie()))] : []), liste.filter(r => !Object.values(W.SITES).some(s => Math.hypot(s.x - r.x, s.z - r.z) < 60)), choisi, (x, z) => { choisi = { x: Math.round(x), z: Math.round(z) }; U.rafraichir(); }),
     h('div', { className: 'rang' }, h('p', {}, choisi ? `${W.lieu(choisi.x, choisi.z)}, case ${choisi.x}, ${choisi.z}. À ${Math.max(1, Math.round(dist(choisi, ici) / FICHES.taureau.vitesse / 60))} min de marche à vol d'oiseau.` : `Touchez la carte pour choisir un endroit. Grands repères : ${LIEUX.filter(p => p.type === 'amer' && landes.vus.includes(p.id)).length} sur 11. Lieux : ${landes.vus.length} sur ${LIEUX.length}.`),
       choisi && b('Y aller', () => { const c = choisi; choisi = null; U.fermerCarnet(); voyager(c.x, c.z); }), ...(choisi ? Object.keys(REPERES).map(poser) : []), b(loupe.k > 1 ? 'Voir tout' : 'Agrandir', () => { loupe = loupe.k > 1 ? { x: W.L / 2, z: W.L / 2, k: 1 } : { x: (choisi || ici).x, z: (choisi || ici).z, k: 4 }; U.rafraichir(); }, true)),
     ...(liste.length ? [h('h3', {}, 'Vos repères'), ...liste.map((r, i) => h('div', { className: 'ligne' }, h('div', {}, h('b', {}, r.nom), h('span', {}, `${W.lieu(r.x, r.z)}, case ${r.x}, ${r.z}`)), b(landes.vers?.[2] === r.nom ? 'Suivi' : 'Suivre', () => { landes.vers = landes.vers?.[2] === r.nom ? null : [r.x, r.z, r.nom]; sauver(); U.rafraichir(); }, landes.vers?.[2] !== r.nom), b('Ôter', () => { if (landes.vers?.[2] === r.nom) landes.vers = null; liste.splice(i, 1); sauver(); U.rafraichir(); }, true))),
@@ -579,7 +592,7 @@ export function commencerLandes() {
   let g = null; try { g = JSON.parse(localStorage.getItem(CLE + '-landes') || 'null'); } catch { /* stockage indisponible */ }
   const vallee = lire(), rang = q => q ? q.niveau * 1e5 + q.xp : -1, h0 = rang(g?.heros) > rang(vallee) ? g.heros : vallee || { niveau: 4, points: 3 }; // le druide le plus avancé
   E = { ...neuve(), mots: vallee?.mots || [], ...extraire({ ...neuve(), ...h0 }), etape: 5, silex: 2, ajonc: 3 }; if (E.niveau < 4) { E.points += 4 - E.niveau; E.niveau = 4; E.xp = 0; }
-  E.sac = [...new Set([...E.sac, ...[...(vallee?.sac || []), ...(g?.heros?.sac || [])].filter(id => id[0] !== '~')])]; landes = { reperes: [], vers: null, quete: 0, libres: [], butins: [], vus: [], lus: [], coffres: [], cueilli: {}, halte: null, ...g, donjon: { pierres: [false, false, false], vaincu: false, coffre: false, ...g?.donjon } };
+  E.sac = [...new Set([...E.sac, ...[...(vallee?.sac || []), ...(g?.heros?.sac || [])].filter(id => id[0] !== '~')])]; landes = { reperes: [], vers: null, quete: 0, libres: [], butins: [], vus: [], lus: [], coffres: [], cueilli: {}, halte: null, quetes: {}, faites: [], suivie: null, ...g, donjon: { pierres: [false, false, false], vaincu: false, coffre: false, ...g?.donjon } };
   gens.length = objets.length = rochers.length = 0; // ceux de la vallée ont leurs propres cases
   imageLandes.src = 'carte-landes.webp'; M.changerDePays(W.terrain); V.vallee.visible = false; [J.x, J.z] = g?.x ? W.pied(g.x, g.z) : W.DEPART; J.y = M.sol(J.x, J.z); J.dir = Math.PI / 2; J.pv = pvMax(); VL.ouvrir(); VL.suivre(J.x, J.z, true); VS.batir(id => landes.coffres.includes(id)); peuplerLandes(); habiller(); refaireVisage(); definirPages();
   Object.assign(V.vue, { angle: -Math.PI / 2, pente: 0.3, dist: innerWidth < innerHeight ? 20 : 17 }); V.recaler(); $('accueil').hidden = true; $('hud').hidden = false; enJeu = true; son('quete'); U.annoncer('Rouhdar, les grandes landes', 'La grand-route mène à l\'autre bout en 30 minutes de marche.', 5200); sauver();
@@ -587,7 +600,7 @@ export function commencerLandes() {
 
 // ---------- Carnet ----------
 function definirPages() {
-  if (landes) return U.definirPages([['Carte', carteLandes], ['Druide', () => druide()], ['Sac', () => sac()], ['Aide', () => aide()]]);
+  if (landes) return U.definirPages([['Quêtes', quetesLandes], ['Druide', () => druide()], ['Sac', () => sac()], ['Carte', carteLandes], ['Aide', () => aide()]]);
   const quetes = () => {
     const [t, x] = but(), l = [];
     if (E.tisane) l.push(['Cinq fleurs de sève', E.tisane === 2 ? 'Tisane a de quoi soigner tout le monde.' : `Pour Tisane, dans le bois à l'ouest : ${Math.min(5, E.fleurs)} sur 5.`, E.tisane === 2]);
@@ -616,7 +629,7 @@ function definirPages() {
     h('div', { className: 'ligne' }, h('div', {}, h('b', {}, 'Finesse de l\'image'), h('span', {}, 'Baissez-la si le jeu saccade.')), h('button', { type: 'button', className: 'petit', onclick: () => { options.qualite = (options.qualite + 2) % 3; V.reglerQualite(options.qualite); if (landes) VL.ouvrir(); garderOptions(); U.rafraichir(); } }, ['Légère', 'Moyenne', 'Haute'][options.qualite])),
     h('div', { className: 'ligne' }, h('div', {}, h('b', {}, landes ? 'Revenir au départ' : 'Revenir au village'), h('span', {}, landes ? 'Au bout ouest de la grand-route, ou hors du donjon.' : 'Si vous êtes bloqué. Rien n\'est perdu.')), h('button', { type: 'button', className: 'petit calme', disabled: J.combat > 0 || !!J.mort, onclick: () => { U.fermerCarnet(); if (landes) voyager(...W.DEPART); else revenir([80, 128.5]); } }, 'Rentrer')),
     h('div', { className: 'ligne' }, h('div', {}, h('b', {}, 'Retour à l\'accueil'), h('span', {}, landes ? 'Pour reprendre l\'histoire dans la vallée.' : 'La partie est gardée.')), h('button', { type: 'button', className: 'petit calme', onclick: () => { sauver(); enJeu = false; location.reload(); } }, 'Quitter')),
-    h('p', { style: 'margin-top:16px' }, `Grandcorne ${VERSION}, 28 décembre 2026. La partie se garde toute seule dans ce navigateur.`)]; }
+    h('p', { style: 'margin-top:16px' }, `Grandcorne ${VERSION}, 30 décembre 2026. La partie se garde toute seule dans ce navigateur.`)]; }
   U.definirPages([['Quêtes', quetes], ['Druide', druide], ['Sac', sac], ['Carte', carte], ['Langue', langue], ['Aide', aide]]);
 }
 
@@ -634,7 +647,7 @@ function brancher() {
     { id: 'saut', classe: 'saut', touche: 'Espace', debut: () => !bloque() && sauter() },
     ...[0, 1, 2].map(i => ({ id: 's' + i, touche: String(i + 1), debut: () => !bloque() && lancer(i) })), { id: 'baie', classe: 'baie', touche: '4', debut: () => !bloque() && manger() },
   ]);
-  $('agir').onclick = agir; $('ouvrir').onclick = () => enJeu && U.ouvrirCarnet(E.points ? 1 : 0); $('quete').onclick = () => enJeu && U.ouvrirCarnet(0); $('mini').style.pointerEvents = 'auto'; $('mini').onclick = () => enJeu && U.ouvrirCarnet(landes ? 0 : 3);
+  $('agir').onclick = agir; $('ouvrir').onclick = () => enJeu && U.ouvrirCarnet(E.points ? 1 : 0); $('quete').onclick = () => enJeu && U.ouvrirCarnet(0); $('mini').style.pointerEvents = 'auto'; $('mini').onclick = () => enJeu && U.ouvrirCarnet(3);
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return; const c = e.code; if (U.enDialogue()) { const n = +c.replace('Digit', '') - 1, b = $('d-choix').children[n]; if (b && !e.repeat) b.click(); return; }
     if (c === 'Escape' || c === 'KeyC') { if (e.repeat || !enJeu) return; if (U.carnetOuvert()) U.fermerCarnet(); else U.ouvrirCarnet(E.points ? 1 : 0); return; }
@@ -724,7 +737,7 @@ export function maj(dt) {
   for (let i = passagers.length - 1; i >= 0; i--) if ((passagers[i].t -= dt) <= 0) { passagers[i].m.removeFromParent(); passagers.splice(i, 1); }
   for (let i = pousses.length - 1; i >= 0; i--) { const p = pousses[i], a = p.maillage.count; p.k += dt / 1.8; p.maillage.count = Math.min(p.total, Math.floor(p.k * p.total)); const c = p.cases[Math.min(p.cases.length - 1, Math.floor(p.maillage.count / 3))]; if (a !== p.maillage.count) V.eclats(c[0] + 0.5, 3, c[1] + 0.5, ['#6d4a30', '#93ad4c'], 2); if (p.k >= 1) pousses.splice(i, 1); }
   ondes.forEach((o, i) => { if (o == null) return; const z = commun.uZones.value[i]; z.w += dt * 11; if (z.w > z.z + 12) ondes[i] = null; });
-  if (landes && !sousTerre) veillerLandes(dt); ramasser(dt);
+  if (landes && !sousTerre) { veillerLandes(dt); Q.maj(dt); } ramasser(dt);
   proche = null; let s = 1e9; if (!J.mort && !J.combat) for (const o of objets) { if (o.attente > 0) { o.attente -= dt; if (o.attente <= 0) { o.m.visible = true; o.m.scale.setScalar(1); } } const d = Math.hypot(o.x() - J.x, o.z() - J.z); if (d < o.r && d < s && o.quand()) { s = d; proche = o; } }
   for (const g of gens) { g.vise = Math.max(0, (g.vise || 0) - dt); const c = Math.hypot(g.x - J.x, g.z - J.z) < 5 ? Math.atan2(J.x - g.x, J.z - g.z) : g.dir; g.m.racine.rotation.y += ecart(g.m.racine.rotation.y, c) * Math.min(1, dt * 4); if (Math.hypot(g.x - J.x, g.z - J.z) < 40) animer(g.m, dt, { temps: E.temps + g.x }); }
   if (V.flamme) V.flamme.scale.set(1 + Math.sin(E.temps * 11) * 0.06, 1 + Math.sin(E.temps * 8.3) * 0.16, 1);
@@ -746,7 +759,7 @@ function afficher(dt) {
   U.montrerAction('finale', { image: U.icone(FINALES[J.forme].icone), nom: FINALES[J.forme].nom, manque: J.entrain < 3, brille: J.entrain >= 3, nombre: J.entrain ? String(J.entrain) : '' }); U.montrerAction('esquive', { image: U.icone('esquive'), nom: 'Esquiver', reste: J.esquives ? 0 : 3.5 - J.retour, total: 3.5, nombre: String(J.esquives) }); reglerTension(J.combat > 0 ? 1 : 0);
   U.montrerEffets(Object.keys(J.effets).map(id => ({ id, ...EFFETS[id], reste: J.effets[id].t, n: id === 'mousse' ? Math.round(J.mousse) : J.effets[id].n })));
   for (const q of betes) if (!q.mort) q.icones = [...Object.keys(q.effets).map(id => EFFETS[id].icone), q.etourdi > 0 && 'secousse', q.cloue > 0 && 'racines'].filter(Boolean).join(' ');
-  const signes = gens.filter(g => (g.id === 'bruyere' && (E.etape === 0 || E.etape === 2 || E.etape === 6 && !E.aveu)) || (g.id === 'tisane' && (E.tisane === 0 || E.tisane === 1 && E.fleurs >= 5)) || (g.id === 'silex' && (E.silex === 0 || E.silex === 1 && E.crocs >= 6)) || (g.id === 'ajonc' && (E.ajonc === 0 || E.ajonc === 2)) || (g.id === 'genet' && E.ajonc < 2) || (g.id === 'sorbier' && landes && (!landes.quete || landes.quete === 2))).filter(() => !sousTerre).filter(g => Math.hypot(g.x - J.x, g.z - J.z) < 34).map(g => ({ x: g.x, y: M.sol(g.x, g.z) + g.m.haut + 0.7, z: g.z, t: '!' }));
+  const signes = gens.filter(g => (g.id === 'bruyere' && (E.etape === 0 || E.etape === 2 || E.etape === 6 && !E.aveu)) || (g.id === 'tisane' && (E.tisane === 0 || E.tisane === 1 && E.fleurs >= 5)) || (g.id === 'silex' && (E.silex === 0 || E.silex === 1 && E.crocs >= 6)) || (g.id === 'ajonc' && (E.ajonc === 0 || E.ajonc === 2)) || (g.id === 'genet' && E.ajonc < 2) || (g.id === 'sorbier' && landes && (!landes.quete || landes.quete === 2)) || landes && Q.signe(g.id)).filter(() => !sousTerre).filter(g => Math.hypot(g.x - J.x, g.z - J.z) < 34).map(g => ({ x: g.x, y: M.sol(g.x, g.z) + g.m.haut + 0.7, z: g.z, t: landes && Q.signe(g.id) === '?' ? '?' : '!' }));
   U.flotter(dt, betes.filter(a => !a.mort && !a.d.boss && (a.vu > 0 || a.etat !== 'repos') && dist(a, J) < 22), bloque() ? [] : signes);
   U.montrerCap(b && !boss && !bloque() ? [b[0], M.sol(...b) + 2.5, b[1]] : null, b ? Math.hypot(b[0] - J.x, b[1] - J.z) : 0);
   if ((mini -= dt) < 0) { mini = 0.08; if (sousTerre) U.dessinerMini(J, b, betes.filter(a => !a.mort && a.etat !== 'repos').map(a => ({ x: a.x, z: a.z, c: '#cf3f35' })).concat(D.PIERRES.map((p, i) => ({ ...p, c: landes.donjon.pierres[i] ? '#c39bff' : '#f0ad3a' }))), (g, k) => g.drawImage(VS.plan, -J.x * k, -J.z * k, D.N * k, D.N * k)); else if (landes) U.dessinerMini(J, b, [...landes.reperes, ...LIEUX.filter(p => Math.abs(p.x - J.x) < 50 && Math.abs(p.z - J.z) < 50).map(p => ({ x: p.x, z: p.z, c: landes.vus.includes(p.id) ? '#d8c9a2' : '#fff' })), ...gens.map(q => ({ x: q.x, z: q.z, c: '#7ff0d0' })), ...betes.filter(a => !a.mort && a.etat !== 'repos').map(a => ({ x: a.x, z: a.z, c: '#cf3f35' }))], (g, k) => { for (const o of VL.images()) g.drawImage(o.image, (o.cx * W.P - J.x) * k, (o.cz * W.P - J.z) * k, W.P * k + 0.4, W.P * k + 0.4); }); else U.dessinerMini(J, b, [...betes.filter(a => !a.mort && a.etat !== 'repos' || a.d?.boss && !a.mort).map(a => ({ x: a.x, z: a.z, c: '#cf3f35' })), ...gens.map(g => ({ x: g.x, z: g.z, c: '#7ff0d0' })), ...pierres.filter((_, i) => !E.enigmes[i]).map(([x, z]) => ({ x, z, c: '#f1e7cd', r: 3 }))]); }
@@ -796,5 +809,5 @@ function demarrer() {
   if (p) { $('continuer').hidden = false; $('continuer').textContent = `Continuer au niveau ${p.niveau}`; $('continuer').onclick = () => commencerPartie(p); }
   $('landes').onclick = commencerLandes; let sur = !p; $('nouvelle').onclick = () => { if (!sur) { sur = true; $('nouvelle').textContent = 'Effacer et recommencer'; return; } commencerPartie(null); }; requestAnimationFrame(boucle);
 }
-window.jeu = { pvMax, puissance: () => force(), rouler, finir, couper, get ralenti() { return ralenti; }, poser, laisser, recevoir, porter, auSol, OBJETS, bavarder, subir, blesser, get piege() { return piege; }, hardes, basculer, get landes() { return landes; }, D, habiller, creer: creerBete, afficher, sauver, modele: () => modele, get E() { return E; }, J, M, V, U, W, VL, commencerLandes, voyager, betes, pilote, horloge, maj, image, changer, finirReve, lancer, attaquer, sauter, manger, agir, commencerPartie, but, objets, rochers, pontsFaits, zones, tirs, get proche() { return proche; }, FICHES };
+window.jeu = { Q, QUETES, pvMax, puissance: () => force(), rouler, finir, couper, get ralenti() { return ralenti; }, poser, laisser, recevoir, porter, auSol, OBJETS, bavarder, subir, blesser, get piege() { return piege; }, hardes, basculer, get landes() { return landes; }, D, habiller, creer: creerBete, afficher, sauver, modele: () => modele, get E() { return E; }, J, M, V, U, W, VL, commencerLandes, voyager, betes, pilote, horloge, maj, image, changer, finirReve, lancer, attaquer, sauter, manger, agir, commencerPartie, but, objets, rochers, pontsFaits, zones, tirs, get proche() { return proche; }, FICHES };
 setTimeout(() => { try { demarrer(); } catch (e) { console.error(e); $('attente').textContent = 'La 3D ne démarre pas sur ce navigateur. Essayez avec une version récente de Chrome, Firefox ou Safari.'; } }, 30);
