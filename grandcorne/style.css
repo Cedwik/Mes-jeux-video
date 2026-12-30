@@ -17,6 +17,8 @@ kbd { font: 700 13px/20px Mukta, sans-serif; min-width: 20px; padding: 0 5px; te
 #depart { display: grid; gap: 12px; width: min(300px, 100%); pointer-events: auto; }
 .grand { min-height: 56px; background: var(--rouille); color: #fff; font-size: 21px; font-weight: 700; clip-path: var(--taille); box-shadow: inset 0 -7px 0 #a8431a; padding: 4px 20px 10px; }
 .grand + .grand:not(:only-child) { background: var(--ardoise); box-shadow: inset 0 -7px 0 var(--encre); }
+.grand small { display: block; font-size: 14px; line-height: 1.2; font-weight: 500; opacity: .86; } #depart #nouvelle { order: 3; } #depart.neuf #nouvelle { order: 0; background: var(--rouille); box-shadow: inset 0 -7px 0 #a8431a; }
+.legende { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; margin: 10px 0 0; padding: 0; list-style: none; font-size: 15px; } .legende li { display: flex; align-items: center; gap: 6px; } .legende img { width: 22px; height: 22px; image-rendering: pixelated; }
 #continuer[hidden] + .grand { background: var(--rouille); box-shadow: inset 0 -7px 0 #a8431a; }
 
 #hud { position: fixed; inset: 0; pointer-events: none; z-index: 3; }

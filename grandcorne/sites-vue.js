@@ -5,7 +5,6 @@ import { scene, matDecor, matVif, geoDecor } from './scene.js';
 import { SITES, EMBUSCADES, terrain } from './landes.js';
 import { BATIS } from './sites.js';
 import { LIEUX } from './lieux.js';
-import * as D from './donjon.js';
 
 // ---------- Villages ----------
 const lieux = [...Object.entries(SITES).map(([id, s]) => ({ id, x: s.x, z: s.z, loin: 460 })), ...EMBUSCADES.map(e => ({ id: e.id, x: e.x, z: e.z, loin: 150 })), ...LIEUX], parLieu = new Map();
@@ -35,9 +34,11 @@ export function animerSites(x, z, temps, dehors) {
 
 // ---------- Donjon ----------
 const C = c => new THREE.Color(c), sols = [['#5a616a', '#525963', '#636b75'], ['#566150', '#4c5747', '#616d58'], ['#67506a', '#5b4660', '#735b76'], ['#7a746c', '#6e6962', '#857f76']].map(l => l.map(C)), mur = ['#4d5560', '#454c57', '#566069'].map(C), noir = C('#0d1216'), gouffre = C('#1d5f66');
-let donjon = null, grilles = [], steles = [], lueurs = [], coffre; export let plan;
-export function creuser() {
-  if (donjon) return; donjon = new THREE.Group(); scene.add(donjon); const { N, H, DALLE } = D, h = (x, z) => x < 0 || z < 0 || x >= N || z >= N ? D.MUR : H[z * N + x], t = new Tas(), e = new Tas();
+const faits = {}; let ici = null, D = null; export let plan;
+const eauxBasses = matiere({ EAU: 1 }, { transparent: true, opacity: 0.82 });
+/** Bâtit un donjon à la première descente, puis le garde. */
+export function creuser(d) {
+  D = d; if (ici) ici.donjon.visible = false; ici = faits[d.ID]; if (ici) { plan = ici.plan; return; } const donjon = new THREE.Group(); scene.add(donjon); const { N, H, DALLE } = D, h = (x, z) => x < 0 || z < 0 || x >= N || z >= N ? D.MUR : H[z * N + x], t = new Tas(), e = new Tas();
   plan = document.createElement('canvas'); plan.width = plan.height = N; const g2 = plan.getContext('2d');
   for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
     const y = h(x, z), plein = y === D.MUR; if (plein && [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]].every(([a, b]) => h(x + a, z + b) === D.MUR)) continue;
@@ -45,18 +46,22 @@ export function creuser() {
     t.face([[x, y, z], [x, y, z + 1], [x + 1, y, z + 1], [x + 1, y, z]], [0, 1, 0], c, [o(-1, -1), o(-1, 1), o(1, 1), o(1, -1)]);
     for (const [dx, dz, a, b] of [[1, 0, [1, 1], [1, 0]], [-1, 0, [0, 0], [0, 1]], [0, 1, [0, 1], [1, 1]], [0, -1, [1, 0], [0, 0]]]) for (let k = h(x + dx, z + dz); k < y; k++) { const s = k === h(x + dx, z + dz) ? 0.6 : 0.95; t.face([[x + a[0], k, z + a[1]], [x + b[0], k, z + b[1]], [x + b[0], k + 1, z + b[1]], [x + a[0], k + 1, z + a[1]]], [dx, 0, dz], mur[(hasard(x + dz, k, z + dx) * 3) | 0], [s, s, 0.95, 0.95]); }
     if (y < 2) e.face([[x, 0.6, z], [x, 0.6, z + 1], [x + 1, 0.6, z + 1], [x + 1, 0.6, z]], [0, 1, 0], gouffre, [1, 1, 1, 1]);
-    g2.fillStyle = plein ? '#2a323a' : y < 2 ? '#2f8583' : y > D.SOL ? '#a39c90' : '#77808a'; g2.fillRect(x, z, 1, 1);
+    g2.fillStyle = plein ? '#2a323a' : y < 2 ? '#2f8583' : y > D.SOL ? '#a39c90' : y < D.SOL ? '#5f7f86' : '#77808a'; g2.fillRect(x, z, 1, 1);
   }
   const m = new THREE.Mesh(t.geometrie(), matiere({ GRAIN: 1, TROUE: 1 })); m.castShadow = m.receiveShadow = true; donjon.add(m, new THREE.Mesh(e.geometrie(), matiere({ EAU: 1 })));
   lot(donjon, 'pilier', 0, matDecor, D.piliers.map(p => [p.x, D.terrain.sol(p.x, p.z) - 0.02, p.z, 0, 1])); lot(donjon, 'torche', 0, matVif, D.TORCHES.map(([x, z]) => [x, D.terrain.sol(x, z) + 1.6, z, 0, 1]));
-  grilles = D.GRILLES.map(({ x, z }) => { const q = new THREE.Mesh(geoDecor('grille'), matVif); q.position.set(x, D.SOL, z); q.castShadow = true; donjon.add(q); return q; });
-  steles = D.PIERRES.map(({ x, z }) => { const q = new THREE.Mesh(geoDecor('stele'), matVif); q.position.set(x, D.terrain.sol(x, z), z); q.castShadow = true; donjon.add(q); return q; });
-  coffre = new THREE.Mesh(geoDecor('coffre'), matVif); coffre.position.set(D.COFFRE.x, D.SOL, D.COFFRE.z); coffre.scale.setScalar(1.5); donjon.add(coffre);
-  lueurs = [0, 1, 2, 3].map(() => { const l = new THREE.PointLight('#b99cff', 60, 17, 1.6); donjon.add(l); return l; }); const l = new THREE.PointLight('#ffd9a0', 34, 17, 1.4); donjon.add(l); lueurs.push(l);
+  const grilles = D.GRILLES.map(({ x, z }) => { const q = new THREE.Mesh(geoDecor('grille'), matVif); q.position.set(x, D.SOL, z); q.castShadow = true; donjon.add(q); return q; });
+  const steles = D.PIERRES.map(({ x, z }) => { const q = new THREE.Mesh(geoDecor(D.DECOR), matVif); q.position.set(x, D.terrain.sol(x, z), z); if (D.FROID) q.scale.setScalar(1.35); q.castShadow = true; donjon.add(q); return q; });
+  const eaux = D.BASSINS.map(([a, b, c, d]) => { const q = new Tas(); for (let z = b; z < d; z++) for (let x = a; x < c; x++) q.face([[x, 0, z], [x, 0, z + 1], [x + 1, 0, z + 1], [x + 1, 0, z]], [0, 1, 0], gouffre, [1, 1, 1, 1]); const m = new THREE.Mesh(q.geometrie(), eauxBasses); m.position.y = D.SOL - 0.2; donjon.add(m); return m; });
+  if (D.INDICE) lot(donjon, 'stele', 0, matVif, [[D.INDICE.x, D.SOL, D.INDICE.z, 0, 0.8]]);
+  const coffre = new THREE.Mesh(geoDecor('coffre'), matVif); coffre.position.set(D.COFFRE.x, D.SOL, D.COFFRE.z); coffre.scale.setScalar(1.5); donjon.add(coffre);
+  const lueurs = [0, 1, 2, 3].map(() => { const l = new THREE.PointLight(D.FROID ? '#7fe0c8' : '#b99cff', 60, 17, 1.6); donjon.add(l); return l; }); const l = new THREE.PointLight('#ffd9a0', 34, 17, 1.4); donjon.add(l); lueurs.push(l);
+  ici = faits[D.ID] = { donjon, grilles, steles, lueurs, coffre, eaux, plan };
 }
-export function montrerDonjon(v) { if (donjon) donjon.visible = v; }
+export function montrerDonjon(v) { if (ici) ici.donjon.visible = v; }
 /** etat : { pierres, vaincu, coffre }. Les grilles ouvertes s'enfoncent dans le sol. */
 export function animerDonjon(j, dt, temps, etat) {
+  const { grilles, steles, lueurs, coffre, eaux } = ici; eaux.forEach((m, i) => { const b = D.vides[i] ? D.SOL - 1.5 : D.SOL - 0.2; m.position.y += Math.max(-dt * 0.7, Math.min(dt * 1.6, b - m.position.y)); m.visible = m.position.y > D.SOL - 1.45; });
   D.TORCHES.map(t => [Math.hypot(t[0] - j.x, t[1] - j.z), t]).sort((a, b) => a[0] - b[0]).slice(0, 4).forEach(([, [x, z]], i) => { lueurs[i].position.set(x, D.terrain.sol(x, z) + 3.6, z); lueurs[i].intensity = 60 + Math.sin(temps * 7 + i * 2) * 7; }); lueurs[4].position.set(j.x, j.y + 6.5, j.z + 1.5);
-  grilles.forEach((g, i) => { const b = D.ouvertes[i] ? D.SOL - 4.4 : D.SOL; g.position.y += Math.max(-dt * 2.2, Math.min(dt * 6, b - g.position.y)); }); steles.forEach((s, i) => { const q = geoDecor('stele', etat.pierres[i] ? 1 : 0); if (s.geometry !== q) s.geometry = q; }); const q = geoDecor(etat.coffre ? 'coffreOuvert' : 'coffre'); if (coffre.geometry !== q) coffre.geometry = q;
+  grilles.forEach((g, i) => { const b = D.ouvertes[i] ? D.SOL - 4.4 : D.SOL; g.position.y += Math.max(-dt * 2.2, Math.min(dt * 6, b - g.position.y)); }); steles.forEach((s, i) => { const q = geoDecor(D.DECOR, etat.pierres[i] ? 1 : 0); if (s.geometry !== q) s.geometry = q; }); const q = geoDecor(etat.coffre ? 'coffreOuvert' : 'coffre'); if (coffre.geometry !== q) coffre.geometry = q;
 }

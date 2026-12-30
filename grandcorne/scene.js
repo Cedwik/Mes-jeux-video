@@ -85,7 +85,7 @@ export function tablier(cases, y, couleurs, racines = false) {
 export const matDecor = matiere({ TROUE: 1 }), matPlante = matiere({ VENT: 1 });
 export const matVif = matiere({ VIF: 1 }), matBrut = matiere({});
 const geos = new Map();
-export const geoDecor = (nom, v = 0, gros = 1) => { const k = `${nom}${v}/${gros}`; if (!geos.has(k)) geos.set(k, DECOR[nom](v, gros)); return geos.get(k); };
+export const geoDecor = (nom, v = 0, gros = 1) => { const k = `${nom}${v}/${gros}`; if (!geos.has(k)) { const g = DECOR[nom](v, gros); g.name = nom; geos.set(k, g); } return geos.get(k); };
 export function objet(nom, x, z, { v = 0, rot = 0, taille = 1, vif = false, dy = 0, troue = false } = {}) {
   const m = new THREE.Mesh(geoDecor(nom, v), vif ? matVif : troue ? matDecor : matBrut); m.position.set(x, sol(x, z) + dy, z); m.rotation.y = rot; m.scale.setScalar(taille); m.castShadow = m.receiveShadow = true; scene.add(m); return m;
 }

@@ -15,10 +15,11 @@ const memo = new Map();
 const geo = (nom, taille, faire) => { const k = nom + taille; if (!memo.has(k)) { const s = new Sculpture(); faire(s); memo.set(k, s.geometrie(taille)); } return memo.get(k); };
 
 class Etre {
-  constructor(t) { this.t = t; this.mat = nouvelle(); this.racine = new THREE.Group(); this.corps = new THREE.Group(); this.racine.add(this.corps); this.p = {}; this.phase = Math.random() * 6; this.coup = 0; }
+  constructor(t) { this.t = t; this.rang = 0; this.mat = nouvelle(); this.racine = new THREE.Group(); this.corps = new THREE.Group(); this.racine.add(this.corps); this.p = {}; this.phase = Math.random() * 6; this.coup = 0; }
   piece(nom, x, y, z, faire, parent, cleGeo) {
     const g = new THREE.Group(); g.position.set(x * this.t, y * this.t, z * this.t);
     const m = new THREE.Mesh(geo(cleGeo, this.t, faire), this.mat); m.castShadow = true; m.receiveShadow = true;
+    const i = this.rang++ % 13; m.position.set((i - 6) * 0.025 * this.t, (i * 5 % 13 - 6) * 0.025 * this.t, (i * 8 % 13 - 6) * 0.025 * this.t); // jamais deux pièces exactement au même plan : leurs faces scintilleraient
     g.add(m); (parent || this.corps).add(g); this.p[nom] = g; g.base = g.position.clone(); return g;
   }
   oublier() { this.mat.dispose(); this.racine.removeFromParent(); }
@@ -237,6 +238,14 @@ BETES.escargot = () => {
   e.piece('tete', 0, 5, 9, s => { s.boule(0, 1, 1, 2.4, 2.2, 2.2, p).boite(-1, -1, 3, 1, -1, 3, C.nuit); for (const c of [-1, 1]) s.trait([[c, 2, 1, 0.6], [c * 2.5, 7, 2, 0.4]], '#968e6c').boite(c * 3, 7, 2, c * 3, 8, 3, C.nuit).poser(c * 3, 8, 3, C.feuilleJ); }, t, 'escargotTete');
   e.genre = 'escargot'; e.haut = 1.9; return e;
 };
+/** Le Bourdon : une limace de vase logée dans la grosse cloche du clocher. */
+BETES.bourdon = () => {
+  const e = new Etre(0.2), p = mele('#5f7a6c', '#4d655c', '#718b78'), m = mele('#b9803f', '#a06c33', '#c9924c');
+  const t = e.piece('torse', 0, 0, 0, s => { s.boule(0, 1, 0, 5, 2.6, 11, p).boule(0, 3, 8, 3.6, 3.8, 3.2, p); const R = [9.2, 8.8, 8, 7.4, 7, 6.7, 6.5, 6.4, 6.3, 6.2, 6.1, 6, 5.9, 5.7, 5.3, 4.5, 3]; for (let y = 0; y < 17; y++) for (let x = -10; x <= 10; x++) for (let z = -12; z <= 8; z++) { const d = Math.hypot(x, z + 2); if (d < R[y] && (d > R[y] - 2 || y === 16)) s.poser(x, y + 3, z, y === 1 || y === 11 || y === 13 ? '#e3b04b' : y < 6 && hasard(x >> 1, y >> 1, z >> 1) < 0.22 ? '#5f9a86' : y > 13 && hasard(x, 3, z) < 0.4 ? C.mousse : hasard(x, y, z) < 0.12 ? '#8a5a2c' : '#a06c33'); }
+    s.boule(0, 20, -2, 2, 1.6, 2, '#a06c33'); for (let y = 5; y < 15; y++) for (const c of [0, 1]) s.poser((y % 3) + c, y, Math.round(6 - (y - 4) * 0.28), '#1a2322'); for (const x of [-7, -4, 4, 7]) s.boite(x, 11 - Math.abs(x) * 0.5 | 0, 2, x, 12 - Math.abs(x) * 0.5 | 0, 2, '#7ff0d0'); }, null, 'bourdon');
+  e.piece('tete', 0, 5, 9, s => { s.boule(0, 1, 1, 3, 2.8, 2.6, p).boite(-2, -1, 3, 2, 0, 3, C.nuit); for (const c of [-1, 1]) s.trait([[c, 2, 1, 0.7], [c * 3, 8, 3, 0.5]], '#4d655c').boite(c * 3, 8, 3, c * 4, 10, 4, '#7ff0d0').poser(c * 3, 9, 5, C.nuit); }, t, 'bourdonTete');
+  e.genre = 'escargot'; e.haut = 4.6; return e;
+};
 export const bete = nom => BETES[nom]();
 
 /** Anime un être selon sa vitesse (cubes par seconde) et ses états : prep (0 à 1), coup, saut, mort. */
@@ -376,6 +385,9 @@ export const DECOR = {
   canne: () => new Sculpture().trait([[0, 0, 0, 0.5], [0, 7, 3, 0.5], [0, 12, 8, 0.5]], C.bois).boite(0, 6, 8, 0, 11, 8, C.creme).geometrie(0.13),
   affleure: () => { const s = new Sculpture(); s.boule(0, 1, 0, 5, 4, 4, mele(C.pierre, C.pierreS)); for (const [x, y, z] of [[2, 4, 2], [-2, 3, 3], [0, 5, 0], [-3, 4, -1], [3, 2, 3]]) s.boite(x, y, z, x, y + 2, z, '#7fd0c4').poser(x, y + 1, z, '#d2f4ec'); return s.geometrie(0.14, 0.16); },
   panneau: () => { const s = new Sculpture(); s.boite(-6, 0, 0, -5, 15, 1, C.boisS).boite(5, 0, 0, 6, 15, 1, C.boisS).boite(-7, 7, 0, 7, 14, 0, mele(C.bois, '#8a6240', C.boisS)).boite(-8, 15, -1, 8, 15, 2, C.mousse).boite(-7, 16, -1, 7, 16, 1, mele(C.mousse, C.mousseC)); for (const [x, y, l, k] of [[-5, 9, 3, 4], [-1, 8, 3, 4], [3, 10, 2, 3]]) s.boite(x, y, 1, x + l - 1, y + k - 1, 1, C.creme).poser(x + 1, y + k - 1, 2, C.rouge); return s.geometrie(0.13, 0.14); },
+  passage: () => { const s = new Sculpture(), p = mele('#8b8f8a', '#7a7f7a', '#9a9e92'); for (const c of [-1, 1]) { s.trait([[c * 13, 0, 0, 4.2], [c * 12.5, 8, 0, 3.6], [c * 12, 18, 0, 3], [c * 11, 24, 0, 2.6]], p); for (let y = 6; y < 20; y += 5) s.boite(c * 12.5 - 1, y, 3, c * 12.5 + 1, y + 2, 4, '#7ff0d0'); s.trait([[c * 4, 28, 0, 1.8], [c * 13, 29, 0, 1.6], [c * 18, 33, 0, 1.2], [c * 18, 38, 0, 0.7]], C.corne); s.boule(c * 13, 1, 0, 5, 1.6, 4.4, C.mousse); } s.trait([[-13, 26, 0, 2.6], [0, 28, 0, 3], [13, 26, 0, 2.6]], p).boite(-1, 25, 2, 1, 30, 4, C.feuilleJ); return s.geometrie(0.16, 0.12); },
+  clochette: v => { const s = new Sculpture(), m = v ? mele('#f0c04a', '#ffd97a', '#d99a2e') : mele('#5f7a6c', '#4f685e', '#6f8a78'); for (const x of [-6, 6]) s.boite(x, 0, -1, x, 14, 1, mele('#4f5d58', '#43504c')); s.boite(-7, 14, -1, 7, 15, 1, mele('#4f5d58', '#43504c')); s.trait([[0, 13, 0, 1], [0, 11, 0, 2], [0, 8, 0, 2.8], [0, 5, 0, 3.6]], m).boule(0, 4, 0, 4.4, 0.9, 4.4, m).boule(0, 2.6, 0, 1, 1, 1, v ? '#fff3b8' : '#3a4a44'); return s.geometrie(0.18, 0.1); },
+  trappe: () => { const s = new Sculpture(), p = mele('#7c8a6a', '#6a7560', '#8a8f7c'); for (let x = -9; x <= 9; x++) for (let z = -9; z <= 9; z++) { const b = Math.max(Math.abs(x), Math.abs(z)); if (b > 6) s.boite(x, 0, z, x, b === 9 ? 1 : 3, z, p); else s.poser(x, 0, z, z > 2 ? '#2a3a3a' : '#0d1216'); } s.boite(-6, 0, 5, 6, 2, 6, p).boite(-6, 0, 3, 6, 1, 4, p); for (const x of [-8, 8]) s.boite(x, 3, -8, x, 9, -8, C.boisS).poser(x, 10, -8, '#7ff0d0'); return s.geometrie(0.16, 0.12); },
   boisier: () => new Sculpture().boite(-6, 0, 0, 6, 0, 0, C.bois).boite(-6, 5, 0, 6, 5, 0, C.bois).boite(-5, 0, 0, -5, 7, 0, C.boisS).boite(5, 0, 0, 5, 7, 0, C.boisS).geometrie(0.16),
 };
 export function coeurTronc() { // le grand arbre, en cubes d'un demi-pas

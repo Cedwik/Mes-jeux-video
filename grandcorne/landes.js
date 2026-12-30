@@ -83,7 +83,8 @@ const tEau = ranger(ruisseau.map((l, id) => ({ l, large: id ? 3.3 : 2.7, id })),
 export const CLAIRS = [], tClair = new Map(), tSente = new Map(); const CC = 64;
 /** Réserve une clairière. r : terrain plat, marches : butte à gravir en sautant. */
 export function clairiere(c) { c = { r: 7, bord: 10, marches: 0, ...c }; CLAIRS.push(c); const m = c.r + c.bord + 6; for (let i = Math.floor((c.x - m) / CC); i <= (c.x + m) / CC; i++) for (let j = Math.floor((c.z - m) / CC); j <= (c.z + m) / CC; j++) { const k = i * 1000 + j; if (!tClair.has(k)) tClair.set(k, []); tClair.get(k).push(c); } return c; }
-export function sente(l) { for (const [k, v] of ranger([{ l, large: 1.1, id: 0 }], 12)) { if (!tSente.has(k)) tSente.set(k, []); tSente.get(k).push(...v); } }
+export const SENTES = [];
+export function sente(l) { SENTES.push(l); for (const [k, v] of ranger([{ l, large: 1.1, id: 0 }], 12)) { if (!tSente.has(k)) tSente.set(k, []); tSente.get(k).push(...v); } }
 const vide = [], trouve = { d: 0, s: 0, large: 0, id: 0 };
 function presDe(t, x, z) {
   trouve.d = 99; for (const g of t.get(Math.floor(x / C) * 1000 + Math.floor(z / C)) || vide) { const k = borne(((x - g.ax) * g.dx + (z - g.az) * g.dz) / g.d2), d = Math.hypot(x - g.ax - g.dx * k, z - g.az - g.dz * k); if (d < trouve.d) { trouve.d = d; trouve.s = g.s + g.d * k; trouve.large = g.large; trouve.id = g.id; } } return trouve;

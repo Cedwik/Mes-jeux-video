@@ -32,6 +32,9 @@ const geste = (dit, verbe, [x, z], o = {}) => ({ g: 'fouiller', n: 1, dit, verbe
 /** Les pas d'Ohrdar : une empreinte au pied de quatre grands repères. Elle se remplit quand la quête est finie. */
 export const PAS = Object.fromEntries([['dent', 'c3'], ['roi', 'm3'], ['fourche', 'd4'], ['phare', 'h4']].map(([id, q]) => { const p = parId[id]; let m = null; for (let k = 0; k < 24 && !m; k++) { const a = 2.4 + k * 0.7, d = 10 + (k >> 3) * 2, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d; if (Math.hypot(x - p.stele[0], z - p.stele[1]) > 6 && tenable(x, z)) m = [x, z]; } return [id, { q, p: m || coin(p.x - 9, p.z + 9) }]; }));
 
+/** La trappe d'Oumhal, au pied du clocher. */
+export const TRAPPE = (p => { for (let k = 0; k < 40; k++) { const a = 3.6 + k * 0.6, d = 9 + (k >> 3) * 1.5, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d; if (Math.hypot(x - p.stele[0], z - p.stele[1]) > 8 && tenable(x, z) && tenable(x, z + 3)) return { x, z }; } throw new Error('trappe sans place'); })(parId.cloche);
+
 // ---------- Les quêtes ----------
 // de : qui la donne ; a : qui la termine (le même, sinon) ; apres : quêtes à finir d'abord ; prix : choix d'un objet, glands, baies, point de talent
 export const QUETES = [
@@ -120,6 +123,10 @@ export const QUETES = [
     rappel: 'Le phare, au nord du grand carrefour, avant le lac. Allume, puis ne lâche pas.', fin: ['J\'ai vu la lumière d\'ici. Et le lac est monté d\'un doigt. Un doigt ! Je l\'ai mesuré trois fois.', 'Tu dis que la flamme s\'est penchée toute seule vers le sud ? Au sud il y a les tourbières, et une cloche au fond. On ne va pas là-bas sans être bien solide. Repose-toi. L\'eau est revenue, pour l\'instant.'],
     etapes: [geste('Allumez le phare', 'Allumer la lanterne', PAS.phare.p, { feu: true }), { g: 'tenir', temps: 50, betes: ['crapaud', 'roncier', 'loup'], dit: 'Gardez la lumière jusqu\'à ce que l\'eau arrive', x: PAS.phare.p[0], z: PAS.phare.p[1] },
       geste('Regardez l\'empreinte', 'Regarder au fond', PAS.phare.p, { eau: true, lire: ['Le pas d\'Ohrdar', 'L\'eau arrive sans bruit et remplit le quatrième pas. En haut, la flamme se couche vers le sud, alors qu\'il n\'y a pas de vent.\nDans l\'eau, une voix très basse compte : « Dent. Roi. Fourche. Phare. » Elle s\'arrête, comme si elle vous attendait pour la suite.'] })] },
+  { id: 'b1', pays: 'tourbieres', nom: 'La cloche au fond', niv: 11, de: 'roseau', apres: ['h4'], fil: 5, oui: 'Je descends', prix: { choix: 3, glands: 40, point: 1 },
+    offre: ['Elle a sonné cette nuit. La cloche noyée, au sud, dans les tourbières. Personne ne l\'a entendue depuis mon grand-père.', 'Il l\'appelait Oumhal, l\'eau qui écoute. Les anciens y descendaient poser une question, et l\'eau répondait. Là, c\'est quelqu\'un d\'autre qui sonne. Descends voir qui.'],
+    rappel: 'Au sud du bourg, dans les tourbières. Le clocher penche. Il y a une trappe à son pied.', fin: ['Une bête dans la cloche… Et l\'eau t\'a parlé ? À toi ?', '« Narthol ». La soif et la montagne. C\'est au nord, sous les cimes, là où même la neige a l\'air d\'avoir soif. Je préviendrai les autres. Toi, dors un peu. Tu sens la tourbe.'],
+    etapes: [{ g: 'donjon', quoi: 'oumhal', dit: 'Descendez sous la cloche noyée et faites taire le sonneur', x: TRAPPE.x, z: TRAPPE.z }, { g: 'donjon', quoi: 'oumhal-eau', dit: 'Écoutez l\'eau, au fond du chœur d\'Oumhal', x: TRAPPE.x, z: TRAPPE.z }] },
 
   { id: 'k1', pays: 'carrefour', nom: 'Les mains vertes', niv: 5, de: 'avoine', apprend: 'cueillette', oui: 'Apprends-moi', prix: { glands: 8, baies: 2 },
     offre: ['Tu marches sur mon achillée depuis tout à l\'heure. Tu ne la vois même pas. C\'est ce qui fait mal.', 'Je vais t\'apprendre à regarder par terre. Rapporte quatre plantes de la lande, puis reviens faire ta première infusion ici, je te prête mon feu.'],
@@ -145,6 +152,8 @@ export const QUETES = [
     offre: ['Mon grand-père cuisait la carpe dans le foin. Personne n\'a retrouvé la recette. Enfin si, moi, ce matin, dans sa botte.', 'Il me faut deux carpes au foin pour la fête du lac. J\'ai le foin. J\'ai la botte. Il me manque les carpes.'],
     rappel: 'Les carpes vivent dans le Haldar. Il te faut aussi une truitelle pour chaque plat, c\'est écrit dans la botte.', fin: ['C\'est exactement ce goût-là.', 'Excuse-moi. Le vent. Il vient de l\'eau, ça pique.'],
     etapes: [{ g: 'faire', quoi: 'foin', n: 2, dit: 'Cuisez des carpes au foin' }] },
+  { id: 'v1', pays: 'couchant', nom: 'Le mot de Bruyère', niv: 4, de: 'fougere', apres: ['arche'], oui: 'Le voici', prix: { glands: 10 }, // reçue en passant l'arche, jamais proposée
+    offre: ['Un mot de Bruyère ?'], rappel: 'Bruyère m\'a promis un mot. Tu l\'as ?', fin: ['« Celui-ci sait écouter. Donne-lui du travail. » C\'est bien son écriture, on dirait des pattes de poule.', 'Bienvenue de ce côté de l\'arche. Ici, le pays est grand. Commence près de ma halte, les bêtes y sont encore raisonnables.'], etapes: [] },
 ];
 for (const q of QUETES) for (const s of q.etapes) if (s.g === 'vaincre' || s.g === 'tenir') CALMES.push(s); // aucune bête sauvage autour des combats annoncés
 export const parCode = Object.fromEntries(QUETES.map(q => [q.id, q]));
@@ -202,6 +211,8 @@ export function brancherQuetes(c) {
     },
     recolte(id, n) { for (const q of actives()) { const s = etape(q); if (s?.g === 'recolte' && MATIERES[id].m === s.m && (!s.quoi || s.quoi === id)) compter(q, n); } },
     fait(id) { for (const q of actives()) { const s = etape(q); if (s?.g === 'faire' && s.quoi === id) compter(q); } },
+    /** Ce qui s'accomplit sous terre. */
+    donjon(quoi) { for (const q of actives()) { const s = etape(q); if (s?.g === 'donjon' && s.quoi === quoi) avancer(q); } },
     tuee(b) { for (const q of actives()) { const s = etape(q); if (s?.g === 'tuer' && s.bete === b.type && !b.siege) compter(q); if (s?.g === 'vaincre' && b.quete === q.id) { nommees.delete(q); c.butin(b); avancer(q); } } },
     /** Pose les gestes et les décors ; une seule fois par partie. */
     installer() {

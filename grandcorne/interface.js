@@ -9,6 +9,11 @@ const el = (t, c, txt) => { const e = document.createElement(t); if (c) e.classN
 // ---------- Icônes : dessins de onze carreaux ----------
 const TEINTES = { w: '#f1e7cd', o: '#e0702a', j: '#f0ad3a', r: '#cf3f35', v: '#6f8f3a', V: '#a3c25a', s: '#7ff0d0', b: '#8a5c38', B: '#5a3a24', g: '#9aa39e', G: '#5f6b6a', n: '#131c1c' };
 const DESSINS = {
+  bourg: '...........|.w.......w.|.ww.jjj.ww.|..wjjjjjw..|..jjjjjjj..|.jjBjjjBjj.|jjjjjjjjjjj|.wwwwwwwww.|.wwwBBBwww.|.wwwBBBwww.|.wwwBBBwww.',
+  antre: '...ggggg...|..ggggggg..|.gggnnnggg.|.ggnnnnngg.|ggnnnnnnngg|ggnnsnsnngg|ggnnnnnnngg|ggnnnnnnngg|ggnnnnnnngg|ggGGGGGGGgg|gGGGGGGGGGg',
+  bourse: '...j...j...|....jjj....|.....B.....|....bbb....|...bbbbb...|..bbbbbbb..|.bbbjjjbbb.|.bbjjbjjbb.|.bbbjjjbbb.|.bbbbbbbbb.|..BBBBBBB..',
+  repere: '.....j.....|....jjj....|.....j.....|....ggg....|....gGg....|....ggg....|...ggggg...|...gGgGg...|...ggggg...|..ggggggg..|.GGGGGGGGG.',
+  porte: '.w.......w.|.ww.....ww.|..wwwwwww..|..ggggggg..|..gg...gg..|..gg.s.gg..|..gs...sg..|..gg...gg..|..gg...gg..|..gg...gg..|.GGG...GGG.',
   graine: '...........|........vv.|.......vVv.|......bbv..|.....bjjb..|..w.bjjb...|.w..bbbb...|w..w.bb....|..w........|.w.........|...........',
   racines: '....V......|...VvV..V..|....v..VvV.|....b...v..|.b..b..bb..|.bb.bb.b..b|..b..bbb.bb|b.bb..b..b.|bb.b.bb.bb.|.b.bbb..b..|BBBBBBBBBBB',
   fleur: '...........|....ss.....|...ssss....|.ss.ww.ss..|ssswjjwsss.|ssswjjwsss.|.ss.ww.ss..|...ssss....|....ssv.vv.|.....vvvv..|.....v.....',
@@ -150,19 +155,22 @@ export function dessinerMini(j, but, points, fond) {
   g.setTransform(1, 0, 0, 1, T / 2, T / 2); g.rotate(Math.PI - j.dir); g.fillStyle = '#131c1c'; g.beginPath(); g.moveTo(0, -14); g.lineTo(11, 11); g.lineTo(-11, 11); g.fill(); g.fillStyle = '#f1e7cd'; g.beginPath(); g.moveTo(0, -9); g.lineTo(7, 8); g.lineTo(-7, 8); g.fill();
   g.setTransform(1, 0, 0, 1, 0, 0); nord(g, T / 2, 30, 34);
 }
-export function grandeCarte(j, but, noms) {
+export function grandeCarte(j, but, noms, sortie) {
   const c = el('canvas'); c.id = 'grande'; c.width = c.height = 960; c.setAttribute('aria-label', 'Carte de la vallée'); const g = c.getContext('2d'), k = 6; g.imageSmoothingEnabled = false; g.drawImage(fondCarte, 0, 0, 960, 960); g.textAlign = 'center'; g.lineJoin = 'round';
   for (const [t, x, z] of noms) { g.font = "700 38px 'Grenze Gotisch', serif"; g.strokeStyle = '#131c1c'; g.lineWidth = 7; g.strokeText(t, x * k, z * k); g.fillStyle = '#f1e7cd'; g.fillText(t, x * k, z * k); }
+  if (sortie) { const p = 44, i = enImage('porte', () => p), poser = () => { g.imageSmoothingEnabled = false; g.fillStyle = '#131c1c'; g.fillRect(sortie[0] * k - 27, sortie[1] * k - 27, 54, 54); g.drawImage(i, sortie[0] * k - p / 2, sortie[1] * k - p / 2, p, p); }; if (i.complete && i.width) poser(); else i.addEventListener('load', poser, { once: true }); }
   if (but) point(g, but[0] * k, but[1] * k, '#f0ad3a', 11); point(g, j.x * k, j.z * k, '#fff', 9); nord(g, 905, 80, 56); return c;
 }
 
 /** Carte d'un grand pays : une image, des noms, des repères. v : { x, z, k } centre et grossissement. toucher(x, z) rend la case touchée. */
+const dessins = new Map(); /** Une icône en image, prête à dessiner sur une carte. */
+const enImage = (nom, puis) => { let i = dessins.get(nom); if (!i) { i = new Image(); i.src = icone(nom); dessins.set(nom, i); } if (!i.complete) i.addEventListener('load', puis, { once: true }); return i; };
 export function carteDuPays(image, L, v, j, noms, lieux, reperes, choisi, toucher) {
   const c = el('canvas'), T = 1080, l = L / v.k, x0 = Math.min(L - l, Math.max(0, v.x - l / 2)), z0 = Math.min(L - l, Math.max(0, v.z - l / 2)), e = T / l, X = x => (x - x0) * e, Z = z => (z - z0) * e; c.id = 'grande'; c.className = 'pays'; c.width = c.height = T; c.setAttribute('aria-label', 'Carte des grandes landes'); const g = c.getContext('2d');
   const peindre = () => {
     const i = image.width / L; g.fillStyle = '#22302f'; g.fillRect(0, 0, T, T); g.imageSmoothingEnabled = v.k < 2; if (image.width) g.drawImage(image, x0 * i, z0 * i, l * i, l * i, 0, 0, T, T); g.textAlign = 'center'; g.lineJoin = 'round';
     const mot = (t, x, z, p, c = '#f1e7cd') => { g.font = `700 ${p}px 'Grenze Gotisch', serif`; g.strokeStyle = '#131c1c'; g.lineWidth = p / 5; const m = g.measureText(t).width / 2 + 14; x = Math.min(T - m, Math.max(m, x)); g.strokeText(t, x, z); g.fillStyle = c; g.fillText(t, x, z); };
-    for (const n of noms) { mot(n.court, X(n.x), Z(n.z), 46); mot(`niv. ${n.niv[0]} à ${n.niv[1]}`, X(n.x), Z(n.z) + 34, 30); } for (const r of [...lieux, ...reperes]) { if (r.signe) { mot(r.signe, X(r.x), Z(r.z) + 18, 58, r.c); continue; } point(g, X(r.x), Z(r.z), r.c, r.petit ? 7 : 12); if (!r.petit) mot(r.nom, X(r.x), Z(r.z) - 24, 42); }
+    for (const r of [...lieux, ...reperes]) { if (r.icone) { const p = r.p || 44, i = enImage(r.icone, () => peindre()), a = X(r.x) - p / 2, b = Z(r.z) - p / 2; if (i.complete && i.width) { g.imageSmoothingEnabled = false; if (r.pale) g.globalAlpha = 0.62; g.fillStyle = '#131c1c'; g.fillRect(a - 5, b - 5, p + 10, p + 10); g.drawImage(i, a, b, p, p); g.globalAlpha = 1; } if (r.nom && !r.petit) mot(r.nom, X(r.x), b - 14, r.t || 38, r.c); continue; } if (r.signe) { mot(r.signe, X(r.x), Z(r.z) + 18, 58, r.c); continue; } point(g, X(r.x), Z(r.z), r.c, r.r || (r.petit ? 7 : 12)); if (!r.petit) mot(r.nom, X(r.x), Z(r.z) - 24, 42); } for (const n of noms) { mot(n.court, X(n.x), Z(n.z), 46); mot(`niv. ${n.niv[0]} à ${n.niv[1]}`, X(n.x), Z(n.z) + 34, 30); }
     const cinq = 1680 * e; g.fillStyle = '#131c1c'; g.fillRect(24, T - 40, cinq + 8, 16); g.fillStyle = '#f1e7cd'; g.fillRect(28, T - 36, cinq, 8); mot('5 minutes à pied', 28 + cinq / 2, T - 54, 42);
     g.save(); g.translate(X(j.x), Z(j.z)); g.rotate(Math.PI - j.dir); for (const [q, t] of [['#131c1c', 27], ['#fff', 19]]) { g.fillStyle = q; g.beginPath(); g.moveTo(0, -t); g.lineTo(t * 0.75, t * 0.75); g.lineTo(-t * 0.75, t * 0.75); g.fill(); } g.restore();
     nord(g, T - 60, 90, 60);

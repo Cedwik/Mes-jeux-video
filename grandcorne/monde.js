@@ -30,7 +30,10 @@ export const CHEMINS = [
   [[79, 114], [67, 100], [55, 93], [44, 87], [40, 77], [30, 70]],
   [[80, 98], [97, 91], [101, 76], [93, 65], [86, 60], [102, 41], [107, 36]],
   [[84, 122], [98, 116], [108, 108]],
+  [[80, 126], [86.5, 133], [87, 143]],
 ];
+/** L'arche des quatre vents : on sort de la vallée par là, vers les grandes landes. */
+export const PASSAGE = { x: 87, z: 141 };
 const RAMPE = [[86, 60], [102, 41]];
 
 for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
