@@ -7,7 +7,7 @@ const { chromium } = require('playwright');
     const c = await b.newContext(o), p = await c.newPage(); p.on('console', m => m.text().startsWith('>') && console.log(m.text())); p.on('pageerror', e => { faux++; console.log('ERREUR', e.stack); });
     await p.goto('http://localhost:8123/grandcorne/'); await p.waitForFunction(() => window.jeu && !document.getElementById('depart').hidden, null, { timeout: 60000 });
     await p.evaluate(async m => {
-      jeu.horloge.arret = true; const { J, M, V, W, U } = jeu; if (m === 'landes') jeu.commencerLandes(); else { document.getElementById('nouvelle').click(); jeu.finirReve(); }
+      jeu.horloge.arret = true; const { J, M, V, W, U } = jeu; if (m === 'landes') { jeu.commencerLandes(); Object.assign(jeu.E, { niveau: 4, points: 3, formes: 3 }); } else { jeu.commencerPartie(null); jeu.finirReve(); }
       const VS = await import('/grandcorne/sites-vue.js'); window.L = m === 'landes'; window.coups = 0; const S = window.S = {};
       S.tour = (n = 1) => { for (let i = 0; i < n; i++) { const r = J.rep; jeu.maj(1 / 30); if (J.rep > r) coups++; } };
       S.poser = (g, d, a, vue) => { const x = g.x + Math.sin(a) * d, z = g.z + Math.cos(a) * d; [J.x, J.z] = L ? W.pied(x, z) : [x, z]; J.y = M.sol(J.x, J.z); Object.assign(J, { combat: 0, air: null, repit: 99, vitesse: 0 }); for (const b of jeu.betes) b.etourdi = 99; V.vue.angle = vue; V.vue.pente = 0.5; V.vue.dist = 13; S.tour(6); if (L) for (let i = 0; i < 40; i++) { VS.animerSites(J.x, J.z, 1, true); jeu.VL.suivre(J.x, J.z, true); } V.recaler(); V.placerCamera(J, 0.02, 0); jeu.afficher(0.02); V.dessiner(0.02, 1); };

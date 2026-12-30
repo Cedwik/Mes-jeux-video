@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
     const ouvrir = async () => {
       await p.goto('http://localhost:8123/grandcorne/'); await p.waitForFunction(() => window.jeu && !document.getElementById('depart').hidden, null, { timeout: 60000 });
       await p.evaluate(async () => {
-        jeu.horloge.arret = true; jeu.commencerLandes(); const { J, M, W } = jeu, VS = await import('/grandcorne/sites-vue.js'); window.av = s => { for (let t = 0; t < s; t += 1 / 30) jeu.maj(1 / 30); }; window.poser = (x, z) => { [J.x, J.z] = W.pied(x, z); J.y = M.sol(J.x, J.z); };
+        jeu.horloge.arret = true; jeu.commencerLandes(); Object.assign(jeu.E, { niveau: 4, points: 3, formes: 3 }); const { J, M, W } = jeu, VS = await import('/grandcorne/sites-vue.js'); window.av = s => { for (let t = 0; t < s; t += 1 / 30) jeu.maj(1 / 30); }; window.poser = (x, z) => { [J.x, J.z] = W.pied(x, z); J.y = M.sol(J.x, J.z); };
         window.voir = (d = 9) => { for (let i = 0; i < 80; i++) { VS.animerSites(J.x, J.z, 1, true); jeu.VL.suivre(J.x, J.z, true); } document.getElementById('annonce').style.display = 'none'; Object.assign(jeu.V.vue, { angle: J.dir + 0.9, dist: d, pente: 0.4 }); jeu.V.recaler(); jeu.V.placerCamera(J, 0.02, 0); jeu.afficher(0.02); jeu.V.dessiner(0.02, 1); };
       });
     };

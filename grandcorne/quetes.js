@@ -38,23 +38,23 @@ export const TRAPPE = (p => { for (let k = 0; k < 40; k++) { const a = 3.6 + k *
 // ---------- Les quêtes ----------
 // de : qui la donne ; a : qui la termine (le même, sinon) ; apres : quêtes à finir d'abord ; prix : choix d'un objet, glands, baies, point de talent
 export const QUETES = [
-  { id: 'c1', pays: 'couchant', nom: 'Quatre fanions couchés', niv: 4, de: 'fougere', oui: 'Je les relève', prix: { glands: 8, baies: 3 },
+  { id: 'c1', pays: 'couchant', nom: 'Quatre fanions couchés', niv: 1, de: 'fougere', oui: 'Je les relève', prix: { glands: 8, baies: 3 },
     offre: ['Oum ma tou. Entre, le feu est à tout le monde. Tu vas loin ?', 'Alors rends-moi service avant. Le vent a couché quatre fanions, un peu plus loin dans la lande. Sans eux, les gens tournent en rond jusqu\'au soir et finissent dans ma soupe. Pour la manger, je veux dire.'],
     rappel: 'Ils sont rouges et jaunes. Couchés dans la bruyère, on dirait des fleurs qui ont trop bu.', fin: ['Je les vois d\'ici ! Tu viens d\'éviter une nuit dehors à je ne sais qui. C\'est le meilleur genre de cadeau, personne ne dira merci.'],
     etapes: [cueillir('fanion', 4, 'Relevez les fanions', 'Relever le fanion', ...coin(parId.chez_fougere.x + 40, parId.chez_fougere.z + 60, 45), 46, { couche: true })] },
-  { id: 'c2', pays: 'couchant', nom: 'Le garde-manger', niv: 4, de: 'fougere', oui: 'Je m\'en occupe', prix: { choix: 1, glands: 5 },
+  { id: 'c2', pays: 'couchant', nom: 'Le garde-manger', niv: 1, de: 'fougere', oui: 'Je m\'en occupe', prix: { choix: 1, glands: 5 },
     offre: ['Mes navets ont disparu. Puis le sac. Puis la planche où était posé le sac.', 'Ce sont les sangliers ronceux. Chasses-en quatre, au creux de la lande. Et si tu retrouves la planche, je la reprends.'],
     rappel: 'Ils traînent loin de la route. Écarte-toi quand ils baissent la tête, ils ne savent pas tourner.', fin: ['Pas de planche ? Tant pis. Choisis, ce sont des affaires oubliées à la halte. Leurs maîtres ont eu cent ans pour revenir.'],
-    etapes: [chasse('sanglier', 4, 'Chassez les sangliers ronceux', 760, 5700)] },
-  { id: 'c4', pays: 'couchant', nom: 'Le lynx et la bouilloire', niv: 4, de: 'fougere', apres: ['c1'], oui: 'Mets l\'eau à chauffer', prix: { glands: 12, baies: 2 },
-    offre: ['On dit que les druides courent en lynx. On dit aussi que ma soupe est bonne. Voyons si les gens mentent.', 'J\'ai planté un fanion dans la lande. Touche-le avant que l\'eau bouille. Je mets la bouilloire dès que tu bouges.'],
+    etapes: [chasse('sanglier', 4, 'Chassez les sangliers ronceux', 640, 5540)] },
+  { id: 'c4', pays: 'couchant', nom: 'Le lynx et la bouilloire', niv: 4, de: 'fougere', apres: ['u1'], forme: 'lynx', oui: 'Mets l\'eau à chauffer', prix: { glands: 12, baies: 2 },
+    offre: ['Tu as l\'ours. Il te manque les pattes. Le lynx, on ne l\'appelle pas, on lui court après, et à un moment on s\'aperçoit qu\'on est devant. Vel ma lir.', 'On dit que les druides courent plus vite que le thé ne chauffe. On dit aussi que ma soupe est bonne. Voyons si les gens mentent.', 'J\'ai planté un fanion dans la lande. Touche-le avant que l\'eau bouille. Je mets la bouilloire dès que tu bouges.'],
     rappel: 'L\'eau a bouilli, tu as perdu, et le thé est très bon. On recommence ?', fin: ['Elle chantait à peine ! Tiens, bois quand même. Pour la soupe, tu te feras ton idée.'],
     etapes: [{ g: 'course', temps: 42, dit: 'Touchez le fanion avant que l\'eau bouille', modele: 'fanion', ...(([x, z]) => ({ x, z }))(coin(parId.chez_fougere.x - 190, parId.chez_fougere.z - 150, 20)) }] },
-  { id: 'c3', pays: 'couchant', nom: 'Le pas vide', niv: 5, de: 'fougere', apres: ['c1'], fil: 1, oui: 'Je vais voir', prix: { glands: 10, choix: 1 }, mots: ['ohr', 'dru'],
+  { id: 'c3', pays: 'couchant', nom: 'Le pas vide', niv: 3, de: 'fougere', apres: ['c1'], fil: 1, oui: 'Je vais voir', prix: { glands: 10, choix: 1 }, mots: ['ohr', 'dru'],
     offre: ['Tu vois la grande pierre penchée, à l\'ouest ? La Dent d\'Ohrdar. Le premier bœuf a marché là, et son sabot a laissé un creux.', 'Quand j\'étais petite, le creux était plein. On y buvait à plat ventre, tous les enfants en rond. Au printemps, il était vide. Je n\'ai pas osé y retourner seule.'],
     rappel: 'Au pied de la Dent. Un creux de sabot, large comme une hutte. Regarde au fond.', fin: ['Léché ? Pas sec, léché.', 'On connaît quatre pas d\'Ohrdar dans les grandes landes : la Dent, le Vieux Roi, la Fourche et le phare. Si quelque chose boit le premier, il voudra les autres.'],
     etapes: [geste('Examinez l\'empreinte, au pied de la Dent d\'Ohrdar', 'Regarder au fond', PAS.dent.p, { lire: ['Le pas d\'Ohrdar', 'Le creux est large comme une hutte. Au fond, la terre n\'est pas craquelée : elle est lisse, et marquée de longs traits.\nCe n\'est pas le soleil qui a vidé ce pas. C\'est une langue.'] })] },
-  { id: 'c5', pays: 'couchant', nom: 'Une lettre pour Merisier', niv: 5, de: 'fougere', a: 'merisier', apres: ['c3'], fil: 1, oui: 'Je la porte', prix: { glands: 10 },
+  { id: 'c5', pays: 'couchant', nom: 'Une lettre pour Merisier', niv: 4, de: 'fougere', a: 'merisier', apres: ['c3'], fil: 1, oui: 'Je la porte', prix: { glands: 10 },
     offre: ['Le deuxième pas est sous le Vieux Roi, dans la forêt de Morven. Merisier veille dessus, ou alors il dort dessus, c\'est selon l\'heure.', 'Porte-lui cette lettre. Suis la grand-route vers l\'est, sa halte est au bord. Et s\'il commence une histoire, assieds-toi.'],
     rappel: 'La grand-route, vers l\'est, jusqu\'aux arbres. Sa halte a toujours un feu.', fin: ['Une lettre de Fougère ? Elle écrit comme elle parle. « Viens vite, mange avant. » Voyons la suite.', 'Un pas vide… Assieds-toi. Non, reste debout, c\'est plus grave que je pensais.'],
     etapes: [] },
@@ -152,8 +152,20 @@ export const QUETES = [
     offre: ['Mon grand-père cuisait la carpe dans le foin. Personne n\'a retrouvé la recette. Enfin si, moi, ce matin, dans sa botte.', 'Il me faut deux carpes au foin pour la fête du lac. J\'ai le foin. J\'ai la botte. Il me manque les carpes.'],
     rappel: 'Les carpes vivent dans le Haldar. Il te faut aussi une truitelle pour chaque plat, c\'est écrit dans la botte.', fin: ['C\'est exactement ce goût-là.', 'Excuse-moi. Le vent. Il vient de l\'eau, ça pique.'],
     etapes: [{ g: 'faire', quoi: 'foin', n: 2, dit: 'Cuisez des carpes au foin' }] },
-  { id: 'v1', pays: 'couchant', nom: 'Le mot de Bruyère', niv: 4, de: 'fougere', apres: ['arche'], oui: 'Le voici', prix: { glands: 10 }, // reçue en passant l'arche, jamais proposée
+  { id: 'v1', pays: 'couchant', nom: 'Le mot de Bruyère', niv: 1, de: 'fougere', apres: ['arche'], oui: 'Le voici', prix: { glands: 10 }, // reçue en passant l'arche, jamais proposée
     offre: ['Un mot de Bruyère ?'], rappel: 'Bruyère m\'a promis un mot. Tu l\'as ?', fin: ['« Celui-ci sait écouter. Donne-lui du travail. » C\'est bien son écriture, on dirait des pattes de poule.', 'Bienvenue de ce côté de l\'arche. Ici, le pays est grand. Commence près de ma halte, les bêtes y sont encore raisonnables.'], etapes: [] },
+  { id: 'c6', pays: 'couchant', nom: 'Trois chaussettes', niv: 2, de: 'fougere', apres: ['c1'], oui: 'Je leur en parle', prix: { choix: 1, glands: 5 },
+    offre: ['Une corneille m\'a pris une chaussette. J\'ai laissé faire. Le lendemain, elle est revenue avec des amies, et elles ont pris l\'autre.', 'Hier, elles ont pris celles que j\'avais aux pieds. J\'étais dedans. Chasses-en quatre, dans la lande, à l\'est.'],
+    rappel: 'Elles piquent tout droit. Un pas de côté, et tu leur montres ton bâton.', fin: ['Quatre ! Et une chaussette. Ce n\'est pas la mienne. Bah, elle est plus belle.'],
+    etapes: [chasse('corneille', 4, 'Chassez les corneilles', 900, 5530)] },
+  { id: 'u1', pays: 'couchant', nom: 'Quelqu\'un de plus lourd', niv: 3, de: 'fougere', apres: ['c2'], forme: 'ours', oui: '« Vel ma bram »', prix: { choix: 1, glands: 6 },
+    offre: ['Tu te bats bien, pour un petit. Mais tu te bats seul. Un druide n\'est jamais seul, il a du monde à l\'intérieur.', 'Ma tante était druide. Elle fermait les yeux, elle disait « vel ma bram », et il fallait vite pousser les meubles. Vel, c\'est changer. Bram, c\'est l\'ours. Essaie. Doucement avec ma tente. Ensuite, va montrer l\'ours à trois sangliers.'],
+    rappel: 'En ours, j\'ai dit. Trois sangliers, et qu\'ils te voient bien.', fin: ['Je t\'ai entendu d\'ici. Les sangliers aussi, je crois : il en est passé six, dans l\'autre sens.'],
+    etapes: [{ ...chasse('sanglier', 3, 'En forme d\'ours, chassez les sangliers', 840, 5890), forme: 'ours' }] },
+  { id: 'c7', pays: 'couchant', nom: 'Boite-Bas', niv: 4, de: 'fougere', apres: ['u1'], oui: 'Je le trouve', prix: { choix: 2, glands: 10 },
+    offre: ['Il y a un vieux loup, au sud. Il boite. Tout le monde le plaint, il s\'assied, il gémit, on s\'approche.', 'Il ne boite pas. J\'ai compté quatre voyageurs plaints cette saison. Va le voir, et ne le plains pas.'],
+    rappel: 'Il change de patte quand il oublie laquelle lui fait mal. Garde une roulade pour quand il arrête de jouer.', fin: ['Il boitait vraiment, à la fin ? Alors ça compte pour les quatre autres. Tiens, choisis, tu l\'as mérité.'],
+    etapes: [{ g: 'vaincre', bete: 'loup', nom: 'Boite-Bas', niv: 4, dit: 'Trouvez et affrontez Boite-Bas', ...(([x, z]) => ({ x, z }))(coin(420, 6020, 90)) }] },
 ];
 for (const q of QUETES) for (const s of q.etapes) if (s.g === 'vaincre' || s.g === 'tenir') CALMES.push(s); // aucune bête sauvage autour des combats annoncés
 export const parCode = Object.fromEntries(QUETES.map(q => [q.id, q]));
@@ -183,7 +195,7 @@ export function brancherQuetes(c) {
     const t = etat(q.id); t.e++; t.n = 0; t.pris = []; delete t.t; c.son(etape(q) ? 'objet' : 'quete'); if (etape(q)) U.avis(texte(q), true); else U.annoncer(q.nom, `Retournez voir ${GENS[but(q)].nom.split(',')[0]}.`, 3000); c.sauver();
   }
   function compter(q, n = 1) { const s = etape(q), t = etat(q.id); t.n = Math.min(s.n, t.n + n); if (t.n >= s.n) avancer(q); else { U.avis(`${s.dit} : ${t.n} sur ${s.n}`, true); c.sauver(); } }
-  function accepter(q) { L().quetes[q.id] = { e: 0, n: 0, pris: [] }; L().suivie = q.id; L().vers = null; if (q.apprend) c.metiers().apprendre(q.apprend); c.son('quete'); U.annoncer(q.nom, texte(q), 3600); c.sauver(); }
+  function accepter(q) { L().quetes[q.id] = { e: 0, n: 0, pris: [] }; L().suivie = q.id; L().vers = null; if (q.apprend) c.metiers().apprendre(q.apprend); c.son('quete'); U.annoncer(q.nom, texte(q), 3600); if (q.forme) c.prendreForme(q.forme); c.sauver(); }
   /** Trois objets au choix, toujours les mêmes pour une quête et un niveau donnés. */
   const lots = q => { const n = Math.max(q.niv, c.E().niveau), g = QUETES.indexOf(q); return ['baton', 'cape', ['talisman', 'cornes', 'sabots'][g % 3]].map((p, i) => `~${q.prix.choix}.${p}.${p === 'baton' ? c.genre() : '-'}.${n}.${g * 131 + i * 17 + 5}`); };
   async function rendre(q) {
@@ -213,7 +225,7 @@ export function brancherQuetes(c) {
     fait(id) { for (const q of actives()) { const s = etape(q); if (s?.g === 'faire' && s.quoi === id) compter(q); } },
     /** Ce qui s'accomplit sous terre. */
     donjon(quoi) { for (const q of actives()) { const s = etape(q); if (s?.g === 'donjon' && s.quoi === quoi) avancer(q); } },
-    tuee(b) { for (const q of actives()) { const s = etape(q); if (s?.g === 'tuer' && s.bete === b.type && !b.siege) compter(q); if (s?.g === 'vaincre' && b.quete === q.id) { nommees.delete(q); c.butin(b); avancer(q); } } },
+    tuee(b) { for (const q of actives()) { const s = etape(q); if (s?.g === 'tuer' && s.bete === b.type && !b.siege) { if (s.forme && J.forme !== s.forme) U.avis('Celui-là ne compte pas : prenez votre forme d\'ours'); else compter(q); } if (s?.g === 'vaincre' && b.quete === q.id) { nommees.delete(q); c.butin(b); avancer(q); } } },
     /** Pose les gestes et les décors ; une seule fois par partie. */
     installer() {
       for (const q of QUETES) q.etapes.forEach((s, i) => {

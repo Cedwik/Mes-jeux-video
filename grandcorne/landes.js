@@ -38,7 +38,7 @@ const ROUTES = [
 ];
 /** Les pays, avec la tranche de niveaux de leurs bêtes. x, z : où écrire leur nom sur la carte. L'ordre compte : cellule() rend ce rang dans o.r. */
 export const REGIONS = [
-  { id: 'couchant', nom: 'Les landes du couchant', court: 'Couchant', x: 560, z: 4300, niv: [4, 5] }, { id: 'morven', nom: 'La forêt de Morven', court: 'Morven', x: 2250, z: 4850, niv: [5, 7] },
+  { id: 'couchant', nom: 'Les landes du couchant', court: 'Couchant', x: 560, z: 4300, niv: [1, 5] }, { id: 'morven', nom: 'La forêt de Morven', court: 'Morven', x: 2250, z: 4850, niv: [5, 7] },
   { id: 'carrefour', nom: 'Le pays de Drudar', court: 'Pays de Drudar', x: 4260, z: 6350, niv: [5, 8] }, { id: 'lac', nom: 'Le pays du Haldar', court: 'Haldar', x: 5750, z: 4640, niv: [7, 10] },
   { id: 'brulis', nom: 'Les brûlis', court: 'Brûlis', x: 1700, z: 8450, niv: [8, 11] }, { id: 'tourbieres', nom: 'Les tourbières', court: 'Tourbières', x: 5080, z: 8700, niv: [11, 13] },
   { id: 'pres', nom: 'Les prés du sud', court: 'Prés du sud', x: 7500, z: 8250, niv: [10, 13] }, { id: 'ventsou', nom: 'Les landes de Ventsou', court: 'Ventsou', x: 7900, z: 6080, niv: [12, 15] },
