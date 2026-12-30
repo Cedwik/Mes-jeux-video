@@ -167,7 +167,7 @@ export function finir() {
 export function subir(n, de, effet) {
   if (!J.mort && esquive()) return;
   if (de && J.air && J.y - M.sol(J.x, J.z) > 0.9) { U.chiffre(J.x, J.y + J.haut, J.z, 'Esquivé', 'info'); return; } // un saut passe au-dessus des coups au sol
-  if (J.mort || J.repit > 0 || J.saut) return; n *= (1 - tal('ecorce1') * 0.08) * (J.forme === 'ours' ? 0.72 : 1) * (J.ecorce > 0 ? 0.4 : 1) * Math.max(0.2, 1 + somme(J, 'subit')); n = Math.max(1, Math.round(n * alea(0.9, 1.1)));
+  if (J.mort || J.repit > 0 || J.saut) return; arreter(); n *= (1 - tal('ecorce1') * 0.08) * (J.forme === 'ours' ? 0.72 : 1) * (J.ecorce > 0 ? 0.4 : 1) * Math.max(0.2, 1 + somme(J, 'subit')); n = Math.max(1, Math.round(n * alea(0.9, 1.1)));
   if (J.effets.mousse) { const p = Math.min(n, J.mousse); J.mousse -= p; n -= p; U.chiffre(J.x, J.y + J.haut, J.z, `Mousse ${Math.round(p)}`, 'soin'); if (J.mousse <= 0) delete J.effets.mousse; if (n <= 0) { J.combat = 6; J.repit = 0.25; return; } }
   if (effet && Math.random() < effet[1]) sentir(effet[0], { mal: Math.max(1, n * 0.14) }); if (tal('ecorce4')) sentir('colere', { k: tal('ecorce4') }); if (don('mousse') && Math.random() < 0.15) manteau(0.12);
   J.pv -= n; J.combat = 6; J.ombre = 0; J.eclair = 0.14; J.heurt = 1; J.repit = 0.25; if (J.forme === 'ours') J.jauge.ours = Math.min(100, J.jauge.ours + 9); son('mal'); V.vue.secousse = Math.min(1, V.vue.secousse + 0.4); U.chiffre(J.x, J.y + J.haut, J.z, n, 'recu'); if (!vieilleSouche() && J.pv <= 0) mourir();
@@ -656,7 +656,18 @@ function definirPages() {
 // ---------- Commandes ----------
 const touches = new Set(), manche = { x: 0, y: 0, id: null }, regard = { id: null }, pince = { id: null }; let tape = false, coup = 0, marche = null, proche = null, derniere = 0;
 const bloque = () => !enJeu || U.enDialogue() || U.carnetOuvert();
-function agir() { if (proche && !bloque() && !J.mort) { const p = proche; son('page'); p.agir(); } }
+/** Ouvrir, cueillir, fouiller : le geste prend un moment. Bouger, frapper, sauter ou recevoir un coup l'arrête. Parler, lire et pêcher restent immédiats. */
+const duree = v => /^(Parler|Écouter|Descendre|Remonter|Lire|Toucher|Pêcher|Attendre|Ferrer|Se reposer)/.test(v) ? 0 : /^(Ouvrir|Libérer)/.test(v) ? 2.4 : /^(Fouiller|Extraire|Dégager|Détacher)/.test(v) ? 2 : 1.5;
+function agir() {
+  if (!proche || bloque() || J.mort || J.geste) return; const p = proche, nom = p.verbe(), d = duree(nom); son('page'); if (!d) return p.agir();
+  if (J.air || J.elan || J.roule || J.saut) return; J.geste = { p, nom, d, t: 0, forme: J.forme, x: J.x, z: J.z }; J.dir = Math.atan2(p.x() - J.x, p.z() - J.z);
+}
+function arreter(dit = 'Interrompu') { if (J.geste) { J.geste = null; son('refus'); U.avis(dit); } }
+function suivreGeste(dt) {
+  const g = J.geste; if (!g) return; if (J.mort || bloque()) { J.geste = null; return; }
+  if (J.air || J.veutSauter || J.elan || J.roule || J.saut || J.lancer > 0 || J.frappe > 0 || J.forme !== g.forme || tape || coup > 0 || pilote.tape || touches.has('KeyR') || Math.hypot(J.x - g.x, J.z - g.z) > 0.15) return arreter();
+  if (!g.p.quand()) { J.geste = null; return; } const a = g.t; g.t += dt; if (Math.floor(g.t / 0.5) !== Math.floor(a / 0.5)) V.eclats(g.p.x(), J.y + 0.5, g.p.z(), TERRE, 3, { force: 0.8, haut: 1.4, taille: 0.1 }); if (g.t >= g.d) { J.geste = null; g.p.agir(); }
+}
 /** La personne sous le doigt ou la souris (le corps et le signe au-dessus), si elle est à portée de voix et qu'aucun relief ne la cache. */
 function sousPointeur(x, y, large = 12) {
   if (bloque() || J.mort || J.combat) return null; let v = null, s = 1e9; const o = V.camera.position;
@@ -747,7 +758,7 @@ export function maj(dt) {
     [mx, mz] = vouloir(); if (visite) { if (Math.hypot(mx, mz) > 0.15) visite = null; else [mx, mz] = approcher(dt); }
     if (tape || touches.has('KeyR') || pilote.tape) attaquer(); else if (coup > 0) { const r = J.rep; coup -= dt; attaquer(); if (J.rep > r) coup = 0; }
   }
-  if (J.veutSauter > 0 && !J.air && !J.reposSaut && !J.mort && !J.elan && !J.saut && !bloque()) decoller();
+  suivreGeste(dt); if (J.veutSauter > 0 && !J.air && !J.reposSaut && !J.mort && !J.elan && !J.saut && !bloque()) decoller();
   if (J.pousse && !J.roule) { const p = J.pousse; p.t -= dt; const x = Math.sin(p.dir) * p.v * dt, z = Math.cos(p.dir) * p.v * dt; M.bouger(J, x, z, J.r); if (p.t <= 0) J.pousse = null; }
   let l = Math.hypot(mx, mz); if (l < 0.15) l = 0; else { mx /= l; mz /= l; l = Math.min(1, l); }
   if (J.elan) {
@@ -784,7 +795,7 @@ export function maj(dt) {
   for (const g of gens) { g.vise = Math.max(0, (g.vise || 0) - dt); const c = Math.hypot(g.x - J.x, g.z - J.z) < 5 ? Math.atan2(J.x - g.x, J.z - g.z) : g.dir; g.m.racine.rotation.y += ecart(g.m.racine.rotation.y, c) * Math.min(1, dt * 4); if (Math.hypot(g.x - J.x, g.z - J.z) < 40) animer(g.m, dt, { temps: E.temps + g.x }); }
   if (V.flamme) V.flamme.scale.set(1 + Math.sin(E.temps * 11) * 0.06, 1 + Math.sin(E.temps * 8.3) * 0.16, 1);
   const bout = 'taureau' === J.forme; modele.racine.position.set(J.x, J.y, J.z); modele.racine.rotation.y = J.dir; modele.mat.emissive.set(J.eclair > 0 ? '#ff5030' : J.ecorce > 0 ? '#4a3a10' : '#000'); modele.mat.transparent = J.ombre > 0; modele.mat.opacity = J.ombre > 0 ? 0.42 : 1;
-  animer(modele, dt, { vitesse: J.vitesse, temps: E.temps, lancer: bout ? Math.min(1, J.lancer * 3) : 0, mort: J.mort, roule: J.roule ? Math.min(0.999, J.roule.t / J.roule.d) || 0.001 : 0, heurt: J.heurt, air: J.air ? Math.max(-1, Math.min(1, J.air.v / ELAN_SAUT)) || 0.01 : 0 });
+  animer(modele, dt, { vitesse: J.vitesse, temps: E.temps, lancer: bout ? J.geste ? 0.45 + Math.sin(J.geste.t * 9) * 0.2 : Math.min(1, J.lancer * 3) : 0, mort: J.mort, roule: J.roule ? Math.min(0.999, J.roule.t / J.roule.d) || 0.001 : 0, heurt: J.heurt, air: J.air ? Math.max(-1, Math.min(1, J.air.v / ELAN_SAUT)) || 0.01 : 0 });
   if (!sousTerre && Math.random() < dt * 5) { const x = J.x + alea(-14, 14), z = J.z + alea(-14, 14); V.eclats(x, M.sol(x, z) + 7, z, FEUILLES, 1, { force: 1.4, haut: -0.4, grav: 0.5, vie: 5, taille: 0.17 }); }
   derniere += dt; if (derniere > 8) { derniere = 0; sauver(); }
 }
@@ -797,7 +808,7 @@ function afficher(dt) {
   const f = FICHES[J.forme]; U.montrerEtat({ nom: `${f.nom}, niveau ${E.niveau}`, visage: visages[J.forme], forme: J.forme, pv: J.pv, pvMax: pvMax(), jauge: J.jauge[J.forme], nomJauge: f.jauge, xp: E.niveau >= NIVEAU_MAX ? 1 : E.xp / xpPour(E.niveau), points: E.points });
   const [t, x, b] = but(); U.montrerQuete(t, x); const ouvertes = formes(); for (const k of ['taureau', 'ours', 'lynx']) U.montrerAction(k, { image: visages[k], nom: FICHES[k].nom, actif: J.forme === k, cache: !ouvertes.includes(k) || ouvertes.length === 1 });
   const arme = J.forme === 'taureau' && (viser(3.4) || !viser(f.attaque.portee)) ? ARMES[genreArme()] : f.attaque; U.montrerAction('saut', { image: U.icone('saut'), nom: 'Sauter' }); U.montrerAction('attaque', { image: U.icone(arme.icone), nom: arme.nom }); f.sorts.forEach((s, i) => U.montrerAction('s' + i, { image: U.icone(s.icone), nom: s.nom, reste: J.rech[s.id] || 0, total: s.recharge, manque: J.jauge[J.forme] < s.cout && !J.effets.montee, verrou: s.niveau > E.niveau, brille: !!J.effets.montee && !(s.niveau > E.niveau) })); U.montrerAction('baie', { image: U.icone('baie'), nom: 'Manger des baies', reste: J.rech.baie || 0, total: 9, manque: !E.baies, nombre: String(E.baies) });
-  U.montrerAgir(proche && !bloque() ? proche.verbe() : ''); const boss = betes.find(a => a.d.boss && !a.mort && !['repos', 'retour'].includes(a.etat)); for (const q of betes) { const e = q.niveau - E.niveau; q.danger = !landes || sousTerre ? 1 : e > 2 ? 3 : e > 0 ? 2 : e < -4 ? 0 : 1; } for (const q of betes) q.visee = q === J.cible; const vise = boss || J.cible; U.montrerCible(vise, vise?.incante); U.montrerEntrain(J.entrain); V.cercler(J.cible && !J.cible.mort ? J.cible : null, E.temps);
+  U.montrerAgir(proche && !bloque() && !J.geste ? proche.verbe() : ''); U.montrerGeste(J.geste && !bloque() ? J.geste : null); const boss = betes.find(a => a.d.boss && !a.mort && !['repos', 'retour'].includes(a.etat)); for (const q of betes) { const e = q.niveau - E.niveau; q.danger = !landes || sousTerre ? 1 : e > 2 ? 3 : e > 0 ? 2 : e < -4 ? 0 : 1; } for (const q of betes) q.visee = q === J.cible; const vise = boss || J.cible; U.montrerCible(vise, vise?.incante); U.montrerEntrain(J.entrain); V.cercler(J.cible && !J.cible.mort ? J.cible : null, E.temps);
   U.montrerAction('finale', { image: U.icone(FINALES[J.forme].icone), nom: FINALES[J.forme].nom, manque: J.entrain < 3, brille: J.entrain >= 3, nombre: J.entrain ? String(J.entrain) : '' }); U.montrerAction('esquive', { image: U.icone('esquive'), nom: 'Esquiver', reste: J.esquives ? 0 : 3.5 - J.retour, total: 3.5, nombre: String(J.esquives) }); reglerTension(J.combat > 0 ? 1 : 0);
   U.montrerEffets(Object.keys(J.effets).map(id => ({ id, ...EFFETS[id], reste: J.effets[id].t, n: id === 'mousse' ? Math.round(J.mousse) : J.effets[id].n })));
   for (const q of betes) if (!q.mort) q.icones = [...Object.keys(q.effets).map(id => EFFETS[id].icone), q.etourdi > 0 && 'secousse', q.cloue > 0 && 'racines'].filter(Boolean).join(' ');
@@ -851,5 +862,5 @@ function demarrer() {
   if (p) { $('continuer').hidden = false; $('continuer').textContent = `Continuer au niveau ${p.niveau}`; $('continuer').onclick = () => commencerPartie(p); }
   $('landes').onclick = commencerLandes; let sur = !p; $('nouvelle').onclick = () => { if (!sur) { sur = true; $('nouvelle').textContent = 'Effacer et recommencer'; return; } commencerPartie(null); }; requestAnimationFrame(boucle);
 }
-window.jeu = { sousPointeur, gens, Q, T, QUETES, pvMax, puissance: () => force(), rouler, finir, couper, get ralenti() { return ralenti; }, poser, laisser, recevoir, porter, auSol, OBJETS, bavarder, subir, blesser, get piege() { return piege; }, hardes, basculer, get landes() { return landes; }, D, habiller, creer: creerBete, afficher, sauver, modele: () => modele, get E() { return E; }, J, M, V, U, W, VL, commencerLandes, voyager, betes, pilote, horloge, maj, image, changer, finirReve, lancer, attaquer, sauter, manger, agir, commencerPartie, but, objets, rochers, pontsFaits, zones, tirs, get proche() { return proche; }, FICHES };
+window.jeu = { sousPointeur, gens, Q, T, QUETES, pvMax, puissance: () => force(), rouler, finir, couper, get ralenti() { return ralenti; }, poser, laisser, recevoir, porter, auSol, OBJETS, bavarder, subir, blesser, get piege() { return piege; }, hardes, basculer, get landes() { return landes; }, D, habiller, creer: creerBete, afficher, sauver, modele: () => modele, get E() { return E; }, J, M, V, U, W, VL, commencerLandes, voyager, betes, pilote, horloge, maj, image, changer, finirReve, lancer, attaquer, sauter, manger, agir() { agir(); while (J.geste) maj(1 / 30); }, geste: agir, commencerPartie, but, objets, rochers, pontsFaits, zones, tirs, get proche() { return proche; }, FICHES };
 setTimeout(() => { try { demarrer(); } catch (e) { console.error(e); $('attente').textContent = 'La 3D ne démarre pas sur ce navigateur. Essayez avec une version récente de Chrome, Firefox ou Safari.'; } }, 30);
