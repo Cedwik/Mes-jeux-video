@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Larsen, air hockey de concert</title>
+<meta name="claude:search" content="Jeu de air hockey en 3D dans une salle de concert, jouable dans le navigateur sur téléphone et ordinateur. Deux équipes de deux animaux musiciens en bois peint glissent sur des disques lumineux et envoient le palet dans le mur d'amplis adverse. Seul contre l'ordinateur, à deux sur le même écran ou en ligne jusqu'à quatre avec un code de salle, avec bonus, commentateurs et un poulpe DJ. Genre : party game, air hockey, arcade.">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shrikhand&family=Familjen+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "./three/three.module.js" } }</script>
+</head>
+<body class="menu">
+<canvas id="vue" aria-label="Table de air hockey"></canvas>
+
+<div id="affichage" aria-live="off">
+  <p id="sous-titre"><b></b> <span></span></p>
+  <div class="equipe bleu"><div class="tetes"></div><div class="infos"><strong>Basse-Cour</strong><div class="points"></div></div></div>
+  <div class="equipe orange"><div class="infos"><strong>Haute-Tension</strong><div class="points"></div></div><div class="tetes"></div></div>
+</div>
+<div id="annonce" aria-live="assertive"></div>
+<div id="manches"></div>
+<nav id="outils">
+  <button id="b-pause" type="button">Pause</button>
+  <button id="b-son" type="button">Couper le son</button>
+  <button id="b-plein" type="button">Plein écran</button>
+</nav>
+
+<main id="accueil">
+  <header>
+    <h1>Larsen</h1>
+    <p>Air hockey de concert. Deux groupes, un palet, et des murs d'amplis à faire trembler.</p>
+  </header>
+  <form id="choix">
+    <fieldset id="f-perso"><legend>Votre musicien</legend><div class="persos"></div></fieldset>
+    <fieldset id="f-mode"><legend>Joueurs</legend><div class="rangee" data-nom="mode" id="r-mode"></div></fieldset>
+    <fieldset id="f-ligne" hidden><legend>Salle en ligne</legend>
+      <label class="champ">Votre nom <input id="nom" type="text" maxlength="12" autocomplete="nickname" spellcheck="false"></label>
+      <div class="entree"><button id="b-creer" type="button">Créer une salle</button><label class="champ">ou code <input id="code" type="text" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="abcde"></label><button id="b-rejoindre" type="button">Rejoindre</button></div>
+    </fieldset>
+    <section id="salon" hidden><p>Code de la salle <strong id="s-code"></strong> <button id="b-copier" type="button">Copier</button></p><div id="s-places"></div><div class="entree"><button id="b-camp" type="button">Changer d'équipe</button><button id="b-quitter" type="button">Quitter la salle</button></div></section>
+    <p id="etat-ligne" role="status" hidden></p>
+    <fieldset id="f-salle"><legend>Adversaires</legend><div class="rangee" data-nom="salle"></div></fieldset>
+    <div class="duo" id="f-duo">
+      <fieldset><legend>Buts pour gagner</legend><div class="rangee" data-nom="buts"></div></fieldset>
+      <fieldset><legend>Bonus</legend><div class="rangee" data-nom="bonus"></div></fieldset>
+    </div>
+    <fieldset><legend>Son</legend><div class="rangee" data-nom="son"></div></fieldset>
+    <button class="jouer" type="submit" id="b-jouer">Monter sur scène</button>
+    <p id="aide"></p>
+    <p class="version">Version 0.2.1, 28 décembre 2026</p>
+  </form>
+</main>
+
+<section id="carton" hidden role="dialog" aria-modal="true" aria-labelledby="c-titre">
+  <div><h2 id="c-titre"></h2><div id="c-corps"></div><div class="boutons"><button class="jouer" id="c-oui" type="button"></button><button id="c-non" type="button">Changer les réglages</button></div></div>
+</section>
+<p id="panne" hidden>La 3D n'a pas pu démarrer dans ce navigateur. Essayez Chrome ou Firefox à jour, avec l'accélération graphique activée.</p>
+<script type="module" src="jeu.js"></script>
+</body>
+</html>

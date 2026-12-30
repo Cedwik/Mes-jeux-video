@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="fr"><meta charset="utf-8"><title>Galerie des sculptures</title><style>body{margin:0;background:#8fa9a5}</style>
+<script type="importmap">{"imports":{"three":"../../grandcorne/three/three.module.js"}}</script>
+<script type="module">
+// Toutes les sculptures côte à côte, pour les juger d'un coup d'œil. ?quoi=etres|decor
+import * as THREE from 'three';
+import * as M from '../../grandcorne/modeles.js';
+import { matiere } from '../../grandcorne/voxels.js';
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(innerWidth, innerHeight); document.body.append(r.domElement);
+const s = new THREE.Scene(); s.background = new THREE.Color('#8fa9a5');
+s.add(new THREE.HemisphereLight('#dff0ff', '#8a6a48', 1.7)); const d = new THREE.DirectionalLight('#ffe2b8', 2.6); d.position.set(5, 9, 7); s.add(d);
+const c = new THREE.PerspectiveCamera(24, innerWidth / innerHeight, 0.1, 200), l = [], decor = location.search.includes('decor');
+if (decor) for (const [n, f] of Object.entries(M.DECOR)) l.push(new THREE.Mesh(f(1), matiere({ VIF: 1 })));
+else { for (const f of Object.values(M.FORMES)) l.push(f()); l.push(M.grandcorne({ id: 'm', poil: '#e8dcc2', poilS: '#cdbf9f', frange: '#fff6e0', habit: '#7a3b5e', habitC: '#a65582', cornes: 9 })); for (const n of ['sanglier', 'loup', 'roncier', 'crapaud', 'tentacule', 'mere']) l.push(M.bete(n)); }
+const col = decor ? 7 : 5, px = decor ? 7 : 3.6, pz = decor ? 9 : 4.2;
+l.forEach((o, i) => { const m = o.racine || o; m.position.set((i % col - (col - 1) / 2) * px, -Math.floor(i / col) * (decor ? 7.5 : 3.9) + (decor ? 5 : 1.4), 0); m.rotation.y = 0.55; if (o.racine) M.animer(o, 0.3, { vitesse: 3, temps: 1 }); s.add(m); });
+c.position.set(0, 3, decor ? 52 : 22); c.lookAt(0, decor ? -1 : -0.6, 0); r.render(s, c); document.title = 'prêt';
+</script></html>

@@ -1,0 +1,2 @@
+// Généré par outils/chevalier/niveau_foret.py. Ne pas modifier à la main.
+export default [{"nom": "ciel", "n": 1, "s": 0.5, "par": 0.03, "w": 2000}, {"nom": "loin", "n": 3, "s": 0.5, "par": 0.2, "w": 2000}, {"nom": "moyen", "n": 4, "s": 0.5, "par": 0.4, "w": 2000}, {"nom": "pres", "n": 6, "s": 0.5, "par": 0.62, "w": 2000}, {"nom": "devant", "n": 2, "s": 0.5, "par": 1.3, "w": 2000, "tour": 8000}];
