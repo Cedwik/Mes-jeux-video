@@ -32,6 +32,8 @@ export function reglerPluie(v) {
   if (!averse) { const n = ctx.sampleRate * 2, b = ctx.createBuffer(1, n, ctx.sampleRate), x = b.getChannelData(0); for (let i = 0; i < n; i++) x[i] = Math.random() * 2 - 1; const s = ctx.createBufferSource(), q = ctx.createBiquadFilter(); averse = ctx.createGain(); averse.gain.value = 0; s.buffer = b; s.loop = true; q.type = 'bandpass'; q.frequency.value = 1500; q.Q.value = 0.4; s.connect(q).connect(averse).connect(sortie); s.start(); }
   averse.gain.value = v * 0.05;
 }
+/** Une cloche : f fois la note de base ; fêlée, elle bat faux. */
+export function glas(f, felee) { if (muet) return; try { pret(); for (const [k, v, d] of [[1, 0.2, 3.4], [2.02, 0.1, 2.4], [2.76, 0.07, 1.6], [5.4, 0.035, 0.8]]) note(440 * f * k, 0, d, 'sine', v); if (felee) note(440 * f * 1.07, 0.02, 1.8, 'triangle', 0.09); } catch { /* son indisponible */ } }
 export function son(nom) { if (muet) return; try { pret(); SONS[nom]?.(); } catch { /* son indisponible */ } }
 // Petite flûte sur cinq notes et bourdon ; le tambour entre quand le combat commence.
 const GAMME = [293.7, 349.2, 392, 440, 523.3, 587.3, 698.5];

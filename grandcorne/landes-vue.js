@@ -44,7 +44,7 @@ function creerPres(cx, cz) {
 const q3 = new THREE.Color(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), HAUT = new THREE.Vector3(0, 1, 0);
 function lots(g, liste, mat, gros, ombre) { // liste : [nom, v, x, y, z, taille, rot]
   const r = new THREE.Group(), n = new Map(); for (const a of liste) { const k = a[0] + a[1]; if (!n.has(k)) n.set(k, []); n.get(k).push(a); }
-  for (const l of n.values()) { const im = new THREE.InstancedMesh(geoDecor(l[0][0], l[0][1], gros), l[0][0] === 'caillou' ? matBrut : mat, l.length); l.forEach((a, i) => im.setMatrixAt(i, _m.compose(_p.set(a[2], a[3], a[4]), _q.setFromAxisAngle(HAUT, a[6]), _s.setScalar(a[5])))); im.castShadow = ombre; im.receiveShadow = true; im.computeBoundingSphere(); r.add(im); }
+  for (const l of n.values()) { const im = new THREE.InstancedMesh(geoDecor(l[0][0], l[0][1], gros), l[0][0] === 'caillou' ? matBrut : mat, l.length); l.forEach((a, i) => im.setMatrixAt(i, _m.compose(_p.set(a[2] + hasard(i, a[2], a[4]) * 0.05, a[3] + hasard(a[2], i, a[4]) * 0.018, a[4] + hasard(a[4], a[2], i) * 0.05), _q.setFromAxisAngle(HAUT, a[6]), _s.setScalar(a[5])))); im.castShadow = ombre; im.receiveShadow = true; im.computeBoundingSphere(); r.add(im); }
   g.add(r); return r;
 }
 function semer(o, c) {
@@ -72,7 +72,7 @@ function creerLoin(lx, lz) {
     for (const [nx, nz, p, q] of [[1, 0, [w, k], [w, f]], [-1, 0, [u, f], [u, k]], [0, 1, [u, k], [w, k]], [0, -1, [w, f], [u, f]]]) t.face([[p[0], b, p[1]], [q[0], b, q[1]], [q[0], h, q[1]], [p[0], h, p[1]]], [nx, 0, nz], c, [0.6, 0.6, 0.95, 0.95]);
     if (e < 6) for (const [nx, nz, i, j] of [[0, 1, 0.3, 0], [0, -1, -0.3, 0], [1, 0, 0, -0.3], [-1, 0, 0, 0.3]]) t.face([[cx - i, y, cz - j], [cx + i, y, cz + j], [cx + i, b, cz + j], [cx - i, b, cz - j]], [nx, 0, nz], ecorce, [1, 1, 0.8, 0.8]);
   }
-  const m = new THREE.Mesh(t.geometrie(), matLoin); m.position.set(X0, 0, Z0); pays.add(m); return m;
+  const m = new THREE.Mesh(t.geometrie(), matLoin); m.name = 'lointain'; m.position.set(X0, 0, Z0); pays.add(m); return m;
 }
 
 const file = (n, cx, cz, r, mur, rond) => { const l = []; for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (cx + i >= 0 && cz + j >= 0 && cx + i < mur && cz + j < mur && (!rond || i * i + j * j <= (r + 0.5) ** 2)) l.push([cx + i, cz + j, i * i + j * j]); return l.sort((a, b) => a[2] - b[2]); };
