@@ -510,7 +510,7 @@ async function fin() {
 }
 
 // ---------- Les grandes landes : la carte seule, pour choisir où tout placer ----------
-const { h } = U, REPERES = { Village: '#f0ad3a', Donjon: '#cf3f35', Autre: '#7ff0d0' }, imageLandes = new Image(), CARTE = 'carte-landes.webp?2.0'; // le numéro oblige le navigateur à reprendre l'image à chaque nouvelle carte
+const { h } = U, REPERES = { Village: '#f0ad3a', Donjon: '#cf3f35', Autre: '#7ff0d0' }, imageLandes = new Image(), CARTE = 'carte-landes-2.webp'; // changer le numéro oblige le navigateur à reprendre l'image à chaque nouvelle carte
 /** Villageois des grandes landes, et la porte de Tholnar. */
 /** Sans quête en cours : la personne la plus proche qui en propose une, à moins de quatre cents pas. */
 let proposeur = null, enquete = 0; const voisin = () => { if (performance.now() > enquete) { enquete = performance.now() + 900; proposeur = Object.keys(GENS).filter(id => Math.hypot(GENS[id].x - J.x, GENS[id].z - J.z) < 400 && Q.signe(id) === '!').map(id => GENS[id]).sort((a, b) => dist(a, J) - dist(b, J))[0]; } return proposeur; };
