@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
   p.on('pageerror', e => { erreurs++; console.log('ERREUR', e.stack); }); p.on('console', m => (m.type() === 'error' || m.text().startsWith('>')) && console.log(m.text()));
   await p.goto('http://localhost:8123/grandcorne/'); await p.waitForFunction(() => window.jeu && !document.getElementById('depart').hidden, null, { timeout: 60000 });
   const ok = await p.evaluate(async niveau => {
-    jeu.horloge.arret = true; jeu.commencerLandes(); const { J, M, W, betes, pilote } = jeu, dt = 1 / 30, l = jeu.landes; pilote.actif = true; jeu.E.niveau = niveau; jeu.E.baies = 3; let bon = true;
+    jeu.horloge.arret = true; jeu.commencerLandes(); Object.assign(jeu.E, { niveau: 4, points: 3, formes: 3 }); const { J, M, W, betes, pilote } = jeu, dt = 1 / 30, l = jeu.landes; pilote.actif = true; jeu.E.niveau = niveau; jeu.E.baies = 3; let bon = true;
     const pvM = () => 92 + 16 * jeu.E.niveau, attendre = ms => new Promise(r => setTimeout(r, ms)), place = (x, z) => { [J.x, J.z] = W.pied(x, z); J.y = M.sol(J.x, J.z); };
     const vers = (x, z) => { const d = Math.hypot(x - J.x, z - J.z) || 1; pilote.x = (x - J.x) / d; pilote.z = (z - J.z) / d; return d; };
     const combat = () => { const q = betes.filter(a => !a.mort && !['repos', 'retour'].includes(a.etat)).sort((a, c) => Math.hypot(a.x - J.x, a.z - J.z) - Math.hypot(c.x - J.x, c.z - J.z)); pilote.tape = false; if (!q.length) return false; const c = q[0], d = vers(c.x, c.z) - c.r; if (d > 14) return false; const pv = J.pv / pvM(); if (pv < 0.4) { jeu.manger(); jeu.lancer(1); } if (J.entrain > 3 && d < 5) jeu.finir(); jeu.lancer(0); jeu.lancer(2); pilote.tape = d < 9; if (d < 1.6) pilote.x = pilote.z = 0; return true; };

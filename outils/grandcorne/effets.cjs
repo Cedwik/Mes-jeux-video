@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 700, height: 460 } }); let erreurs = 0;
   p.on('pageerror', e => { erreurs++; console.log('ERREUR', e.stack); }); p.on('console', m => (m.type() === 'error' || m.text().startsWith('>')) && console.log(m.text()));
-  const ouvrir = async () => { await p.goto('http://localhost:8123/grandcorne/'); await p.waitForFunction(() => window.jeu && !document.getElementById('depart').hidden, null, { timeout: 60000 }); await p.evaluate(() => { jeu.horloge.arret = true; jeu.commencerLandes(); }); };
+  const ouvrir = async () => { await p.goto('http://localhost:8123/grandcorne/'); await p.waitForFunction(() => window.jeu && !document.getElementById('depart').hidden, null, { timeout: 60000 }); await p.evaluate(() => { jeu.horloge.arret = true; jeu.commencerLandes(); Object.assign(jeu.E, { niveau: 4, points: 3, formes: 3 }); }); };
   await ouvrir();
   const faux = await p.evaluate(async niveau => {
     const [F, D, B, U] = await Promise.all(['effets', 'donnees', 'butin', 'interface'].map(n => import(`/grandcorne/${n}.js`))); const { J, M, betes, pilote, E } = jeu, dt = 1 / 30; let faux = 0;

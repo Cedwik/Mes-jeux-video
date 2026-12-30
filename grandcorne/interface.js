@@ -185,7 +185,7 @@ export const enDialogue = () => !$('dialogue').hidden;
 /** Affiche une réplique et attend un choix. Rend l'indice choisi. */
 export function dire(nom, t, choix = ['Continuer'], image = '') {
   return new Promise(ok => {
-    son('parle'); $('d-nom').textContent = nom; $('d-texte').textContent = t; $('d-visage').src = image; $('d-visage').hidden = !image; $('dialogue').hidden = false;
+    son('parle'); $('d-nom').textContent = nom; $('d-texte').textContent = t.replace(/ ([?!:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0'); /* pas de ponctuation seule à la ligne */ $('d-visage').src = image; $('d-visage').hidden = !image; $('dialogue').hidden = false;
     const finir = i => { if (suiteDialogue !== finir) return; suiteDialogue = null; $('dialogue').hidden = true; ok(i); }; suiteDialogue = finir;
     $('d-choix').replaceChildren(...choix.map((c, i) => { const b = el('button', '', c); b.type = 'button'; b.onclick = () => finir(i); return b; })); $('d-choix').firstChild.focus({ focusVisible: false, preventScroll: true }); $('dialogue').scrollTop = 0;
   });

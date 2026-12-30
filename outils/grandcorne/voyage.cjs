@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 700, height: 460 } }); let erreurs = 0;
   p.on('pageerror', e => { erreurs++; console.log('ERREUR', e.stack); }); p.on('console', m => (m.type() === 'error' || m.text().startsWith('>')) && console.log(m.text()));
-  await p.goto('http://localhost:8123/grandcorne/'); await p.waitForFunction(() => window.jeu && !document.getElementById('depart').hidden, null, { timeout: 60000 }); await p.evaluate(() => { jeu.horloge.arret = true; jeu.commencerLandes(); });
+  await p.goto('http://localhost:8123/grandcorne/'); await p.waitForFunction(() => window.jeu && !document.getElementById('depart').hidden, null, { timeout: 60000 }); await p.evaluate(() => { jeu.horloge.arret = true; jeu.commencerLandes(); Object.assign(jeu.E, { niveau: 4, points: 3, formes: 3 }); });
   const faux = await p.evaluate(async () => {
     const { LIEUX } = await import('/grandcorne/lieux.js'), { J, M, W, betes, pilote, E, landes: L } = jeu, dt = 1 / 30; let faux = 0; const test = (n, v, d = '') => { if (!v) faux++; console.log(`> ${v ? 'ok  ' : 'FAUX'} ${n} ${d}`); }, avance = s => { for (let t = 0; t < s; t += dt) jeu.maj(dt); }, attendre = ms => new Promise(r => setTimeout(r, ms));
     pilote.actif = true; const aller = (x, z) => { [J.x, J.z] = W.pied(x, z); J.y = M.sol(J.x, J.z); J.combat = 0; avance(1.5); }, un = t => LIEUX.find(p => p.type === t), verbe = () => jeu.proche?.verbe() || '';

@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
   p.on('pageerror', e => { erreurs++; console.log('ERREUR', e.stack); }); p.on('console', m => (m.type() === 'error' || m.text().startsWith('>')) && console.log(m.text()));
   await p.goto('http://localhost:8123/grandcorne/'); await p.waitForFunction(() => window.jeu && !document.getElementById('depart').hidden, null, { timeout: 60000 });
   const bilan = await p.evaluate(async ([esquive, niveau]) => {
-    jeu.horloge.arret = true; jeu.commencerLandes(); const { J, M, D, betes, pilote } = jeu, N = D.N, dt = 1 / 30, l = jeu.landes; jeu.E.niveau = niveau; jeu.E.points = 0; pilote.actif = true;
+    jeu.horloge.arret = true; jeu.commencerLandes(); Object.assign(jeu.E, { niveau: 4, points: 3, formes: 3 }); const { J, M, D, betes, pilote } = jeu, N = D.N, dt = 1 / 30, l = jeu.landes; jeu.E.niveau = niveau; jeu.E.points = 0; pilote.actif = true;
     let temps = 0, morts = 0, mort = false, chemin = [], refaire = 0, bas = 100, sauts = 0; const pvM = () => jeu.pvMax(), dit = t => console.log(`> ${(temps / 60).toFixed(1)} min  niv ${jeu.E.niveau}  ${t}`), attendre = ms => new Promise(r => setTimeout(r, ms));
     const pas = () => { jeu.maj(dt); temps += dt; if (J.mort && !mort) { morts++; dit(`mort en ${J.x | 0},${J.z | 0}`); } mort = !!J.mort; if (!mort && betes.some(q => q.d.boss && !q.mort && q.etat !== 'repos')) bas = Math.min(bas, Math.round(100 * J.pv / pvM())); };
     const parler = async () => { jeu.agir(); await attendre(30); for (let k = 0; k < 8 && !document.getElementById('dialogue').hidden; k++) { document.getElementById('d-choix').children[0]?.click(); await attendre(30); } };

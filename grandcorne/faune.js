@@ -19,11 +19,14 @@ const garde = new Map(), borne = v => Math.min(L - 1, v);
 /** Places que les bêtes sauvages laissent libres. Rempli par quetes.js. */
 export const CALMES = [];
 const permise = (x, z) => Math.min(x, z, L - x, L - z) > 110 && auxRoutes(x, z) > LOIN_DES_ROUTES + 5 && !Object.values(SITES).some(s => Math.hypot(s.x - x, s.z - z) < s.r + s.bord + 30) && !CLAIRS.some(c => Math.abs(c.x - x) < 36 && Math.abs(c.z - z) < 36 && Math.hypot(c.x - x, c.z - z) < 36) && !CALMES.some(c => Math.hypot(c.x - x, c.z - z) < 34);
+/** Niveau des bêtes à cet endroit, du plus bas au plus haut. Au couchant, où tout commence, il monte à mesure qu'on s'éloigne de la halte de Fougère. */
+const BERCEAU = [601, 5390], PALIERS = [270, 520, 820, 1180];
+export const niveauxEn = (x, z) => { const r = region(borne(x), borne(z)); if (r.id !== 'couchant') return r.niv; const d = Math.hypot(x - BERCEAU[0], z - BERCEAU[1]), n = 1 + PALIERS.filter(p => d > p).length; return [n, n]; };
 /** Les bêtes d'un carré de pays : [espèce, x, z, aïeul]. Souvent aucune. Chacune a son coin, à une vingtaine de pas au moins de toute autre : plus loin qu'elles ne voient, pour qu'on n'en affronte qu'une à la fois.
  *  Un aïeul est plus grand, plus fort et porte un nom. */
 export function harde(i, j) {
   const k = i * 1000 + j; if (garde.has(k)) return garde.get(k); const l = []; garde.set(k, l); if (garde.size > 3000) garde.delete(garde.keys().next().value);
   const X = (i + 0.5) * CARRE, Z = (j + 0.5) * CARRE, but = CHASSES.find(c => Math.hypot(c.x - X, c.z - Z) < c.r); if (!but && hasard(i, 71, j) > 0.66) return l;
-  const p = PAYS[region(borne(X), borne(Z)).id], t = but ? (but.bete === 'epouvantail' ? 'garde' : but.bete) : p[Math.floor(hasard(i, 74, j) * p.length)], n = t === 'garde' ? 3 : 1 + Math.floor(hasard(i, 75, j) * NOMBRE[t]), aieul = hasard(i, 76, j) < 0.11, tour = Math.floor(hasard(i, 77, j) * 4);
+  const p = PAYS[region(borne(X), borne(Z)).id], t0 = but ? (but.bete === 'epouvantail' ? 'garde' : but.bete) : p[Math.floor(hasard(i, 74, j) * p.length)], doux = niveauxEn(X, Z)[1] < 3, t = doux && !but && t0 === 'loup' ? 'sanglier' : t0, n = t === 'garde' ? 3 : 1 + Math.floor(hasard(i, 75, j) * NOMBRE[t]), aieul = !doux && hasard(i, 76, j) < 0.11, tour = Math.floor(hasard(i, 77, j) * 4);
   for (let q = 0; q < 4 && l.length < n; q++) { const c = (q * 3 + tour) % 4, x = (i + 0.25 + (c & 1) * 0.5) * CARRE + (hasard(i, 80 + q, j) - 0.5) * 3, z = (j + 0.25 + (c >> 1) * 0.5) * CARRE + (hasard(i, 90 + q, j) - 0.5) * 3; if (!permise(x, z)) continue; const b = place(x, z, k + q, 3); if (b) l.push([t !== 'garde' ? t : l.length ? 'corneille' : 'epouvantail', ...b, aieul && !l.length]); } return l;
 }
