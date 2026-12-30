@@ -78,6 +78,7 @@ node embuscades.cjs 4       # joue chaque embuscade et vérifie que les routes s
 node effets.cjs 5           # butin, effets, talents, un duel contre chaque bête, marchands (niveau du héros)
 node combat.cjs              # esquive, coups finaux, incantations coupées, bêtes qui bougent et se relaient
 node quetes.cjs              # les vingt quêtes des landes, jouées de bout en bout
+node solitude.cjs            # une bête à la fois : écarts, combats sans renfort, retour chez elle
 node voyage.cjs              # lieux des landes : repos, camps, perchoirs, niveau fixe par pays, retour à la halte
 node lieux.mjs               # rythme des routes, accès à pied de chaque lieu
 node donjon.cjs 0.6 4       # joue la quête de Tholnar (adresse, niveau du héros)

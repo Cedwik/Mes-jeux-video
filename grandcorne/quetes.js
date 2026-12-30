@@ -4,7 +4,7 @@ import { terrain, auxRoutes, SITES, L as COTE } from './landes.js';
 import { EAU } from './monde.js';
 import { GENS, DITS } from './sites.js';
 import { LIEUX, parId } from './lieux.js';
-import { CHASSES, tenable, place } from './faune.js';
+import { CHASSES, CALMES, tenable, place } from './faune.js';
 import { hasard } from './voxels.js';
 import { xpPour } from './donnees.js';
 
@@ -120,6 +120,7 @@ export const QUETES = [
     etapes: [geste('Allumez le phare', 'Allumer la lanterne', PAS.phare.p, { feu: true }), { g: 'tenir', temps: 50, betes: ['crapaud', 'roncier', 'loup'], dit: 'Gardez la lumière jusqu\'à ce que l\'eau arrive', x: PAS.phare.p[0], z: PAS.phare.p[1] },
       geste('Regardez l\'empreinte', 'Regarder au fond', PAS.phare.p, { eau: true, lire: ['Le pas d\'Ohrdar', 'L\'eau arrive sans bruit et remplit le quatrième pas. En haut, la flamme se couche vers le sud, alors qu\'il n\'y a pas de vent.\nDans l\'eau, une voix très basse compte : « Dent. Roi. Fourche. Phare. » Elle s\'arrête, comme si elle vous attendait pour la suite.'] })] },
 ];
+for (const q of QUETES) for (const s of q.etapes) if (s.g === 'vaincre' || s.g === 'tenir') CALMES.push(s); // aucune bête sauvage autour des combats annoncés
 export const parCode = Object.fromEntries(QUETES.map(q => [q.id, q]));
 const but = q => q.a || q.de;
 
@@ -195,8 +196,8 @@ export function brancherQuetes(c) {
         if (s.g === 'vaincre') { const b = nommees.get(q); if (b && (!c.betes.includes(b) || d > 110)) { if (c.betes.includes(b)) c.retirer(b); nommees.delete(q); } else if (!b && d < 60 && !J.mort) { const n = c.creer(s.bete, s.x, s.z, s.niv, { aieul: true, enfant: true, nom: s.nom, quete: q.id }); n.pv = n.pvMax = 260 + 190 * s.niv; n.force *= 1.45; nommees.set(q, n); } }
         if (s.g === 'tenir') {
           if (siege && siege.q !== q) continue; if (!siege) { if (d < 9 && !J.mort && !J.combat) { siege = { q, t: 0, vague: 2.5, i: 0, l: [] }; U.annoncer('Tenez la place', `${s.temps} secondes, sans vous éloigner.`, 2600); c.son('racines'); } continue; }
-          if (J.mort || d > 26) { this.lever(false); U.avis('Vous avez quitté la place. Il faut recommencer.'); continue; } siege.t += dt; siege.vague -= dt; siege.l = siege.l.filter(b => !b.mort);
-          if (siege.vague <= 0 && siege.t < s.temps - 5 && siege.l.length < 3) { siege.vague = 9; const a = hasard(siege.i, 4, s.x | 0) * 6.283, p = place(s.x + Math.cos(a) * 13, s.z + Math.sin(a) * 13, siege.i + 3, 7); if (p) { const b = c.creer(s.betes[siege.i++ % s.betes.length], ...p, q.niv, { enfant: true, siege: true, etat: 'chasse', rep: 0.8 }); siege.l.push(b); V.eclats(b.x, b.y + 1, b.z, ['#c86a2b', '#d8a43a'], 20, { haut: 5 }); } }
+          if (J.mort || d > 26) { this.lever(false); U.avis('Vous avez quitté la place. Il faut recommencer.'); continue; } siege.t += dt; siege.l = siege.l.filter(b => !b.mort); if (!siege.l.length) siege.vague -= dt;
+          if (siege.vague <= 0 && siege.t < s.temps - 5 && !siege.l.length) { siege.vague = 2; const a = hasard(siege.i, 4, s.x | 0) * 6.283, p = place(s.x + Math.cos(a) * 13, s.z + Math.sin(a) * 13, siege.i + 3, 7); if (p) { const b = c.creer(s.betes[siege.i++ % s.betes.length], ...p, q.niv, { enfant: true, siege: true, etat: 'chasse', rep: 0.8 }); siege.l.push(b); V.eclats(b.x, b.y + 1, b.z, ['#c86a2b', '#d8a43a'], 20, { haut: 5 }); } }
           if (siege.t >= s.temps) { this.lever(true); avancer(q); }
         }
       }

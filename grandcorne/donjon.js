@@ -19,7 +19,7 @@ export const GRILLES = [{ x: 50, z: 57 }, { x: 50, z: 20 }]; // la première s'o
 export const PIERRES = [{ x: 13, z: 66, nom: 'de la tanière' }, { x: 89, z: 66, nom: 'des failles' }, { x: 18.5, z: 33.5, nom: 'des marches' }];
 export const COFFRE = { x: 50, z: 9 };
 export const TORCHES = [[45, 82.4], [55, 82.4], [47, 74.2], [53, 74.2], [39.4, 61], [60.6, 61], [39.4, 71], [60.6, 71], [20, 57.4], [26.6, 62], [11, 73.8], [73.4, 62], [82, 56.4], [90.6, 72], [27.6, 45], [9.4, 45], [12, 31.4], [25, 31.4], [46, 47.3], [54, 47.3], [38, 27], [62, 27], [44.4, 10], [55.6, 10]];
-export const BETES_ICI = [['roncier', 50, 63], ['loup', 45, 66], ['loup', 18, 62], ['loup', 21, 69], ['loup', 15, 70], ['eclat', 76, 60], ['eclat', 83, 71], ['crapaud', 83, 60], ['roncier', 22, 46], ['eclat', 13, 39], ['eclat', 24, 39], ['roncier', 14, 34]];
+export const BETES_ICI = [['roncier', 50, 60], ['loup', 42, 71], ['loup', 22, 61], ['loup', 13, 71], ['eclat', 76, 60], ['eclat', 83, 71], ['crapaud', 89, 59], ['roncier', 24, 46], ['eclat', 12, 41], ['roncier', 24, 33]]; // jamais deux à moins de douze pas
 export const VEILLEUR = [50, 30];
 const PILES = PILIERS.map(([x, z]) => ({ x, z, r: 1.1 })), barres = GRILLES.map(g => [-1.5, -0.5, 0.5, 1.5].map(d => ({ x: g.x + d, z: g.z, r: 0.75 })));
 export const piliers = PILES, ouvertes = [false, false]; let obstacles = [];

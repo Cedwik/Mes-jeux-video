@@ -18,7 +18,7 @@ import { EFFETS, poser, passer as ecouler, laver, somme, a as porteEffet } from 
 import { QUALITES, PLACES, comparer, depouille, auSort, qualiteAuSort } from './butin.js';
 import { son, musique, reglerMuet, reglerTension } from './sons.js';
 
-const { $ } = U, VERSION = '1.1', CLE = 'grandcorne';
+const { $ } = U, VERSION = '1.2', CLE = 'grandcorne';
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), alea = (a, b) => a + Math.random() * (b - a);
 const ecart = (a, b) => { let d = (b - a) % 6.2832; if (d > Math.PI) d -= 6.2832; if (d < -Math.PI) d += 6.2832; return d; };
 const FEUILLES = ['#e0702a', '#f0ad3a', '#b93a26', '#93ad4c'], SEVE = ['#7ff0d0', '#bff7e6', '#2f9c84'], RONCE = ['#3b2f38', '#574553', '#d63a2f'], TERRE = ['#b08a58', '#77543a', '#8f918b'];
@@ -78,9 +78,14 @@ export function creerBete(type, x, z, niveau = 1, o = {}) {
   const b = { type, d, m, x, z, x0: x, z0: z, y: M.sol(x, z), dir: Math.random() * 6, niveau, pv, pvMax: pv, force: d.force * (d.boss ? 1.25 : 1 + 0.18 * k) * (o.aieul ? 1.25 : 1), nom: o.aieul ? d.aieul : d.nom, r: d.r * (o.aieul ? 1.25 : 1), effets: {}, haut: m.haut * t, etat: 'repos', t: 0, rep: 1, etourdi: 0, cloue: 0, eclair: 0, mort: 0, vitesse: 0, prep: 0, tour: 0, vain: 0, ...o };
   betes.push(b); return b;
 }
+/** Une place près de (x, z), à l'écart de toute autre bête : on n'en affronte qu'une à la fois. */
+function seule(x, z) {
+  const y = M.sol(x, z), a0 = Math.random() * 6.28, seche = (X, Z) => { for (let k = 1, n = Math.ceil(Math.hypot(X - x, Z - z)), h = y; k <= n; k++) { const q = M.sol(x + (X - x) * k / n, z + (Z - z) * k / n); if (Math.abs(q - h) > 1 || M.estEau(x + (X - x) * k / n, z + (Z - z) * k / n)) return false; h = q; } return true; };
+  for (const loin of [20, 16]) for (let r = 0; r < 25; r += 1.5) for (let k = 0; k < 12; k++) { const X = x + Math.cos(a0 + k * 0.524) * r, Z = z + Math.sin(a0 + k * 0.524) * r; if (betes.every(b => Math.hypot(b.x0 - X, b.z0 - Z) > loin) && Math.hypot(X - M.LIEUX.village[0], Z - M.LIEUX.village[1]) > 24 && !M.estEau(X, Z) && !M.gene(X, Z, 0.6) && seche(X, Z)) return [X, Z]; }
+}
 function peupler() {
   for (const b of betes.splice(0)) { b.m.oublier(); b.marque?.fin(); }
-  CAMPS.forEach(([t, x, z, n, niv]) => { for (let i = 0; i < n; i++) { let px = x, pz = z; for (let e = 0; e < 20; e++) { px = x + alea(-3, 3); pz = z + alea(-3, 3); if (Math.abs(M.sol(px, pz) - M.sol(x, z)) <= 1 && !M.estEau(px, pz) && !M.gene(px, pz, 0.6)) break; px = x; pz = z; } creerBete(t, px, pz, niv + (i === 2 ? 1 : 0)); } });
+  CAMPS.forEach(([t, x, z, n, niv]) => { for (let i = 0; i < n; i++) { const p = seule(x, z); if (p) creerBete(t, ...p, niv + (i === 2 ? 1 : 0)); } });
   BOSS.forEach(([t, x, z, i]) => { if (i < 3 ? !E.vaincus.includes(t) : E.etape === 6) creerBete(t, x, z, [4, 6, 8, 9][i], { source: i }); });
 }
 const visables = p => betes.filter(b => !b.mort && Math.abs(b.y - J.y) < 6 && dist(b, J) - b.r < p);
@@ -100,7 +105,7 @@ export function blesser(b, n, { crit = Math.random() < critique(), son: bruit = 
   }
   if (reveil && b.etat === 'repos') alerter(b); if (b.pv <= 0) tuer(b);
 }
-function alerter(b) { b.etat = 'chasse'; b.vain = 0; b.rep = Math.max(b.rep, 0.35); if (b.d.boss) { U.annoncer(b.nom, '', 2200); } for (const a of betes) if (!a.mort && a.etat === 'repos' && !a.d.boss && dist(a, b) < 6) { a.etat = 'chasse'; a.vain = 0; a.rep = alea(0.4, 1.4); } }
+function alerter(b) { b.etat = 'chasse'; b.vain = 0; b.rep = Math.max(b.rep, 0.35); if (b.d.boss) { U.annoncer(b.nom, '', 2200); } }
 function tuer(b) {
   b.mort = 0.001; b.etat = 'mort'; b.marque?.fin(); b.marque = null; b.m.mat.emissiveIntensity = 0; son('mort'); V.eclats(b.x, b.y + b.haut * 0.4, b.z, [...RONCE, ...FEUILLES], b.d.boss ? 80 : 22, { force: b.d.boss ? 8 : 4, haut: b.d.boss ? 8 : 5, vie: 1.1 });
   gagnerXp(Math.round(b.d.xp * (b.d.boss ? 1 : 1 + 0.14 * (b.niveau - 1)) * (b.aieul ? 3 : 1) * ecartXp(b)));
@@ -284,7 +289,7 @@ function conclure(b) {
   if (a.g === 'fouet') { const l = Math.cos(ecart(b.dir, Math.atan2(J.x - b.x, J.z - b.z))) * d, c = Math.abs(Math.sin(ecart(b.dir, Math.atan2(J.x - b.x, J.z - b.z))) * d); if (l > 0 && l < a.long + 0.3 && c < a.large / 2 + 0.3) subir(n, b); }
   if (a.g === 'onde') { V.vue.secousse = Math.max(V.vue.secousse, 0.6); son('secousse'); for (let k = 0; k < 14; k++) V.eclats(b.x + Math.cos(k * 0.449) * a.rayon * 0.8, b.y + 0.2, b.z + Math.sin(k * 0.449) * a.rayon * 0.8, [...TERRE, ...RONCE], 3, { haut: 5 }); if (d < a.rayon + 0.2) subir(n, b, a.e); }
   if (a.g === 'saut') { b.etat = 'agit'; b.vol = { t: 0, d: 0.42, x0: b.x, z0: b.z, n, rayon: a.rayon, ef: a.e }; }
-  if (a.g === 'galvanise') { son('racines'); for (const q of betes) if (!q.mort && dist(q, b) < 10) { poser(q, 'fureur'); q.pv = Math.min(q.pvMax, q.pv + q.pvMax * 0.15); if (q.etat === 'repos') alerter(q); V.eclats(q.x, q.y + 1.2, q.z, ['#f0ad3a', '#e0702a'], 16, { haut: 5 }); } U.chiffre(b.x, b.y + b.haut + 0.5, b.z, 'Fureur des haies', 'recu'); }
+  if (a.g === 'galvanise') { son('racines'); for (const q of betes) if (!q.mort && q.etat !== 'repos' && dist(q, b) < 10) { poser(q, 'fureur'); q.pv = Math.min(q.pvMax, q.pv + q.pvMax * 0.15); V.eclats(q.x, q.y + 1.2, q.z, ['#f0ad3a', '#e0702a'], 16, { haut: 5 }); } U.chiffre(b.x, b.y + b.haut + 0.5, b.z, 'Fureur des haies', 'recu'); }
   if (a.g === 'crachat') { const y = b.y + Math.min(3.4, b.haut * 0.6); son('fronde'); for (let k = 0; k < a.n; k++) tirer({ x: b.x, y, z: b.z, dir: b.dir + (k - (a.n - 1) / 2) * 0.24, v: 9.5, n, ef: a.e, teinte: a.toile ? matToile : a.e?.[0] === 'feufroid' ? matFroid : null, vy: (J.y + 1.2 - y) / (Math.max(d, 2) / 9.5) }); }
   if (a.g === 'appel') { son('racines'); for (let k = 0; k < a.n; k++) for (let e = 0; e < 14; e++) { const an = Math.random() * 6.28, l = a.qui === 'tentacule' ? alea(1.5, 4) : alea(3, 5), o = a.qui === 'tentacule' ? J : b, x = o.x + Math.cos(an) * l, z = o.z + Math.sin(an) * l; if (M.estEau(x, z) || Math.abs(M.sol(x, z) - b.y) > 1 || M.gene(x, z, 0.8)) continue; const p = creerBete(a.qui, x, z, Math.max(1, b.niveau - 3), { enfant: true, etat: 'chasse', rep: alea(0.8, 1.6) }); V.eclats(p.x, p.y + 0.5, p.z, RONCE, 16, { haut: 5 }); break; } }
 }
@@ -301,13 +306,13 @@ function majBete(b, dt) {
     // se déplacer sans quitter le héros des yeux
     const glisse = (dir, vit) => { if (vit <= 0) return false; const ox = b.x, oz = b.z; M.bouger(b, Math.sin(dir) * vit * dt, Math.cos(dir) * vit * dt, Math.min(0.45, b.r)); const p = Math.hypot(b.x - ox, b.z - oz); b.vitesse = p / dt; return p > vit * dt * 0.3; };
     if (b.etat === 'repos') {
-      if (!J.mort && !invisible() && d < (b.lasse > 0 ? 2.5 : b.d.vue) && Math.abs(J.y - b.y) < 3.5 && enJeu) alerter(b);
+      if (!J.mort && !invisible() && d < (b.lasse > 0 ? 2.5 : J.combat > 0 && !b.d.boss ? b.d.vue * 0.55 : b.d.vue) && Math.abs(J.y - b.y) < 3.5 && enJeu) alerter(b);
       else if (b.d.vitesse && !b.d.boss) { b.t -= dt; if (b.t < 0) { b.t = alea(2, 6); b.va = Math.random() < 0.6 ? [b.x0 + alea(-3, 3), b.z0 + alea(-3, 3)] : null; } if (b.va && Math.hypot(b.va[0] - b.x, b.va[1] - b.z) > 0.6) avance(Math.atan2(b.va[0] - b.x, b.va[1] - b.z), b.d.vitesse * 0.35); }
     } else if (b.etat === 'retour') { b.pv = Math.min(b.pvMax, b.pv + b.pvMax * dt * 0.6); const r = Math.hypot(b.x0 - b.x, b.z0 - b.z); b.t += dt; if (r < 1.2 || b.t > 9) { if (r > 1.2) { b.x = b.x0; b.z = b.z0; } b.etat = 'repos'; b.pv = b.pvMax; b.t = 0; } else avance(Math.atan2(b.x0 - b.x, b.z0 - b.z), Math.max(v, 4)); }
     else if (b.etat === 'chasse') {
       if (b.vain < 3) J.combat = Math.max(J.combat, 2.5); const loin = Math.hypot(b.x - b.x0, b.z - b.z0);
       if (J.mort || (b.d.boss ? d > 24 : loin > (b.quete ? 60 : 24) || d > (b.quete ? 34 : 22) || (b.vain += dt) > 7)) { if (b.d.boss) apaiser(b, true); else { if (b.vain > 7) b.lasse = 9; b.etat = 'retour'; b.t = 0; } return; }
-      const liste = b.d.attaques.filter(a => d - b.r < a.portee && d - b.r >= (a.pmin || 0) && !(a.g === 'galvanise' && !betes.some(q => q !== b && !q.mort && !q.effets.fureur && dist(q, b) < 10)) && !(a.max && betes.filter(x => x.enfant && !x.mort).length + a.n > a.max)), dir = Math.atan2(J.x - b.x, J.z - b.z);
+      const liste = b.d.attaques.filter(a => d - b.r < a.portee && d - b.r >= (a.pmin || 0) && !(a.g === 'galvanise' && b.effets.fureur) && !(a.max && betes.filter(x => x.enfant && !x.mort).length + a.n > a.max)), dir = Math.atan2(J.x - b.x, J.z - b.z);
       const occupees = b.d.boss || b.enfant && b.d.vitesse === 0 ? 0 : betes.filter(q => !q.mort && !q.d.boss && (q.etat === 'prep' || q.etat === 'agit')).length;
       if (b.rep <= 0 && liste.length && occupees < 2 && Math.abs(J.y - b.y) < 5) { b.tour++; b.vain = 0; commencer(b, b.d.boss || b.d.varie ? liste[b.tour % liste.length] : liste[Math.floor(Math.random() * liste.length)]); if (b.d.boss && b.pv < b.pvMax * 0.4) b.colere = true; }
       else { const voulu = b.rep <= 0.25 && occupees < 2 && b.d.attaques.some(a => !a.pmin && a.portee < 3) && !{ roncier: 1, follet: 1 }[b.type] ? b.r + 1.1 : ATTENTE[b.type] ?? b.r + (b.d.boss ? 2 : 1.6);
@@ -511,13 +516,18 @@ function explorer() {
   for (const p of LIEUX) {
     const d = Math.hypot(p.x - J.x, p.z - J.z); if (d > 60) continue;
     if (d < (p.type === 'amer' ? 46 : 13) && !J.combat && !landes.vus.includes(p.id)) { landes.vus.push(p.id); gagnerXp(Math.round(xpPour(E.niveau) * (p.type === 'amer' ? 0.06 : 0.015))); if (p.type === 'amer') { son('quete'); U.annoncer(p.nom, 'Grand repère découvert', 3600); } else U.avis(`${p.nom} : découvert`); sauver(); }
-    if (p.type === 'camp' && d < 46 && !camp && !landes.coffres.includes(p.id)) { const l = PAYS[p.region].filter(t => t !== 'garde' && t !== 'corneille'), n = niveauDu(p); camp = { p, l: [] }; for (let q = 0; q < 3; q++) { const c = place(p.x + Math.cos(q * 2.1) * 5, p.z + 1 + Math.sin(q * 2.1) * 5, q + 11, 5), t = l[(q ? 0 : 1) % l.length]; if (c) camp.l.push(creerBete(t === 'escargot' && q ? 'loup' : t, ...c, n, { enfant: true })); } }
+    if (p.type === 'camp' && d < 46 && !camp && !landes.coffres.includes(p.id)) { const l = PAYS[p.region].filter(t => t !== 'garde' && t !== 'corneille'), n = niveauDu(p); camp = { p, l: [] }; for (let q = 0; q < 3; q++) { const c = place(p.x + Math.cos(q * 2.094) * 13, p.z + Math.sin(q * 2.094) * 13, q + 11, 3), t = l[(q ? 0 : 1) % l.length]; if (c) camp.l.push(creerBete(t === 'escargot' && q ? 'loup' : t, ...c, n, { enfant: true })); } }
   }
   if (camp && Math.hypot(camp.p.x - J.x, camp.p.z - J.z) > 90) { camp.l.filter(b => betes.includes(b)).forEach(retirer); camp = null; }
 }
 // une bête marquée « enfant » ne revient pas
 const hardes = new Map(), abattues = new Map(); let guet = 0, piege = null; // hardes présentes par carré ; moment où une harde a été abattue ; embuscade en cours
 const retirer = b => { b.m.oublier(); b.marque?.fin(); const i = betes.indexOf(b); if (i >= 0) betes.splice(i, 1); };
+/** Embuscade : une bête après l'autre sort du bord de la route. */
+function surgir() {
+  const n = piege.l.length; while (piege.reste.length && piege.l.length === n) { const t = piege.reste.shift(), q = piege.betes.length - piege.reste.length - 1, a = piege.cap + (q % 2 ? -1 : 1) * Math.PI / 2 + (q - 1) * 0.35, p = place(piege.x + Math.sin(a) * 11, piege.z + Math.cos(a) * 11, q + 5, 8); if (!p) continue; const b = creerBete(t, ...p, E.niveau, { etat: 'chasse', rep: 0.9 }); piege.l.push(b); son('racines'); V.eclats(b.x, b.y + 1, b.z, FEUILLES, 24, { haut: 5, force: 4 }); }
+  return piege.l.length > n;
+}
 function veillerLandes(dt) {
   if ((guet -= dt) > 0) return; guet = 0.4;
   explorer(); const I = Math.floor(J.x / CARRE), K = Math.floor(J.z / CARRE);
@@ -526,10 +536,9 @@ function veillerLandes(dt) {
     hardes.set(k, { x, z, l: l.map(([t, a, c, aieul], q) => creerBete(t, a, c, Math.min(haut, niv + (q ? 0 : 1)), { aieul })) }); return; } // une harde à la fois, pour ne pas saccader
   if (piege) {
     if (Math.hypot(piege.x - J.x, piege.z - J.z) > 70) { piege.l.forEach(retirer); piege = null; }
-    else if (piege.l.every(b => b.mort)) { landes.libres.push(piege.id); laisser(piege.l.at(-1), { genre: 'objet', id: auSort(qualiteAuSort(1), E.niveau, genreArme()) }); for (const b of piege.l) b.enfant = true; piege = null; J.combat = Math.min(J.combat, 1); gagnerXp(40 * E.niveau); son('quete'); U.annoncer('La route est libre', '', 2600); sauver(); }
+    else if (piege.l.every(b => b.mort) && !surgir()) { landes.libres.push(piege.id); laisser(piege.l.at(-1), { genre: 'objet', id: auSort(qualiteAuSort(1), E.niveau, genreArme()) }); for (const b of piege.l) b.enfant = true; piege = null; J.combat = Math.min(J.combat, 1); gagnerXp(40 * E.niveau); son('quete'); U.annoncer('La route est libre', '', 2600); sauver(); }
   } else if (!J.mort) for (const e of W.EMBUSCADES) if (!landes.libres.includes(e.id) && Math.hypot(e.x - J.x, e.z - J.z) < 7.5) {
-    piege = { ...e, l: [] }; e.betes.forEach((t, q) => { const a = e.cap + (q % 2 ? -1 : 1) * Math.PI / 2 + (q - 1) * 0.35, p = place(e.x + Math.sin(a) * 11, e.z + Math.cos(a) * 11, q + 5, 8); if (!p) return; const b = creerBete(t, ...p, E.niveau, { etat: 'chasse', rep: 0.9 + q * 0.5 }); piege.l.push(b); V.eclats(b.x, b.y + 1, b.z, FEUILLES, 24, { haut: 5, force: 4 }); });
-    if (piege.l.length) { son('racines'); V.vue.secousse = 0.4; U.annoncer('Embuscade !', '', 1800); } else piege = null; break;
+    piege = { ...e, l: [], reste: [...e.betes] }; surgir(); if (piege.l.length) { V.vue.secousse = 0.4; U.annoncer('Embuscade !', '', 1800); } else piege = null; break;
   }
 }
 function oublierBetes() { Q.oublier(); hardes.clear(); piege = camp = null; }
