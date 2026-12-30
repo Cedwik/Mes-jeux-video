@@ -131,6 +131,16 @@ export const FORMES = {
     patte: s => s.boule(0, -1, 0, 1.9, 3.4, 2.4, mele(C.rouxC, '#cd7d3f')).boite(-1, -8, -1, 1, -4, 1, C.rouxC).boite(-1, -9, -1, 1, -8, 2, C.creme),
     queue: [4, -9, s => s.trait([[0, 0, 0, 1], [0, 1, -3, 1]], C.rouxC).boule(0, 1.5, -4, 1, 1, 1, C.nuit)],
   }),
+  cerf: () => quadrupede('cerf', 0.092, {
+    garrot: 14, haut: 34, cou: [5, 8], pattes: [2.4, 6, -7],
+    corps: s => { const p = mele(C.roux, C.rouxS, C.rouxC); s.boule(0, 1, -4, 4.2, 4.6, 6.5, p).boule(0, 1.5, 4, 4.2, 5, 5.5, p).boule(0, 2, 0, 3.6, 3.8, 7, p).boule(0, -1.5, 0, 2.8, 2.4, 7, C.creme).boule(0, 4, 8, 3, 4, 3, mele(C.rouxS, '#7c3d1e')); spirale(s, 1, 4, 1, 3); spirale(s, -1, 4, 1, 3); spirale(s, 1, 4, 0, -6); spirale(s, -1, 4, 0, -6); for (let z = -7; z < 6; z++) s.boite(-1, 6, z, 1, 6, z, x => hasard(x, 3, z) < 0.55 ? mele(C.mousse, C.feuille, C.mousseC, C.feuilleJ)(x, z, 1) : null); },
+    tete: s => {
+      s.trait([[0, -2, -1, 2.6], [0, 4, 2, 2], [0, 8, 3, 1.8]], mele(C.roux, C.rouxS)).boule(0, 9, 4, 2.6, 2.6, 3, mele(C.roux, C.rouxC)).boite(-1, 7, 6, 1, 9, 9, C.rouxC).boite(-1, 7, 10, 1, 8, 10, C.nuit).boule(0, 1, 2, 2.6, 3, 2, C.creme);
+      for (const c of [-1, 1]) s.poser(c * 2, 10, 6, C.seve).poser(c * 2, 9, 6, C.nuit).trait([[c * 3, 10, 2, 0.7], [c * 5, 11, 1, 0.5]], C.rouxC).trait([[c * 1.5, 11, 3, 0.8], [c * 4, 15, 1, 0.8], [c * 6, 19, 0, 0.6], [c * 5, 23, 1, 0.4]], (x, y) => y > 21 ? C.corneS : C.corne).trait([[c * 4, 15, 1, 0.6], [c * 5, 17, 5, 0.4]], C.corne).trait([[c * 6, 19, 0, 0.5], [c * 9, 21, -1, 0.4]], C.corne).poser(c * 5, 16, 1, C.mousse).poser(c * 6, 18, 0, C.feuille).poser(c * 7, 20, 0, C.feuilleJ);
+    },
+    patte: s => s.boule(0, -1, 0, 1.8, 3.6, 2.4, mele(C.roux, C.rouxS)).boite(-1, -11, -1, 0, -4, 0, mele(C.rouxS, '#7c3d1e')).boite(-1, -14, -1, 0, -12, 0, C.creme).boite(-1, -14, 1, 0, -14, 1, C.nuit),
+    queue: [4, -10, s => s.boule(0, 0, 0, 1.2, 1.6, 1.2, C.creme)],
+  }),
 };
 
 // ---------- Bêtes prises par la Ronce ----------
@@ -230,7 +240,7 @@ BETES.escargot = () => {
 export const bete = nom => BETES[nom]();
 
 /** Anime un être selon sa vitesse (cubes par seconde) et ses états : prep (0 à 1), coup, saut, mort. */
-export function animer(e, dt, { vitesse = 0, prep = 0, mort = 0, temps = 0, lancer = 0, garde = 0, air = 0, roule = 0, heurt = 0 } = {}) {
+export function animer(e, dt, { vitesse = 0, prep = 0, mort = 0, temps = 0, lancer = 0, garde = 0, air = 0, roule = 0, heurt = 0, assis = 0 } = {}) {
   const p = e.p, sin = Math.sin; e.phase += dt * (e.genre === 'bipede' ? 1.5 + vitesse * 1.25 : 1.5 + vitesse * 1.5);
   const pas = Math.min(1, vitesse / 4), f = e.phase * (e.genre === 'bipede' ? 1 : 1.1); e.coup = Math.max(0, e.coup - dt * 4);
   const c = sin(e.coup * Math.PI), resp = sin(temps * 2 + e.phase * 0.05) * (1 - pas);
@@ -245,12 +255,16 @@ export function animer(e, dt, { vitesse = 0, prep = 0, mort = 0, temps = 0, lanc
     if (p.baton) p.baton.rotation.x = inc - da - ba - (e.geste ? 0 : pas * 0.1);
     if (p.cape) p.cape.rotation.x = 0.06 + pas * 0.5 + sin(f * 2) * 0.05 * pas + resp * 0.03;
     p.queue.rotation.set(0.2 + pas * 0.4, 0, sin(temps * 2.3) * 0.25);
+    if (assis) { // jambes devant, une main au sol
+      e.corps.position.y = -(p.jambeG.base.y - 0.28) * assis; p.jambeG.rotation.x = -1.45 * assis; p.jambeD.rotation.x = -1.3 * assis; p.jambeG.rotation.z = 0.2 * assis; p.jambeD.rotation.z = -0.2 * assis; p.torse.rotation.x += -0.12 * assis; if (p.cape) p.cape.rotation.x += 0.5 * assis;
+    } else p.jambeG.rotation.z = p.jambeD.rotation.z = 0;
   } else if (e.genre === 'quadrupede') {
     const b = sin(f) * 0.8 * pas, g = Math.cos(f) * 0.8 * pas;
     p.avG.rotation.x = b - c * 1.3; p.avD.rotation.x = g * 0.6 - b * 0.4; p.arG.rotation.x = -b; p.arD.rotation.x = -g * 0.6 + b * 0.4;
     p.torse.position.y = p.torse.base.y + Math.abs(sin(f)) * 0.12 * pas + resp * 0.015; p.torse.rotation.x = sin(f) * 0.05 * pas + prep * 0.22 - c * 0.2;
     if (p.tete) p.tete.rotation.set(-c * 0.5 + prep * 0.35 + resp * 0.04 + garde, sin(temps * 0.8 + e.phase * 0.02) * 0.15 * (1 - pas), 0);
     if (p.queue) p.queue.rotation.set(pas * 0.3, sin(temps * 3) * 0.3, 0);
+    if (assis) { e.corps.position.y = -(p.avG.base.y - 0.25) * assis; p.avG.rotation.x = p.avD.rotation.x = -1.4 * assis; p.arG.rotation.x = p.arD.rotation.x = -1.35 * assis; } // couché, pattes devant
   } else if (e.genre === 'vol') { // toujours en l'air ; plonge en attaquant
     const plane = vitesse > 9, b = sin(temps * (6 + vitesse) + e.phase); e.corps.position.y = e.vol + sin(temps * 2.2 + e.phase * 0.1) * 0.18 + prep * 0.5 - (plane ? 0.8 : 0) - c * 0.4; p.torse.rotation.x = plane ? 0.35 : -prep * 0.5 + pas * 0.12;
     if (p.aileG) { p.aileG.rotation.z = plane ? 0.25 : b * 0.7 + 0.15; p.aileD.rotation.z = -p.aileG.rotation.z; p.tete.rotation.x = garde; } else { p.tete.rotation.y = temps * 2.4; p.torse.scale.setScalar(1 + sin(temps * 9 + e.phase) * 0.06 + prep * 0.35); }

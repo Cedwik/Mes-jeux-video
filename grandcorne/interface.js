@@ -28,6 +28,9 @@ const DESSINS = {
   grande: 'vvvvvvvv...|gggbggbgg..|gGgbgGbgg..|ggsbsgbsg..|gGgbggbGg..|gggbggbgg..|....bb.....|.....bb....|......bb...|.......bb..|........jj.',
   cape: '...jjjjj...|..vvvvvvv..|..vGvvvGv..|.vvGvvvGvv.|.vvGvvvGvv.|.vvGvvvGvv.|vvvGvvvGvvv|vvvGvvvGvvv|vvvGvvvGvvv|v.vv.v.vv.v|...........',
   talisman: '..b.....b..|..b.....b..|...b...b...|....b.b....|.....j.....|...jjjjj...|..jssssjj..|..jswssjj..|..jssssjj..|...jjjjj...|.....j.....',
+  galet: '...........|...........|....ggg....|..gggggg...|.ggsssgggg.|.gsgggsggg.|ggsgsgsgggg|.gsgssggGG.|.ggsgggGG..|...GGGG....|...........',
+  caravane: '...........|..wwwwww...|.wwwwwwww..|.wrwwrwwr..|.wrwwrwwr..|.bbbbbbbbbb|..bbbbbbb..|..nn...nn..|.njjn.njjn.|..nn...nn..|...........',
+  assis: '...........|...bbb.....|..bbbbb....|..bbbb.....|...vv......|..vvvv.....|..vvvvv....|..vvvvbbbb.|..bbbbbbbww|.jjjjjjjjj.|...........',
   esquive: '.......ss..|......sss..|.....sss...|..gggss....|.gg.ggs....|.g...gg....|.g....gg.g.|.gg....ggg.|..gg..gggg.|...ggggg...|...........',
   sang: '.....r.....|.....r.....|....rrr....|....rrr....|...rrrrr...|..rrrrrrr..|..rwrrrrr..|..rwrrrrr..|..rrwrrrr..|...rrrrr...|...........',
   poison: '.....V.....|....V.V....|.....V.....|....nnn....|...nnnnn...|..nnVnnnn..|.nnnnnnVnn.|.nnVnnnnnn.|.nnnnnVnnn.|..nnnnnnn..|...nnnnn...',
@@ -81,7 +84,8 @@ export function montrerAction(id, { image, nom, reste = 0, total = 1, manque = f
 // ---------- Jauges ----------
 const texte = (id, t) => { const e = $(id); if (e.textContent !== t) e.textContent = t; };
 const barre = (id, v) => { $(id).style.transform = `scaleX(${Math.max(0, Math.min(1, v))})`; };
-export function montrerEtat({ nom, visage, forme, pv, pvMax, jauge, nomJauge, xp, points }) {
+export function montrerEtat({ nom, visage, forme, pv, pvMax, jauge, nomJauge, xp, points, repos }) {
+  $('hud').classList.toggle('repose', !!repos);
   texte('nom', nom); if ($('visage').src !== visage) $('visage').src = visage; $('hud').dataset.forme = forme;
   barre('b-vie', pv / pvMax); texte('t-vie', `${Math.ceil(pv)} / ${pvMax}`); barre('b-jauge', jauge / 100); texte('t-jauge', `${nomJauge} ${Math.floor(jauge)}`); barre('b-xp', xp); $('pastille').hidden = !points;
 }
