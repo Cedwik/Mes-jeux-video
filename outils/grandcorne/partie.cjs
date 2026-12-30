@@ -31,7 +31,7 @@ const { chromium } = require('playwright');
     const debut = performance.now(); let fige = '', nfige = 0, bloqueA = 0, px = 0, pz = 0, dernierBut = '', faitCotes = new Set();
     const E0 = () => jeu.E;
     for (let i = 0; temps < 3600; i++) {
-      const E = E0(); if (performance.now() - debut > 70000) { dit(`TEMPS ÉCOULÉ en ${J.x.toFixed(1)},${J.z.toFixed(1)},h${J.y.toFixed(1)} ${J.forme}`); break; } if (i % 60 === 0) await respire(); if (E.points && i % 90 === 0) for (const id of ['ecorce2', 'ecorce1', 'griffe1', 'griffe2', 'seve1', 'ecorce3']) if (E.points && (E.talents[id] || 0) < (id === 'ecorce3' ? 1 : 2)) { E.talents[id] = (E.talents[id] || 0) + 1; E.points--; }
+      const E = E0(); if (performance.now() - debut > 70000) { dit(`TEMPS ÉCOULÉ en ${J.x.toFixed(1)},${J.z.toFixed(1)},h${J.y.toFixed(1)} ${J.forme}`); break; } if (i % 60 === 0) await respire(); if (E.points && i % 90 === 0) for (const id of ['ecorce1', 'ecorce7', 'ecorce2', 'griffe1', 'seve1', 'seve7']) if (E.points && (E.talents[id] || 0) < 2) { E.talents[id] = (E.talents[id] || 0) + 1; E.points--; }
       if (!document.getElementById('dialogue').hidden) { const nom = [...document.getElementById('d-choix').children]; (nom.find(b => /par son nom|^Narel$/.test(b.textContent)) || nom[0]).click(); await new Promise(r => setTimeout(r, 5)); temps += 5; continue; }
       const [t, x, b] = jeu.but(); if (t + x.slice(0, 22) !== dernierBut) { dernierBut = t + x.slice(0, 22); dit(x); } pilote.tape = false;
       if (E.etape >= 7) break; if (!combat()) {
@@ -40,7 +40,7 @@ const { chromium } = require('playwright');
         const c = cote || b, veut = E.etape === 3 && jeu.rochers.length && !cote && Math.hypot(J.x - 37, J.z - 74) < 5 ? 'ours' : E.etape >= 4 ? 'lynx' : 'taureau'; if (J.forme !== veut && !J.elan) jeu.changer(veut === 'taureau' ? J.forme : veut);
         if (J.pv < 0.6 * (92 + 16 * E.niveau) && !E.sources.every(Boolean)) { pilote.x = pilote.z = 0; }
         else if (veut === 'ours' && J.forme === 'ours') { J.dir = Math.atan2(33 - J.x, 72 - J.z); jeu.lancer(0); pilote.x = 0; pilote.z = 0; if (!J.elan) vers(35.5, 72.5, 1); }
-        else if (jeu.proche && /Parler|Libérer|Réveiller|fleur|coffre|baies|Boire/.test(jeu.proche.verbe()) && (Math.hypot(jeu.proche.x() - c[0], jeu.proche.z() - c[1]) < 4.6 || !/Parler/.test(jeu.proche.verbe()))) { jeu.agir(); await respire(); }
+        else if (jeu.proche && /Parler|Libérer|Réveiller|fleur|coffre|baies|Boire/.test(jeu.proche.verbe()) && (Math.hypot(jeu.proche.x() - c[0], jeu.proche.z() - c[1]) < 4.6 || !/Parler/.test(jeu.proche.verbe()))) { pilote.x = pilote.z = 0; pilote.tape = false; jeu.agir(); await respire(); }
         else vers(c[0], c[1], /Affrontez/.test(x) && !cote ? 4 : 2);
         if (i % 600 === 0) { if (Math.hypot(J.x - px, J.z - pz) < 1 && J.pv > 100 && ++bloqueA > 4) { dit(`BLOQUÉ en ${J.x.toFixed(1)},${J.z.toFixed(1)} vers ${c} forme ${J.forme} proche ${jeu.proche?.verbe()}`); break; } else if (Math.hypot(J.x - px, J.z - pz) >= 1) bloqueA = 0; px = J.x; pz = J.z; }
       }

@@ -97,6 +97,8 @@ export function montrerQuete(titre, t) { texte('q-titre', titre); texte('q-texte
 export function montrerCible(b, sort) { const c = $('boss'); c.hidden = !b; if (!b) return; c.classList.toggle('simple', !b.d.boss); texte('boss-nom', b.d.boss ? b.nom : `${b.nom}, niveau ${b.niveau}`); barre('boss-vie', b.pv / b.pvMax); texte('t-boss', `${Math.max(0, Math.ceil(b.pv))} / ${b.pvMax}`); $('boss-sort').hidden = !sort; if (sort) { texte('t-sort', sort); barre('b-sort', b.prep); } }
 /** Entrain : points gagnés à chaque coup porté, dépensés par le coup final. */
 export function montrerEntrain(n) { const e = $('entrain'); if (e.n === n) return; e.n = n; e.setAttribute('aria-label', `Entrain ${n} sur 5`); [...e.children].forEach((p, i) => p.classList.toggle('la', i < n)); e.classList.toggle('pret', n >= 3); }
+/** Le geste en cours : { nom, t, d }. */
+export function montrerGeste(g) { const e = $('geste'); e.hidden = !g; if (g) { e.lastElementChild.textContent = g.nom; e.firstElementChild.style.transform = `scaleX(${Math.min(1, g.t / g.d)})`; } }
 export function montrerAgir(t) { const b = $('agir'); b.hidden = !t; if (t) { b.lastElementChild.textContent = t; b.firstElementChild.textContent = lettres.KeyF; } }
 
 let minuteur;

@@ -4,19 +4,22 @@ export const NIVEAU_MAX = 20;
 export const FICHES = {
   taureau: { nom: 'Druide', jauge: 'Sève', vitesse: 5.6, attaque: { nom: 'Fronde de graines', icone: 'graine', portee: 11, recharge: 0.62, force: 1, son: 'fronde' }, // de près, l'arme portée prend le relais
     sorts: [
-      { id: 'racines', nom: 'Racines', icone: 'racines', cout: 25, recharge: 9, texte: 'Des racines jaillissent autour de la cible : les bêtes proches restent clouées 3 secondes.' },
-      { id: 'floraison', nom: 'Floraison', icone: 'fleur', cout: 35, recharge: 8, texte: 'Vous rend 40 % de votre vie en 4 secondes.' },
-      { id: 'pluie', nom: 'Pluie de feuilles', icone: 'pluie', cout: 40, recharge: 12, niveau: 4, texte: 'Des feuilles tranchantes tombent pendant 3 secondes autour de la cible.' }] },
+      { id: 'racines', rangs: [1, 6, 12, 18], nom: 'Racines', icone: 'racines', cout: 25, recharge: 9, texte: 'Des racines jaillissent autour de la cible : les bêtes proches restent clouées 3 secondes.' },
+      { id: 'floraison', rangs: [1, 8, 14, 20], nom: 'Floraison', icone: 'fleur', cout: 35, recharge: 8, texte: 'Vous rend 40 % de votre vie en 4 secondes.' },
+      { id: 'pluie', rangs: [4, 10, 15, 20], nom: 'Pluie de feuilles', icone: 'pluie', cout: 40, recharge: 12, niveau: 4, texte: 'Des feuilles tranchantes tombent pendant 3 secondes autour de la cible.' },
+      { id: 'menthe', rangs: [10, 14, 18], nom: 'Cercle de menthe', icone: 'tasse', cout: 45, recharge: 24, niveau: 10, texte: 'Un cercle pousse à vos pieds pour 6 secondes. Restez dedans : il vous rend 36 % de votre vie et engourdit les bêtes.' }] },
   ours: { nom: 'Ours', jauge: 'Rage', vitesse: 5.2, attaque: { nom: 'Coup de patte', icone: 'patte', portee: 2.9, recharge: 0.72, force: 1.05, arc: 1.3, son: 'patte' },
     sorts: [
-      { id: 'charge', nom: 'Charge', icone: 'charge', cout: 0, recharge: 6, texte: 'Fonce droit devant, assomme les bêtes et brise les rochers fendus. Donne 25 de rage.' },
-      { id: 'ecorce', nom: 'Cuir d\'écorce', icone: 'ecorce', cout: 30, recharge: 11, texte: 'Pendant 5 secondes, vous ne subissez que 40 % des dégâts.' },
-      { id: 'secousse', nom: 'Secousse', icone: 'secousse', cout: 45, recharge: 8, niveau: 4, texte: 'Frappe le sol : gros dégâts tout autour, bêtes assommées.' }] },
+      { id: 'charge', rangs: [1, 6, 12, 18], nom: 'Charge', icone: 'charge', cout: 0, recharge: 6, texte: 'Fonce droit devant, assomme les bêtes et brise les rochers fendus. Donne 25 de rage.' },
+      { id: 'ecorce', rangs: [1, 8, 14, 20], nom: 'Cuir d\'écorce', icone: 'ecorce', cout: 30, recharge: 11, texte: 'Pendant 5 secondes, vous ne subissez que 40 % des dégâts.' },
+      { id: 'secousse', rangs: [4, 10, 15, 20], nom: 'Secousse', icone: 'secousse', cout: 45, recharge: 8, niveau: 4, texte: 'Frappe le sol : gros dégâts tout autour, bêtes assommées.' },
+      { id: 'miel', rangs: [10, 14, 18], nom: 'Miel noir', icone: 'gland', cout: 40, recharge: 22, niveau: 10, texte: 'La rage devient de la vie : 30 % en 6 secondes, même sous les coups.' }] },
   lynx: { nom: 'Lynx', jauge: 'Souffle', vitesse: 8, attaque: { nom: 'Griffes', icone: 'griffe', portee: 2.4, recharge: 0.34, force: 0.62, arc: 0.9, son: 'griffe' },
     sorts: [
-      { id: 'bond', nom: 'Bond', icone: 'bond', cout: 25, recharge: 2.5, texte: 'Saute sept pas en avant, au-dessus de l\'eau et du vide, et blesse à l\'arrivée.' },
-      { id: 'ombre', nom: 'Ombre', icone: 'ombre', cout: 0, recharge: 14, texte: 'Les bêtes vous perdent de vue 6 secondes. Le premier coup porté fait triple dégât.' },
-      { id: 'lacerer', nom: 'Lacération', icone: 'lacere', cout: 45, recharge: 5, niveau: 4, texte: 'Une plaie profonde : gros dégâts, puis la bête perd de la vie 4 secondes.' }] },
+      { id: 'bond', rangs: [1, 6, 12, 18], nom: 'Bond', icone: 'bond', cout: 25, recharge: 2.5, texte: 'Saute sept pas en avant, au-dessus de l\'eau et du vide, et blesse à l\'arrivée.' },
+      { id: 'ombre', rangs: [1, 8, 14, 20], nom: 'Ombre', icone: 'ombre', cout: 0, recharge: 14, texte: 'Les bêtes vous perdent de vue 6 secondes. Le premier coup porté fait triple dégât.' },
+      { id: 'lacerer', rangs: [4, 10, 15, 20], nom: 'Lacération', icone: 'lacere', cout: 45, recharge: 5, niveau: 4, texte: 'Une plaie profonde : gros dégâts, puis la bête perd de la vie 4 secondes.' },
+      { id: 'perchoir', rangs: [10, 14, 18], nom: 'Chute du pin', icone: 'plume', cout: 40, recharge: 14, niveau: 10, texte: 'Vous tombez sur une bête à dix pas, l\'assommez et gagnez deux points d\'entrain.' }] },
 };
 // Coups d'arme du druide. duree : temps du coup ; touche : moment de l'impact, en part de la durée ; arc : demi-angle ; choc : étourdissement en secondes ; recul : en pas
 const coup = (duree, touche, portee, force, arc, o = {}) => ({ duree, touche, portee, force, arc, choc: 0, recul: 0, ...o });
@@ -75,11 +78,9 @@ const FAITS = {
 };
 /** Objets de l'histoire par leur nom, objets trouvés par leur code. */
 export const OBJETS = new Proxy(FAITS, { get: (o, k) => o[k] ?? (typeof k === 'string' && k[0] === '~' ? fabriquer(k) : undefined) });
-export const TALENTS = [
-  { branche: 'Sève', l: [{ id: 'seve1', nom: 'Sève vive', texte: 'La sève remonte 25 % plus vite', max: 2 }, { id: 'seve2', nom: 'Racines profondes', texte: 'Les racines tiennent 1 s de plus et blessent', max: 2 }, { id: 'seve3', nom: 'Double graine', texte: 'La fronde lance une seconde graine', max: 1 }, { id: 'seve4', nom: 'Spores', texte: 'Les graines posent des spores, qui rongent la bête puis sautent sur sa voisine', max: 2 }, { id: 'seve5', nom: 'Manteau de mousse', texte: 'Floraison retire un mauvais effet et absorbe 12 % de votre vie en dégâts', max: 2 }, { id: 'seve6', nom: 'Pluie nourricière', texte: 'La pluie de feuilles engourdit les bêtes et vous soigne', max: 1 }] },
-  { branche: 'Écorce', l: [{ id: 'ecorce1', nom: 'Cuir épais', texte: 'Dégâts subis réduits de 8 %', max: 2 }, { id: 'ecorce2', nom: 'Grand cœur', texte: 'Vie maximale +12 %', max: 2 }, { id: 'ecorce3', nom: 'Rage nourricière', texte: 'Les coups de patte rendent 3 % de vie', max: 1 }, { id: 'ecorce4', nom: 'Vieille colère', texte: 'Chaque coup reçu donne 3 % de force, jusqu\'à cinq fois', max: 2 }, { id: 'ecorce5', nom: 'Pas lourd', texte: 'La secousse et la masse abattue au sol intimident les bêtes', max: 1 }, { id: 'ecorce6', nom: 'Vieille souche', texte: 'Au bord de la mort, vous tenez bon : soin de 20 % et 4 s presque sans dégâts, une fois par minute', max: 1 }] },
-  { branche: 'Griffe', l: [{ id: 'griffe1', nom: 'Griffes affûtées', texte: 'Coups critiques +8 %', max: 2 }, { id: 'griffe2', nom: 'Pas de velours', texte: 'Lynx 8 % plus rapide, l\'ombre revient plus tôt', max: 2 }, { id: 'griffe3', nom: 'Bond meurtrier', texte: 'Le bond fait double dégât', max: 1 }, { id: 'griffe4', nom: 'Plaies ouvertes', texte: 'Un coup critique ouvre une entaille, sous toutes les formes', max: 2 }, { id: 'griffe5', nom: 'Flair du sang', texte: 'Dégâts +10 % sur une bête entaillée', max: 2 }, { id: 'griffe6', nom: 'Élan du chasseur', texte: 'Une bête vaincue vous met le vent dans le dos et rend l\'ombre disponible', max: 1 }] },
-];
+/** Rang d'un sort au niveau n (0 : pas encore appris), et sa force : 12 % de plus par rang. */
+export const rangSort = (s, n) => s.rangs.filter(r => r <= n).length;
+export const forceSort = (s, n) => 1 + 0.12 * Math.max(0, rangSort(s, n) - 1);
 export const ENIGMES = [
   { q: 'Je tombe sans me blesser, je me couche sans dormir, et la terre m\'avale avant le printemps.', r: ['Une feuille morte', 'La pluie', 'La nuit'], indice: 'Regardez ce que le vent fait des arbres, ici.' },
   { q: 'J\'ai un lit mais je ne dors pas, une bouche mais je ne mange pas, et je cours sans jamais me fatiguer.', r: ['Le vent', 'La rivière', 'Le loup'], bonne: 1, indice: 'Vous l\'avez franchie sur un pont.' },

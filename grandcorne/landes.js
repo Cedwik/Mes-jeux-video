@@ -117,9 +117,14 @@ export function cellule(x, z, o = {}) {
   let r9 = 0; { const X = x + (n4 - 0.5) * 900 + (n1 - 0.5) * 130, Z = z + (n9 - 0.5) * 700 + (t2 - 0.5) * 160; let m = 1e12; for (const c of COEURS) { const d = (c[0] - X) ** 2 + (c[1] - Z) ** 2; if (d < m) { m = d; r9 = c[2]; } } }
   const fx = Math.hypot((x - FORET.x) / FORET.rx, (z - FORET.z) / FORET.rz) + (n4 - 0.5) * 0.5 + (n1 - 0.5) * 0.12, foret = 1 - doux(0.9, 1.02, fx), pierres = 1 - doux(700, 1300, Math.hypot(x - 8350, z - 3350) + (n4 - 0.5) * 700);
   const tourbe = 1 - doux(620, 1120, Math.hypot((x - 5050) * 0.75, z - 8800) + (n4 - 0.5) * 500), pre = doux(6000, 7600, z + (n9 - 0.5) * 1300) * doux(4000, 5400, x + (n4 - 0.5) * 1500 + (n1 - 0.5) * 200), lande = onde(u, v, 210, 10) * 0.6 + n1 * 0.25 + 0.15 * rug;
-  let s = S.HERBE, a = 0.012, e = 0, m = 0, p = 0;
-  if (pre > 0.5) { s = S.PRE; r9 = 6; e = 1; } else if (r9 === 4) { s = rug + n1 * 0.4 > 1.02 ? S.LANDE : S.CENDRE; e = 7; a = 0.035; } else { if (lande > [0.3, 0, 0.66, 0.74, 0, 0, 0, 0.27, 0.6, 0.55][r9]) s = S.LANDE; e = [1, 0, 0, 3, 7, 5, 1, 2, 6, 4][r9]; }
-  const bosquet = onde(u, v, 170, 11); if (bosquet > (r9 === 0 || r9 === 7 ? 0.8 : 0.72)) { a = r9 === 4 ? 0.16 : 0.3; if (s === S.LANDE) s = S.HERBE; }
+  // couvert : chaque pays a sa dominante, en mosaïque avec ses voisins ; les lisières s'emmêlent, seul le niveau des bêtes suit la frontière nette
+  let s = S.HERBE, a = 0.012, e = Math.floor(onde(u, v, 300, 12) * 3.99), m = 0, p = 0; const bosquet = onde(u, v, 170, 11), tache = onde(v, u, 150, 18), flou = (n1 - 0.5) * 0.5 + (tache - 0.5) * 0.7;
+  let c9 = r9; { const X = x + (n4 - 0.5) * 900 + (n1 - 0.5) * 520 + (tache - 0.5) * 700, Z = z + (n9 - 0.5) * 700 + (n0 - 0.5) * 620 + (t2 - 0.5) * 200; let d9 = 1e12; for (const c of COEURS) { const d = (c[0] - X) ** 2 + (c[1] - Z) ** 2; if (d < d9) { d9 = d; c9 = c[2]; } } }
+  if (pre > 0.5) r9 = 6; if (pre + flou > 0.5) c9 = 6;
+  if (c9 === 4) { const feu = tache * 0.6 + n1 * 0.3 + rug * 0.1; s = feu > 0.5 ? S.CENDRE : lande > 0.52 ? S.LANDE : S.HERBE; if (s === S.CENDRE) { e = 7; a = 0.04; } } // la cendre par nappes, la lande et l'herbe reviennent entre elles
+  else if (c9 === 6) s = lande > 0.6 ? S.LANDE : tache > 0.6 ? S.HERBE : S.PRE;
+  else if (lande > [0.43, 0, 0.55, 0.6, 0, 0, 0, 0.41, 0.54, 0.5][c9]) s = S.LANDE;
+  if (bosquet > (c9 === 0 || c9 === 7 ? 0.74 : 0.7) && s !== S.CENDRE) { a = 0.3; if (c9 === 9 && n2 > 0.5) e = 4; }
   if (tourbe > 0.4) { lisse = mel(lisse, 4.3, doux(0.4, 0.75, tourbe)); r9 = 5; s = rug > 0.66 ? S.HERBE : S.VASE; a = 0.07; e = 5; h = Math.min(h, mel(h, 3.4 + rug * 1.2, doux(0.4, 0.7, tourbe))); if (tourbe > 0.55 && onde(x, z, 26, 13) > 0.72 && de > 40) h = 0; }
   if (foret > 0.5) { r9 = 1; s = S.SOUSBOIS; const clair = onde(u, v, 210, 14); a = clair > 0.74 ? 0.03 : 0.44; if (clair > 0.74) s = S.HERBE; e = Math.floor(onde(u, v, 420, 15) * 2.99); }
   if (pierres > 0.5) { r9 = 8; a *= 0.4; if (rug + n1 * 0.6 > 1.0) s = S.ROCHE; if (n1 > 0.6) { a = 0.16; e = 6; } }
